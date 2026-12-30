@@ -2,6 +2,8 @@
 (() => {
     const tools = document.querySelector('.review-notes');
     const canvas = document.querySelector('.review-preview canvas');
+    const markdown = document.querySelector('.review-preview .markdown-reader');
+    const surface = markdown || canvas;
     const linked = tools.querySelector('.note-card[data-focus]');
     const tab = document.getElementById('tab-notes');
     const list = tools.querySelector('.note-list');
@@ -9,6 +11,7 @@
     const options = tools.querySelector('#note-filter');
     const noMatches = tools.querySelector('.note-filter-empty');
     const notes = new Map();
+    let viewer, page = 0, placing = false, draft = null, target = null;
     const status = card => card.classList.contains('resolved') ? 'resolved' : 'open';
     function anchorMenu(menu, getTrigger) {
         function positionMenu() {
@@ -43,7 +46,7 @@
         filter.hidden = !counts.all;
         noMatches.hidden = !counts.all || counts[value] > 0;
         tab.querySelector('[data-count]').textContent = counts[value];
-        if (notes.size) redraw();
+        if (viewer) redraw();
     }
     options.onclick = event => {
         const choice = event.target.closest('[data-status]');
@@ -62,22 +65,21 @@
     });
     filterNotes(linked ? status(linked) : 'open');
     if (linked) linked.scrollIntoView({block: 'nearest'});
-    if (!canvas) return;
-    const model = canvas.closest('.ifc-view');
+    if (!surface) return;
+    const model = surface.closest('.ifc-view');
     const mark = tools.querySelector('[data-mark]');
     const editor = tools.querySelector('.note-editor');
     const saved = tools.querySelector('.note-saved');
     const history = document.querySelector('.review-history');
     const layer = document.createElement('div');
     layer.className = 'review-pins';
-    if (!model) {
+    if (canvas && !model) {
         const sheet = document.createElement('div');
         sheet.className = 'note-sheet';
         canvas.replaceWith(sheet);
         sheet.append(canvas);
     }
-    canvas.after(layer);
-    let viewer, page = 0, placing = false, draft = null, target = null;
+    canvas?.after(layer);
 
     function position(pin, anchor) {
         const point = model ? viewer?.project(anchor) : page === anchor.page && anchor;
@@ -88,6 +90,10 @@
         }
     }
     function redraw() {
+        if (markdown) {
+            viewer?.draw(notes, draft, target);
+            return;
+        }
         for (const note of notes.values()) {
             if (note.card.hidden || (draft && note === target)) note.pin.hidden = true;
             else position(note.pin, note.anchor);
@@ -97,13 +103,14 @@
     function highlight(number) {
         list.querySelector('[data-focus]')?.removeAttribute('data-focus');
         for (const [key, {pin, item}] of notes) {
-            pin.classList.toggle('selected', key === number);
-            pin.setAttribute('aria-pressed', String(key === number));
+            pin?.classList.toggle('selected', key === number);
+            pin?.setAttribute('aria-pressed', String(key === number));
             item.setAttribute('aria-pressed', String(key === number));
         }
+        viewer?.highlight?.(number);
     }
     function toggle(number, fromPin) {
-        if (notes.get(number).pin.classList.contains('selected')) {
+        if (notes.get(number).item.getAttribute('aria-pressed') === 'true') {
             highlight(null);
             return;
         }
@@ -116,10 +123,10 @@
         tab.click();
         if (note.card.hidden) filterNotes(status(note.card));
         highlight(number);
-        if (!fromPin || model) await viewer.show?.(note.anchor);
+        if (!fromPin || model) await viewer.show?.(note.anchor, number);
         if (fromPin) {
             note.item.scrollIntoView({block: 'nearest'});
-        } else if (!note.pin.hidden) {
+        } else if (note.pin && !note.pin.hidden) {
             note.pin.scrollIntoView({block: 'center', inline: 'center'});
         }
     }
@@ -128,18 +135,20 @@
         layer.replaceChildren();
         for (const item of list.querySelectorAll('[data-anchor]')) {
             const number = item.dataset.number;
-            const pin = document.createElement('button');
-            pin.type = 'button';
             const card = item.closest('.note-card');
-            pin.classList.toggle('resolved', status(card) === 'resolved');
-            pin.textContent = number;
-            pin.title = '#' + number + ' · ' + item.querySelector('.note-body').textContent;
-            pin.setAttribute('aria-label', pin.title);
-            pin.setAttribute('aria-pressed', 'false');
-            pin.onclick = () => toggle(number, true);
+            const pin = canvas && document.createElement('button');
+            if (pin) {
+                pin.type = 'button';
+                pin.classList.toggle('resolved', status(card) === 'resolved');
+                pin.textContent = number;
+                pin.title = '#' + number + ' · ' + item.querySelector('.note-body').textContent;
+                pin.setAttribute('aria-label', pin.title);
+                pin.setAttribute('aria-pressed', 'false');
+                pin.onclick = () => toggle(number, true);
+                layer.prepend(pin);
+            }
             item.onclick = () => toggle(number, false);
             item.disabled = !viewer;
-            layer.prepend(pin);
             notes.set(number, {item, card, pin, anchor: JSON.parse(item.dataset.anchor)});
         }
         for (const button of history.querySelectorAll('[data-jump]')) {
@@ -155,13 +164,13 @@
     // Wait for the first rendered sheet before requesting a different PDF page.
     let linkedPin = linked?.querySelector('[data-number]')?.dataset.number;
     function jumpToPin() {
-        if (!linkedPin || !viewer || (!model && !page)) return;
+        if (!linkedPin || !viewer || (canvas && !model && !page)) return;
         const number = linkedPin;
         linkedPin = null;
         select(number);
     }
 
-    canvas.reviewNotes = {
+    surface.reviewNotes = {
         ready(adapter) {
             viewer = adapter;
             if (mark) {
@@ -180,6 +189,16 @@
             jumpToPin();
         },
         redraw, edit,
+        select: number => toggle(number, true),
+        annotate(anchor) {
+            if (!mark || mark.disabled) return;
+            if (editor.hidden) {
+                tab.click();
+                start(null);
+            }
+            edit(anchor);
+        },
+        get canSelect() { return mark && !mark.disabled && (editor.hidden || placing); },
         get placing() { return placing; },
         cancel: () => { if (placing) interruptPlacement(); },
     };
@@ -192,7 +211,8 @@
     const hint = editor.querySelector('[data-hint]');
     const error = editor.querySelector('[role=alert]');
     const empty = tools.querySelector('.note-empty');
-    const workspace = model || canvas.closest('.pdf-reader, .image-reader');
+    const quote = editor.querySelector('[data-quote]');
+    const workspace = markdown || model || canvas.closest('.pdf-reader, .image-reader');
     const prompt = document.createElement('div');
     prompt.className = 'pin-prompt';
     prompt.textContent = hint.textContent;
@@ -229,7 +249,7 @@
             const action = on ? 'move' : 'edit';
             label.textContent = menu.querySelector('[data-operation=' + action + ']').textContent.trim();
         }
-        canvas.classList.toggle('placing', on);
+        surface.classList.toggle('placing', on);
         layer.classList.toggle('placing', on);
         if (on) {
             viewer.prepare?.();
@@ -249,6 +269,10 @@
         tools.querySelector('.note-tools').hidden = true;
         editor.hidden = false;
         text.value = note ? note.item.querySelector('.note-body').textContent : '';
+        if (quote) {
+            quote.textContent = note?.anchor.quote || '';
+            quote.hidden = !note;
+        }
         text.readOnly = removing;
         warning.hidden = !removing;
         submit.textContent = removing ? label.textContent : saveLabel;
@@ -260,7 +284,7 @@
     }
     function close() {
         place(false);
-        draft?.pin.remove();
+        draft?.pin?.remove();
         draft = target = null;
         form.reset();
         editor.hidden = error.hidden = true;
@@ -281,7 +305,13 @@
             }
         }
     }
-    mark.onclick = () => start(null);
+    // Keep a passage selected when using the button in the side panel.
+    if (markdown) mark.addEventListener('mousedown', event => event.preventDefault());
+    mark.onclick = () => {
+        const anchor = viewer.selection?.();
+        start(null);
+        if (anchor) edit(anchor);
+    };
     cancel.onclick = () => {
         const focus = target ? trigger : mark;
         close();
@@ -304,7 +334,7 @@
             place(true);
         }
     });
-    if (!model) {
+    if (canvas && !model) {
         canvas.addEventListener('click', event => {
             if (!placing || !page) return;
             const rect = canvas.getBoundingClientRect();
@@ -336,24 +366,33 @@
         if (!placing) return;
         const first = !draft;
         if (first) {
-            const pin = document.createElement('span');
-            pin.className = 'draft';
-            pin.textContent = number.textContent;
-            layer.append(pin);
+            const pin = canvas && document.createElement('span');
+            if (pin) {
+                pin.className = 'draft';
+                pin.textContent = number.textContent;
+                layer.append(pin);
+            }
             draft = {pin};
             if (target) {
                 operation.value = 'move';
-                target.pin.hidden = true;
+                if (target.pin) target.pin.hidden = true;
             }
         }
         prompt.hidden = true;
         draft.anchor = anchor;
-        position(draft.pin, anchor);
-        if (editor.dataset.snapshot === '1') anchor.snapshot = snapshot(x, y);
+        if (markdown) {
+            quote.textContent = anchor.quote;
+            quote.hidden = false;
+            place(false);
+            redraw();
+        } else {
+            position(draft.pin, anchor);
+            if (editor.dataset.snapshot === '1') anchor.snapshot = snapshot(x, y);
+        }
         form.elements.annotation.value = JSON.stringify(anchor);
         error.hidden = true;
         submit.disabled = false;
-        if (first && !target) {
+        if (markdown || (first && !target)) {
             text.focus({preventScroll: true});
             editor.scrollIntoView({block: 'nearest'});
         }

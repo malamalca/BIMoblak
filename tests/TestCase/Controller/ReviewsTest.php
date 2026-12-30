@@ -221,6 +221,85 @@ class ReviewsTest extends CdeTestCase
         $this->assertSame(4, $this->fetchTable('Revisions')->get($revision->id)->review_version);
     }
 
+    public function testMarkdownReview(): void
+    {
+        $this->link();
+        $source = "# Načrt\n\nPrvi **odstavek**.\n\nDrugi <del> & konec.";
+        $path = 'ARC/Opis.MD';
+        $size = strlen($source);
+        $this->tree[self::ROOT . '/ARC']['Opis.MD'] = $size;
+        $this->contents[self::ROOT . '/' . $path] = $source;
+        $this->get('/previews/preview/' . self::PROJECT . '/PZI?path=ARC%2FOpis.MD');
+        $this->assertResponseOk();
+        $this->assertResponseContains('data-markdown=');
+        $this->assertResponseContains('markdown/viewer.js');
+        $this->assertResponseNotContains('data-comment-selection');
+        $this->assertResponseNotContains(__('Preview is not available for this file type.'));
+        $this->post('/projects/user/' . self::PROJECT . '/' . USER_COMMON, [
+            'cde_role' => 'reviewer', 'cde_stages' => ['PZI'],
+        ]);
+        $this->post('/revisions/submit-working/' . self::PROJECT . '/PZI', [
+            'path' => $path, 'size' => (string)$size, 'mtime' => '500', 'purpose' => 'review',
+            'reviewer_id' => USER_COMMON,
+        ]);
+        $revision = $this->fetchTable('Revisions')->find()->firstOrFail();
+        $key = self::PROJECT . '/' . $revision->id;
+        $this->contents[self::ROOT . '/' . $path] = 'Changed';
+        $this->get('/previews/preview-revision/' . $key);
+        $this->assertResponseContains('data-markdown=');
+        $this->assertResponseContains('/snapshot/' . $key);
+        $this->assertResponseNotContains('data-comment-selection');
+        $review = '/reviews/review/' . $key;
+        $decide = '/reviews/decide/' . $key;
+        $quote = "odstavek.\nDrugi <del> & konec.";
+        $anchor = ['start' => 11, 'quote' => $quote];
+        $note = ['decision' => 'comment', 'comment' => 'Preverite opis.'];
+        $this->post($decide, $note + ['annotation' => json_encode($anchor)]);
+        $this->assertResponseCode(403);
+        $this->login(USER_COMMON);
+        $this->get($review);
+        $this->assertReviewLayout('markdown');
+        $this->assertResponseContains('data-comment-selection');
+        $this->configRequest(['headers' => ['X-CDE-Preview' => 'markdown']]);
+        $this->get('/files/snapshot/' . $key);
+        $this->assertResponseEquals($source);
+        $ajax = ['headers' => ['X-Requested-With' => 'XMLHttpRequest']];
+        $invalidAnchors = [
+            ['page' => 1, 'x' => 0, 'y' => 0], ['start' => -1], ['start' => '0'], ['quote' => '  '],
+            ['quote' => str_repeat('😀', 2001)], ['snapshot' => 'bad'],
+        ];
+        foreach ($invalidAnchors as $invalid) {
+            $this->configRequest($ajax);
+            $this->post($decide, $note + ['annotation' => json_encode($invalid + $anchor)]);
+            $this->assertResponseCode(422);
+        }
+        $this->configRequest($ajax);
+        $this->post($decide, $note + ['annotation' => json_encode($anchor)]);
+        $this->assertResponseCode(204);
+        $this->get($review);
+        $this->assertResponseContains('Drugi &lt;del&gt; &amp; konec.');
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $card = $page->querySelector('[data-anchor]');
+        $this->assertSame($anchor, json_decode($card->getAttribute('data-anchor'), true));
+        $this->assertSame($quote, $card->querySelector('.note-quote')->textContent);
+        $files = $this->bcfFiles('/reviews/bcf/' . $key);
+        $topics = array_filter(array_keys($files), fn($path) => str_ends_with($path, '/markup.bcf'));
+        $topic = simplexml_load_string($files[reset($topics)]);
+        $this->assertStringContainsString($quote, (string)$topic->Topic->Description);
+        $this->assertSame($anchor, ReviewAnnotation::parse('x.markdown', json_encode($anchor))->anchor);
+        $this->configRequest($ajax);
+        $this->post($decide, $note + [
+            'annotation_id' => $card->getAttribute('data-id'), 'annotation_action' => 'move',
+            'review_version' => '1', 'annotation' => json_encode(['start' => 0, 'quote' => 'Načrt']),
+        ]);
+        $this->assertResponseCode(204);
+        $this->get($review);
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $this->assertCount(1, $page->querySelectorAll('[data-anchor]'));
+        $this->assertSame('Načrt', $page->querySelector('[data-anchor] .note-quote')->textContent);
+        $this->assertSame('1', $page->querySelector('[data-anchor]')->getAttribute('data-number'));
+    }
+
     public function testReviewAnnotations(): void
     {
         $this->link();

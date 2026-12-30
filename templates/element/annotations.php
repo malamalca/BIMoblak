@@ -11,9 +11,12 @@ $states = [
     'all' => __('All annotations'),
 ];
 uasort($threads, static fn($a, $b) => $b->last_event <=> $a->last_event);
-$hint = $ifc
-    ? __('Select a model surface. Click again to move the pin. Esc cancels all changes.')
-    : __('Select a point on the document. Click again to move the pin. Esc cancels all changes.');
+$move = $markdown ? __('Change selection') : __('Move pin');
+$hint = match (true) {
+    $markdown => __('Select text in the document. Esc cancels all changes.'),
+    $ifc => __('Select a model surface. Click again to move the pin. Esc cancels all changes.'),
+    default => __('Select a point on the document. Click again to move the pin. Esc cancels all changes.'),
+};
 ?>
 <section id="review-notes" class="review-notes" aria-label="<?= h(__('Annotations')) ?>">
     <div class="note-tools">
@@ -60,7 +63,7 @@ $hint = $ifc
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
                 </svg>
-                <?= h(__('Move pin')) ?>
+                <?= h($move) ?>
             </button>
             <button type="button" data-operation="remove">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -83,9 +86,12 @@ $hint = $ifc
             <div class="note-heading">
                 <span class="note-number" data-next-pin></span>
                 <label for="note-text"><?= h(__('New annotation')) ?></label>
-                <button type="button" data-move-pin hidden><?= h(__('Move pin')) ?></button>
+                <button type="button" data-move-pin hidden><?= h($move) ?></button>
             </div>
             <div class="note-hint" data-hint role="status"><?= h($hint) ?></div>
+            <?php if ($markdown) : ?>
+                <div class="note-quote" data-quote hidden></div>
+            <?php endif; ?>
             <div class="note-warning" hidden>
                 <?= h(__(
                     'The annotation will disappear from the document and BCF export. Its history will remain.',
@@ -113,7 +119,8 @@ $hint = $ifc
         </svg>
         <strong><?= h(__('No annotations yet')) ?></strong>
         <?php if ($canMark) : ?>
-            <p><?= h(__('Start a new annotation, select a point and add your comment.')) ?></p>
+            <p><?= h($markdown ? __('Select text in the document and choose “Add annotation”.') :
+                __('Start a new annotation, select a point and add your comment.')) ?></p>
         <?php endif; ?>
     </div>
     <div class="note-saved" role="status" hidden>
@@ -151,6 +158,9 @@ $hint = $ifc
                         </span>
                         <?= $this->element('thread_state', ['resolved' => $note->resolved]) ?>
                     </span>
+                    <?php if (isset($note->anchor['quote'])) : ?>
+                        <span class="note-quote"><?= h($note->anchor['quote']) ?></span>
+                    <?php endif; ?>
                     <span class="note-body"><?= h($note->comment) ?></span>
                 <?= $pinned ? '</button>' : '</div>' ?>
                 <?php if ($pinned && $canMark && $note->actor_id === $this->getCurrentUser()->id) : ?>

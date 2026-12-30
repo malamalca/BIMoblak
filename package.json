@@ -3,13 +3,15 @@
   "private": true,
   "scripts": {
     "build:ifc": "node resources/ifc/build.mjs",
+    "build:markdown": "node resources/markdown/build.mjs",
     "build:css": "sass --load-path=node_modules --quiet-deps --style=compressed --no-source-map --no-error-css webroot/sass/portal.scss webroot/css/portal.css",
-    "test": "node --test tests/ifc.mjs"
+    "test": "node --test tests/ifc.mjs tests/markdown.mjs"
   },
   "devDependencies": {
     "@picocss/pico": "^2.1.1",
     "esbuild": "0.28.2",
     "fflate": "0.8.4",
+    "markdown-it": "14.5.0",
     "sass": "1.101.7",
     "three": "0.188.0",
     "web-ifc": "0.0.81"

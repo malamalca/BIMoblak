@@ -775,7 +775,7 @@ p > .export-folder {
     h2 { font-size: 15px; }
     td { padding: 12px 0; }
 }
-main:has(.pdf-reader, .image-reader) { max-width: 1540px; }
+main:has(.pdf-reader, .image-reader, .review-grid .markdown-reader) { max-width: 1540px; }
 .image-reader {
     display: grid;
     place-items: center;
@@ -815,7 +815,7 @@ main:has(.pdf-reader, .image-reader) { max-width: 1540px; }
     min-width: 0;
     align-self: start;
     @media (min-width: 841px) {
-        &:has(> .pdf-reader, > .image-reader) { position: sticky; top: 8px; }
+        &:has(> .pdf-reader, > .image-reader, > .markdown-reader) { position: sticky; top: 8px; }
     }
 }
 .review-only {
@@ -1177,6 +1177,82 @@ main:has(.pdf-reader, .image-reader) { max-width: 1540px; }
     &.placing button { pointer-events: none; opacity: 0.45; }
 }
 .ifc-view .review-pins { overflow: hidden; }
+.markdown-reader {
+    position: relative;
+    background: white;
+    border: 1px solid #dfe4eb;
+    border-radius: 12px;
+    [hidden] { display: none; }
+    [data-notice] { padding: 28px; color: #535b68; text-align: center; }
+    [data-comment-selection] {
+        position: absolute;
+        z-index: 1;
+        padding: 7px 12px;
+        margin: 0;
+        width: max-content;
+        max-width: 100%;
+        font-size: 13px;
+        box-shadow: 0 2px 8px #132d5d30;
+        &:disabled { opacity: 1; background: #852133; border-color: #852133; }
+    }
+    .pin-prompt { top: 0; transform: translate(-50%, -40%); }
+}
+.markdown-window { max-height: 76dvh; overflow: auto; border-radius: inherit; }
+.markdown-body {
+    max-width: 86ch;
+    margin: auto;
+    padding: clamp(20px, 3vw, 42px);
+    color: #243248;
+    font: 16px/1.65 "Segoe UI", system-ui, sans-serif;
+    :is(h1, h2, h3, h4, h5, h6) {
+        font-weight: 650;
+        line-height: 1.28;
+        margin: 1.45em 0 .6em;
+        scroll-margin-top: 20px;
+    }
+    h1 { font-size: 1.85em; }
+    h2 { font-size: 1.45em; border-bottom: 1px solid #e4e9f1; padding-bottom: .28em; }
+    h3 { font-size: 1.2em; }
+    h4, h5, h6 { font-size: 1em; }
+    p, ul, ol, blockquote, pre, table { margin: 0 0 1em; }
+    ul, ol { padding-left: 1.6em; }
+    li :is(ul, ol, p) { margin: .25em 0; }
+    blockquote { padding: .3em 1em; border-left: 3px solid #82a2eb; color: #526179; }
+    hr { margin: 1.5em 0; border: 0; border-top: 1px solid #dfe4eb; }
+    pre, code { border-radius: 5px; background: #f1f5fa; }
+    code { padding: .12em .3em; font-size: .9em; }
+    pre { padding: 14px; overflow: auto; line-height: 1.45; }
+    pre code { padding: 0; }
+    table { display: block; overflow: auto; table-layout: auto; }
+    th, td { padding: 6px 12px; border: 1px solid #dde4ee; font-size: 14px; overflow-wrap: normal; }
+    th { background: #f1f5fa; font-weight: 600; }
+    th:first-child, th:last-child { width: auto; }
+    a[href] { text-decoration: underline; text-underline-offset: .15em; }
+    a:not([href]) { color: inherit; }
+    mark {
+        cursor: pointer;
+        color: inherit;
+        background: #fff0ab;
+        border-bottom: 2px solid #d9aa34;
+        &.resolved { background: #e7ebf0; border-color: #8c99aa; }
+        &.selected { background: #ffd2cf; border-color: #d72231; }
+        &.draft { background: #d7e6ff; border-color: $accent; }
+    }
+    > :first-child { margin-top: 0; }
+    > :last-child, blockquote > :last-child { margin-bottom: 0; }
+}
+.note-quote {
+    display: block;
+    margin-top: 9px;
+    padding: 4px 9px;
+    border-left: 3px solid #d9aa34;
+    background: #fffae4;
+    color: #51441b;
+    font-size: 13px;
+    white-space: pre-wrap;
+    max-height: 6em;
+    overflow: auto;
+}
 .pdf-reader {
     align-self: start;
     min-width: 0;
@@ -1214,6 +1290,7 @@ main:has(.pdf-reader, .image-reader) { max-width: 1540px; }
 @media (max-width: 840px) {
     .review-grid { grid-template-columns: minmax(0, 1fr); }
     .pdf-window { height: 58vh; }
+    .review-preview .markdown-window { max-height: 58dvh; }
     .pdf-tools { gap: 4px; padding: 6px 2px; }
 }
 .integrity {

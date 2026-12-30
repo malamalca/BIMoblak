@@ -334,7 +334,7 @@ class FilesController extends PortalController
     private function transferAction(): string
     {
         return match ($this->request->getHeaderLine('X-CDE-Preview')) {
-            'pdf', 'image' => 'preview',
+            'pdf', 'image', 'markdown' => 'preview',
             'thumbnail' => 'thumbnail',
             'ifc' => 'model',
             default => 'download',

@@ -54,7 +54,8 @@ class ReviewsController extends PortalController
             $replyAuthors = array_map(fn($reply) => $names[$reply->actor_id] ?? '', $thread->replies);
             $search = [
                 $files[$revision->id], basename($revision->storage_path), sprintf('R%02d', $revision->number),
-                $names[$thread->actor_id] ?? '', $thread->comment, ...array_column($thread->replies, 'comment'),
+                $names[$thread->actor_id] ?? '', $thread->anchor['quote'] ?? '', $thread->comment,
+                ...array_column($thread->replies, 'comment'),
                 ...$replyAuthors,
             ];
             if (

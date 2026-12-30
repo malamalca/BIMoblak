@@ -5,6 +5,7 @@ use App\Lib\DocumentCatalog;
 use App\Lib\DocumentMetadata;
 use App\Lib\ImagePreview;
 use App\Lib\Issue;
+use App\Lib\MarkdownPreview;
 use App\Lib\Review;
 
 /** @var \App\View\AppView $this */
@@ -15,9 +16,10 @@ $actions = Review::labels();
 $filename = basename($revision->storage_path);
 $pdf = strtolower(pathinfo($filename, PATHINFO_EXTENSION)) === 'pdf';
 $image = ImagePreview::supports($filename);
+$markdown = MarkdownPreview::supports($filename);
 $decide = ['controller' => 'Reviews', 'action' => 'decide', $id, $revision->id];
 $version = ['value' => $revision->review_version];
-$viewer = $pdf || $ifc || $image;
+$viewer = $pdf || $ifc || $image || $markdown;
 $annotate = $threads || ($internal && $viewer && Review::pending($revision));
 $tabs = [];
 if ($annotate) {
@@ -36,11 +38,11 @@ $milestones = ['author' => 'Submitted', 'shared' => 'Shared', 'published' => 'Pu
     <?= $this->Html->script('annotations', ['defer' => true, 'timestamp' => 'force']) ?>
 <?php endif; ?>
 <section class="document-card file-preview">
-    <div class="<?= $pdf || $ifc || $image || $revision->source_revision ? 'review-grid' : 'review-only' ?>">
+    <div class="<?= $viewer || $revision->source_revision ? 'review-grid' : 'review-only' ?>">
         <div class="review-preview">
-            <?= $this->element('revision_content', compact('pdf', 'image', 'filename', 'states')) ?>
+            <?= $this->element('revision_content', compact('pdf', 'image', 'markdown', 'filename', 'states')) ?>
             <div class="preview-footer">
-                <?= $this->element('file_download', compact('pdf', 'image')) ?>
+                <?= $this->element('file_download', compact('pdf', 'image', 'markdown')) ?>
                 <p>
                     <?= $this->Html->link(__('Document details'), [
                         'controller' => 'Documents', 'action' => 'document', $id, $doc->id,
@@ -78,7 +80,7 @@ $milestones = ['author' => 'Submitted', 'shared' => 'Shared', 'published' => 'Pu
                 </div>
             <?php endif; ?>
             <?php if ($annotate) : ?>
-                <?= $this->element('annotations', compact('decide', 'version', 'pdf', 'image', 'viewer')) ?>
+                <?= $this->element('annotations', compact('decide', 'version', 'pdf', 'markdown', 'viewer')) ?>
             <?php endif; ?>
             <div id="review-details">
                 <p><?= h($project->title) ?> / <?= h($stage) ?></p>

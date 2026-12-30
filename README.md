@@ -84,4 +84,4 @@ Vzorci enot za systemd so v `config/systemd`. Prilagodite poti in uporabnika str
 
 Slovenski prevodi so v `resources/locales/sl_SI/default.po`. Po spremembi prevodov osvežite predpomnilnik z `php bin/cake.php cache clear _cake_translations_`.
 
-`composer test` zažene teste PHP z ločeno bazo SQLite v pomnilniku in simuliranim File Station. `npm ci` in `npm test` preverita IFC. Za ponovno gradnjo uporabite `npm run build:ifc` in `npm run build:css`. Prevedena sredstva so že vključena.
+`composer test` zažene teste PHP z ločeno bazo SQLite v pomnilniku in simuliranim File Station. `npm ci` in `npm test` preverita IFC in Markdown. Za ponovno gradnjo uporabite `npm run build:ifc`, `npm run build:markdown` in `npm run build:css`. Prevedena sredstva so že vključena.

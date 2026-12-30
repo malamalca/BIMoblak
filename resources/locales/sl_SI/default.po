@@ -1546,3 +1546,27 @@ msgstr "Iskanje referenčnih revizij"
 
 msgid "File check queued for the next scheduled run."
 msgstr "Preverjanje datotek čaka na naslednji samodejni zagon."
+
+msgid "Cannot display this Markdown file. Refresh the list or download the file."
+msgstr "Datoteke Markdown ni mogoče prikazati. Osvežite seznam ali prenesite datoteko."
+
+msgid "This document is empty."
+msgstr "Dokument je prazen."
+
+msgid "This document is too large to preview. Download the file."
+msgstr "Dokument je prevelik za predogled. Prenesite datoteko."
+
+msgid "Select up to {0} characters."
+msgstr "Označite največ {0} znakov."
+
+msgid "Select text in the submitted document (up to {0} characters)."
+msgstr "V oddanem dokumentu označite besedilo (največ {0} znakov)."
+
+msgid "Change selection"
+msgstr "Spremeni izbor"
+
+msgid "Select text in the document. Esc cancels all changes."
+msgstr "Označite besedilo v dokumentu. Esc prekliče vse spremembe."
+
+msgid "Select text in the document and choose “Add annotation”."
+msgstr "V dokumentu označite besedilo in izberite »Dodaj pripombo«."

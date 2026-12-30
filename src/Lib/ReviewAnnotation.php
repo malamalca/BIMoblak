@@ -75,6 +75,9 @@ final readonly class ReviewAnnotation
             throw $error;
         }
         $data = json_decode($input, true, 6);
+        if (MarkdownPreview::supports($path)) {
+            return new self(MarkdownPreview::selection($data), null);
+        }
         if (!is_array($data)) {
             throw $error;
         }

@@ -65,7 +65,7 @@ Configure::write('Cde', (array)Configure::read('Cde') + [
     'metadataSeconds' => 30,
     // Downloads of one public link from one address in ten minutes.
     'publicLinkLimit' => 60,
-    'extensions' => ['pdf', 'ifc', 'ifczip', 'dwg', 'dxf', 'bcf', 'bcfzip', 'xlsx', 'docx', 'png', 'jpg'],
+    'extensions' => ['pdf', 'ifc', 'ifczip', 'dwg', 'dxf', 'bcf', 'bcfzip', 'xlsx', 'docx', 'png', 'jpg', 'md', 'markdown'],
 ]);
 
 date_default_timezone_set(Configure::read('App.defaultTimezone'));

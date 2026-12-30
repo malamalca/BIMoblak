@@ -66,6 +66,9 @@ $phases = array_keys($stages);
                     </td>
                     <td>
                         <?= $this->Html->link($thread->comment, $link, ['class' => 'thread-link']) ?>
+                        <?php if (isset($thread->anchor['quote'])) : ?>
+                            <small class="note-quote"><?= h($thread->anchor['quote']) ?></small>
+                        <?php endif; ?>
                         <?= $this->element('replies', ['replies' => $thread->replies]) ?>
                     </td>
                     <td>

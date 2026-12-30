@@ -3,10 +3,12 @@ declare(strict_types=1);
 
 use App\Lib\FileSort;
 use App\Lib\ImagePreview;
+use App\Lib\MarkdownPreview;
 
 /** @var \App\View\AppView $this */
 $pdf = strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'pdf';
 $image = ImagePreview::supports($path);
+$markdown = MarkdownPreview::supports($path);
 $folders = explode('/', $path);
 $filename = array_pop($folders);
 $folder = '';
@@ -45,6 +47,8 @@ if (is_string($search) && $search !== '') {
         <?= $this->element('pdf') ?>
     <?php elseif ($image) : ?>
         <?= $this->element('image', compact('filename')) ?>
+    <?php elseif ($markdown) : ?>
+        <?= $this->element('markdown', compact('filename')) ?>
     <?php elseif ($ifc) : ?>
         <?= $this->element('ifc', [
             'primary' => $path . ' · ' . ($trash ? __('Moved to Trash') : __('Working copy')),
@@ -52,7 +56,7 @@ if (is_string($search) && $search !== '') {
         ]) ?>
     <?php endif; ?>
     <div class="preview-footer">
-        <?= $this->element('file_download', compact('pdf', 'image')) ?>
+        <?= $this->element('file_download', compact('pdf', 'image', 'markdown')) ?>
         <?php if ($submission) : ?>
             <?= $this->element('submit_revision', $submission + compact('id', 'stage')) ?>
         <?php endif; ?>

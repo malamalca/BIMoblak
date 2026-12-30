@@ -1545,3 +1545,27 @@ msgstr ""
 
 msgid "File check queued for the next scheduled run."
 msgstr ""
+
+msgid "Cannot display this Markdown file. Refresh the list or download the file."
+msgstr ""
+
+msgid "This document is empty."
+msgstr ""
+
+msgid "This document is too large to preview. Download the file."
+msgstr ""
+
+msgid "Select up to {0} characters."
+msgstr ""
+
+msgid "Select text in the submitted document (up to {0} characters)."
+msgstr ""
+
+msgid "Change selection"
+msgstr ""
+
+msgid "Select text in the document. Esc cancels all changes."
+msgstr ""
+
+msgid "Select text in the document and choose “Add annotation”."
+msgstr ""
