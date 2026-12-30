@@ -197,10 +197,11 @@ fi
 
 if (( DO_CHECK )); then
     if [[ -z "${APP_URL:-}" ]]; then
+        step "Read App.fullBaseUrl"
         APP_URL=$(as_app -r '
             require "vendor/autoload.php";
-            $config = require "config/app_local.php";
-            echo $config["App"]["fullBaseUrl"] ?? getenv("APP_FULL_BASE_URL");
+            require "config/bootstrap.php";
+            echo Cake\Core\Configure::read("App.fullBaseUrl");
         ')
     fi
     [[ "$APP_URL" == https://* || "$APP_URL" == http://* ]] || fail "Set APP_URL or use --no-check."

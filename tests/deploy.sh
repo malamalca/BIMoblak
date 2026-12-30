@@ -1,17 +1,33 @@
 #!/usr/bin/env bash
-# Run with bash tests/deploy.sh. All server commands are simulated.
+# Run with bash tests/deploy.sh. Use real PHP for URL lookup, simulate server commands.
 set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 work=$(mktemp -d)
 cleanup() {
-    rm -f -- "$work"/{trace,log,composer.json,composer.lock,config/app_local.php,bin/cake.php,bin/deploy.sh}
-    rmdir -- "$work"/{bin,config,.git} "$work"
+    rm -f -- "$work"/{trace,log,composer.json,composer.lock,bin/cake.php,bin/deploy.sh}
+    rm -f -- "$work"/config/{app_local,bootstrap,paths}.php "$work/vendor/autoload.php"
+    rmdir -- "$work"/{bin,config,vendor,.git} "$work"
 }
 trap cleanup EXIT
-mkdir "$work"/{bin,config,.git}
+mkdir "$work"/{bin,config,vendor,.git}
 cp "$root/bin/deploy.sh" "$work/bin/"
-touch "$work"/{bin/cake.php,config/app_local.php,composer.json,composer.lock}
+touch "$work"/{bin/cake.php,composer.json,composer.lock}
+cp "$root/config/paths.php" "$work/config/"
+export TEST_AUTOLOAD=$(cd "$root" && php -r 'echo realpath("vendor/autoload.php");')
+echo '<?php require getenv("TEST_AUTOLOAD");' > "$work/vendor/autoload.php"
+cat > "$work/config/bootstrap.php" <<'PHP'
+<?php
+require __DIR__ . '/paths.php';
+Cake\Core\Configure::write(require __DIR__ . '/app_local.php');
+PHP
+cat > "$work/config/app_local.php" <<'PHP'
+<?php
+return [
+    'Cache' => ['default' => ['path' => CACHE]],
+    'App' => ['fullBaseUrl' => 'https://example.test/'],
+];
+PHP
 
 export TRACE="$work/trace" APP_NAME=bimoblak APP_USER=www-data WORKERS=""
 export PHP_BIN="$BASH" PHP_FPM=php8.5-fpm COMPOSER=composer APP_URL=""
@@ -33,7 +49,11 @@ sudo() {
     fi
     [[ "$1 $2 $3 $4" == "-u www-data -- $PHP_BIN" ]] || return 2
     shift 4
-    if [[ "$1" == -r ]]; then echo https://example.test/; return; fi
+    if [[ "$1" == -r ]]; then
+        echo 'read app URL' >> "$TRACE"
+        php "$@"
+        return
+    fi
     echo "$*" >> "$TRACE"
     if [[ "$SCENARIO" == smoke && "$2" == smoke_check ]]; then return 1; fi
     [[ "$SCENARIO" != failed || "$2" != migrations ]]
@@ -97,6 +117,9 @@ absent '^reload|^start |^curl'
 run normal --no-smoke || error skip
 absent 'smoke_check'
 ordered 'schema_cache clear' 'https://example.test/login'
+APP_URL=https://override.test run normal --no-restart || error override
+absent 'read app URL'
+ordered 'https://override.test/login'
 if run unhealthy; then error HTTP; fi
 absent '^start '
 grep -q 'HTTP 503' "$work/log" || error HTTP
