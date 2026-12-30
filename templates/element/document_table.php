@@ -26,10 +26,11 @@ $register = in_array($tab, ['catalog', 'activity', 'archive'], true);
         $entry = $row['working'] ? ($exports[$row['filename']] ?? null) : null;
         $link = ['controller' => 'Documents', 'action' => 'document', $id, $row['doc']->id];
         $path = $row['filename'];
-        $working = $row['working'] && !array_key_exists('missing', $row['states']);
+        $linked = !empty($row['doc']->source_link);
+        $working = !$linked && $row['working'] && !array_key_exists('missing', $row['states']);
         $name = DocumentMetadata::label($meta);
         $designer = $names[$meta['responsible_id'] ?? ''] ?? null;
-        $format = strtoupper(pathinfo($path, PATHINFO_EXTENSION));
+        $format = $linked ? 'BC' : strtoupper(pathinfo($path, PATHINFO_EXTENSION));
         $attributes = [$row['discipline'], $types[$meta['document_type']], $meta['location']];
         if (!in_array(pathinfo($path, PATHINFO_FILENAME), [$meta['document_no'], $meta['title']], true)) {
             $attributes[] = basename($path);
@@ -117,7 +118,7 @@ $register = in_array($tab, ['catalog', 'activity', 'archive'], true);
                     <?php if ($tab !== 'history' && ($working || $revision)) : ?>
                         <?= $this->Html->link(__('Document details'), $link) ?>
                     <?php endif; ?>
-                    <?php if ($tab === 'shared' && !$readOnly && $role->managesFiles()) : ?>
+                    <?php if (!$linked && $tab === 'shared' && !$readOnly && $role->managesFiles()) : ?>
                         <?= $this->Html->link(__('Public link'), $link + ['#' => 'public-link']) ?>
                     <?php endif; ?>
                     <?= $this->element('states', [
@@ -128,7 +129,7 @@ $register = in_array($tab, ['catalog', 'activity', 'archive'], true);
                         <?= $this->Html->link(__('Download WIP'), [
                             'controller' => 'Files', 'action' => 'download', $id, $stage, '?' => ['path' => $path],
                         ]) ?>
-                    <?php elseif ($revision) : ?>
+                    <?php elseif ($revision && !$linked) : ?>
                         <?= $this->Html->link(__('Download file') . sprintf(' · R%02d', $revision->number), [
                             'controller' => 'Files', 'action' => 'snapshot', $id, $revision->id,
                         ]) ?>
@@ -138,7 +139,12 @@ $register = in_array($tab, ['catalog', 'activity', 'archive'], true);
                             <summary><?= h(__('Revision details')) ?></summary>
                             <div>
                                 <?= h(__('Document ID')) ?> · <?= h($row['doc']->id) ?><br>
-                                SHA-256 · <?= h($revision->checksum) ?><br>
+                                <?php if (!$linked) : ?>
+                                    SHA-256 · <?= h($revision->checksum) ?><br>
+                                <?php else : ?>
+                                    <?= h($row['doc']->source_type) ?> ·
+                                    <?= h($revision->document_metadata['source']['date']) ?><br>
+                                <?php endif; ?>
                                 <?php $events = [
                                     [__('Submitted'), $revision->created, $revision->author_id],
                                     [__('Shared'), $revision->shared_at, $revision->shared_by],

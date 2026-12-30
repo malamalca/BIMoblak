@@ -14,7 +14,7 @@ Type=oneshot
 # The owner of the web server, so cache and logs keep one owner.
 User=www-data
 Group=www-data
-WorkingDirectory=/var/www/bimoblak
+WorkingDirectory=/var/www/bimoblak.com
 ExecStart=/usr/bin/php bin/cake.php cde notify
 TimeoutStartSec=900
 Nice=10

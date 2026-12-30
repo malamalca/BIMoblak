@@ -80,7 +80,7 @@ class RelocateCommand extends Command
                 }
                 $workflow = new Workflow($fs, $root);
                 $revisions = $this->fetchTable('Revisions')->find()->innerJoinWith('Documents')
-                    ->where(['Documents.project_id' => $space->project_id]);
+                    ->where(['Documents.project_id' => $space->project_id, 'Documents.source_link IS' => null]);
                 foreach ($revisions as $revision) {
                     fclose($workflow->content($revision));
                 }

@@ -36,7 +36,7 @@ $milestones = ['author' => 'Submitted', 'shared' => 'Shared', 'published' => 'Pu
     <?= $this->Html->script('annotations', ['defer' => true, 'timestamp' => 'force']) ?>
 <?php endif; ?>
 <section class="document-card file-preview">
-    <div class="<?= $pdf || $ifc || $image ? 'review-grid' : 'review-only' ?>">
+    <div class="<?= $pdf || $ifc || $image || $revision->source_revision ? 'review-grid' : 'review-only' ?>">
         <div class="review-preview">
             <?= $this->element('revision_content', compact('pdf', 'image', 'filename', 'states')) ?>
             <div class="preview-footer">
@@ -97,7 +97,9 @@ $milestones = ['author' => 'Submitted', 'shared' => 'Shared', 'published' => 'Pu
                             </small></p>
                     <?php endif; ?>
                 <?php endforeach; ?>
-                <details><summary>SHA-256</summary><small><?= h($revision->checksum) ?></small></details>
+                <?php if (!$revision->source_revision) : ?>
+                    <details><summary>SHA-256</summary><small><?= h($revision->checksum) ?></small></details>
+                <?php endif; ?>
                 <?php if ($qr) : ?>
                     <details class="drawing-qr">
                         <summary><?= h(__('Drawing verification')) ?> · QR</summary>

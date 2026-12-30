@@ -1,6 +1,10 @@
 <?php
 declare(strict_types=1);
 
+if (!empty($revision->source_revision)) {
+    return;
+}
+
 /** @var \App\View\AppView $this */
 ?>
 <?php if ($pdf || $ifc || $image) : ?>

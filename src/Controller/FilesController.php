@@ -165,6 +165,9 @@ class FilesController extends PortalController
     {
         $this->request->allowMethod(['get']);
         $revision = $this->revision($id, $revisionId);
+        if ($revision->source_revision) {
+            return $this->redirect(['controller' => 'Previews', 'action' => 'previewRevision', $id, $revisionId]);
+        }
         $code = $revision->document->stage;
         try {
             $root = dirname($this->stageRoot($this->stage($code)));

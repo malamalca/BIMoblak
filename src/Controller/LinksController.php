@@ -30,7 +30,10 @@ class LinksController extends PortalController
         $this->request->allowMethod(['post']);
         $revision = $this->revision($id, $revisionId);
         $this->requireActive($revision->document->stage);
-        if (!$this->role->managesFiles() || !in_array($operation, ['create', 'revoke'], true)) {
+        if (
+            $revision->source_revision || !$this->role->managesFiles() ||
+            !in_array($operation, ['create', 'revoke'], true)
+        ) {
             throw new ForbiddenException();
         }
         /** @var \App\Model\Table\DocumentsTable $table */

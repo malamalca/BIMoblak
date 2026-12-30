@@ -88,6 +88,7 @@ class ReviewsController extends PortalController
             'download' => ['controller' => 'Files', 'action' => 'snapshot', $id, $revisionId],
             'qr' => $this->revisionQr($revision),
         ]);
+        $this->linkedContent($revision);
         $this->modelLayers($stage, $revision->storage_path, $revision->checksum);
     }
 

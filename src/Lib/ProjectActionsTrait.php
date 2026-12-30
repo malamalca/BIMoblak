@@ -99,6 +99,9 @@ trait ProjectActionsTrait
             throw new ForbiddenException();
         }
         [$stage, $mode, $discipline] = explode('/', $target) + [2 => ''];
+        if ($revision->source_revision && $mode !== 'link') {
+            throw new ForbiddenException();
+        }
         $actor = $this->getCurrentUser()->id;
         if ($preview) {
             return compact('stage', 'mode', 'discipline');
@@ -262,7 +265,11 @@ trait ProjectActionsTrait
         return compact('internal', 'events', 'receipts', 'mine', 'canDecide', 'canPublish') +
             $discussion + [
             'names' => $this->names($actors),
-            'targets' => $targets ? $this->transferTargets($stage) : [],
+            'targets' => $targets ? array_filter(
+                $this->transferTargets($stage),
+                fn($key) => !$revision->source_revision || str_ends_with($key, '/link'),
+                ARRAY_FILTER_USE_KEY,
+            ) : [],
             'reviewers' => $active && $manager && Review::pending($revision) ? $this->participants($stage) : [],
             'canPublishDirectly' => $canDecide && $manager && Review::publishable($revision, true),
             'canReview' => $manager || $this->role === CdeRole::Reviewer,
@@ -278,7 +285,7 @@ trait ProjectActionsTrait
     {
         $doc = $revision->document;
 
-        return $this->permits($doc->stage, $doc->path) || ($this->role === CdeRole::Reviewer &&
+        return $this->permitsDocument($doc) || ($this->role === CdeRole::Reviewer &&
             $revision->reviewer_id === $this->getCurrentUser()->id);
     }
 
@@ -376,6 +383,20 @@ trait ProjectActionsTrait
 
             return;
         }
+        if ($revision->source_revision) {
+            (new LinkedDocuments($revision->document->source_type))->content($revision);
+            (new Review())->release(
+                $revision,
+                $state,
+                $actor,
+                $comment,
+                $construction,
+                $direct,
+                $data['confirm_older'] ?? null,
+            );
+
+            return;
+        }
         $folder = $this->stage($code);
         $root = dirname($this->stageRoot($folder));
         (new FileStation())->run(fn(FileStation $fs) => (new Workflow($fs, $root))->release(
@@ -410,6 +431,9 @@ trait ProjectActionsTrait
             return true;
         }
 
+        if ($revision->source_revision) {
+            return (new Review())->withdraw($revision, $state, $actor, $reason, static fn() => null);
+        }
         $folder = $this->stage($stage);
         $mtime = $failure = null;
         try {

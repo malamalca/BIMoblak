@@ -58,6 +58,9 @@ final class DocumentCatalog
         $targets = [];
         $conflicts = [];
         foreach ($documents as $doc) {
+            if ($doc->source_link) {
+                continue;
+            }
             $key = mb_strtolower(Workflow::destination($doc, $layout));
             if (isset($targets[$key])) {
                 $other = $targets[$key];
@@ -101,6 +104,12 @@ final class DocumentCatalog
             self::addRevision($rows[$doc->id], $revision);
         }
         foreach ($rows as &$row) {
+            if ($row['doc']->source_link) {
+                $row['working'] = false;
+                if (!$row['revision']) {
+                    $row['states']['wip'] = null;
+                }
+            }
             if ($row['working']) {
                 $doc = $row['doc'];
                 $entry = $exports[$doc->path] ?? null;

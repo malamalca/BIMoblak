@@ -31,7 +31,10 @@ require a company administrator. No File Station credentials, raw NAS roots or a
    relative path, size and mtime to `read_cde_file`. Both file readers return base64 by default.
    Use `format=text` for UTF-8 files up to 16 MiB or PDF text extraction. Continue with `offset=next_offset`
    and the returned checksum until the next offset is null. Decode each binary chunk separately.
-   Each request reopens and verifies the file. Uploads take a single base64 payload within the CDE and HTTP limits.
+   Each request checks access again. The server keeps a verified copy, so later parts do not load the file from the
+   NAS again. Uploads take a single base64 payload of up to 20 MB (`Mcp.maxUploadBytes`), larger files go through the
+   portal. `get_cde_document` lists up to 50 reference revisions, narrow them with `reference_q`.
+   `verify_cde_storage` queues the check, read the report later with `get_cde_settings`.
 3. Submit WIP using the listed size and mtime or a stable export with its `entry_id` and checksum.
    Use `list_cde_revisions` with `state=mine` for the review queue. Read the protected snapshot with
    `read_cde_revision`. Get the current `review_version` from `get_cde_revision` before each decision.

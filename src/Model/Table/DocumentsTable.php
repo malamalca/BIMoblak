@@ -77,6 +77,9 @@ class DocumentsTable extends Table
      */
     public function saveMetadata(EntityInterface $doc, array $metadata, string $path): void
     {
+        if ($path !== $doc->path && $doc->source_link) {
+            throw new StorageException(__('Povezanega dokumenta ni mogoče premakniti v WIP.'));
+        }
         if ($path !== $doc->path) {
             $key = hash('sha256', $doc->stage . '/' . $path);
             $occupied = $this->find()->where(['project_id' => $doc->project_id, 'path_key' => $key])->first();

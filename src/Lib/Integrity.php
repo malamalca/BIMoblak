@@ -97,7 +97,10 @@ final class Integrity
             }
         }
         $documents = $this->fetchTable('Documents')->find()->contain(['Revisions'])
-            ->where(['Documents.project_id' => $space->project_id, 'Documents.latest >' => 0]);
+            ->where([
+                'Documents.project_id' => $space->project_id, 'Documents.latest >' => 0,
+                'Documents.source_link IS' => null,
+            ]);
         foreach ($documents as $doc) {
             $numbers = [];
             foreach ($doc->revisions as $revision) {

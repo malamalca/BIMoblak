@@ -11,11 +11,33 @@ Za novo namestitev ustvarite namensko bazo `bimoblak` s kodiranjem `utf8mb4`, pr
 ```sh
 composer install
 php bin/cake.php migrations migrate
+php bin/cake.php cache clear_all
 php bin/cake.php oauth_keys
 php bin/cake.php admin skrbnik@example.com "Ime Priimek"
 ```
 
 Zadnji ukaz ustvari prvega sistemskega skrbnika in enkrat izpiše začetno geslo. Po prijavi ga spremenite v razdelku **Moj račun**. Novo geslo mora vsebovati najmanj 8 znakov, vsaj eno veliko črko in eno številko. Prijava je na `/login`.
+
+Po vsaki nadgradnji zaženite `migrations migrate` in nato `cache clear_all`. V produkciji aplikacija hrani strukturo tabel in prevode v predpomnilniku.
+
+### Posodobitev na strežniku
+
+Za prvo namestitev sledite [navodilom za Ubuntu](docs/Ubuntu.md). Za nadgradnjo obstoječe namestitve kot lastnik kode s pravicami sudo uporabite [bin/deploy.sh](bin/deploy.sh).
+
+```bash
+cd /var/www/bimoblak.com
+bash bin/deploy.sh --pull
+```
+
+Možnost `--pull` izvede `git pull --ff-only` in zahteva namestitev iz Gita. Če ste kodo že prenesli sami, zaženite `bash bin/deploy.sh`. Skripta začasno ustavi aktivne časovnike BIMoblaka, počaka na tekoča opravila, namesti odvisnosti, izvede migracije, počisti predpomnilnike, ponovno naloži PHP in preveri odziv `/login` na `App.fullBaseUrl`. Nato spet zažene prej aktivne enote. Ob napaki ostanejo ustavljene. Po odpravi napake in uspešni ponovitvi uporabite ukaz za zagon, ki ga je izpisala ob napaki. Možnosti izpiše `bash bin/deploy.sh --help`.
+
+### Strežnik
+
+- **HTTPS:** `App.fullBaseUrl` nastavite na javni naslov `https://…`. Piškotki so potem označeni kot varni.
+- **Posrednik (proxy):** če HTTPS zaključi posrednik, njegov točni naslov IP vpišite v `TRUSTED_PROXIES` (več naslovov ločite z vejico) ali `App.trustedProxies`. Brez tega aplikacija vidi le naslov posrednika. Omejitev prijav bi veljala za vse uporabnike skupaj, agent NAS pa bi dobil odgovor 403. Posrednik mora naslov odjemalca dodati v `X-Forwarded-For` in nastaviti `X-Forwarded-Proto`.
+- **Prijava:** po 8 neuspelih poskusih za isti račun in naslov je prijava zaklenjena do 10 minut. Z enega naslova je skupaj dovoljenih 60 neuspelih poskusov (`App.loginAddressLimit`).
+- **Nalaganje:** aplikacija dovoli datoteke do 256 MiB. V PHP nastavite `upload_max_filesize=256M` in `post_max_size=260M`, enako omejitev nastavite tudi v spletnem strežniku. Za nalaganje prek MCP (do 20 MB) nastavite `memory_limit` na vsaj 256M.
+- **Prostor:** v `tmp/cde_files` je do 2 GiB preverjenih kopij datotek projektov. Velikost določa `Cde.cacheBytes`.
 
 ## Podjetja in projekti
 
@@ -31,6 +53,10 @@ Povezava »Pregled projekta« odpre vse dostopne faze na naslovu `/projects/over
 
 Pregled šteje vsak viden dokument enkrat v posamezni kategoriji. Dokument je lahko hkrati v skupni rabi in objavljen. Odprte naloge so združene po revizijah. Skrbniki, ki lahko upravljajo člane projekta, vidijo celotno ekipo, ostali pa svojo dodelitev. Navodila za registracijo so v registru dokumentov.
 
+## BIMcomposites
+
+V registru lahko povežete seznam konstrukcij iz BIMcomposites. Vsaka izdaja postane nova revizija istega dokumenta brez izvoza datotek na NAS. [Nastavitev povezave in navodila za uporabo](docs/BIMcomposites.md).
+
 ## MCP
 
 Za OAuth nastavite `App.fullBaseUrl` na zunanji naslov aplikacije HTTPS brez zaključne poševnice. Lokalna privzeta vrednost je `http://127.0.0.1:8765`. Ukaz `php bin/cake.php oauth_keys` zaženite enkrat ob namestitvi. Datoteko `config/oauth_local.php` varno shranite, omejite branje in jo izključite iz repozitorija. V odjemalcu izberite OAuth in naslov aplikacije s potjo `/mcp`. Dovoljenja potrdite ob prijavi in povezave upravljajte v razdelku **Moj račun**.
@@ -39,7 +65,7 @@ Za ročno povezavo v razdelku **Moj račun** ustvarite osebni žeton za branje a
 
 ## CDE scheduled tasks
 
-Vzorci enot za systemd so v `config/systemd`. Prilagodite poti in uporabnika strežnika. Vsako minuto zaženite `php bin/cake.php cde scan` in `php bin/cake.php cde notify`. Za pošto nastavite `App.fullBaseUrl`, `App.fromEmail` in `EmailTransport`. Ponoči zaženite `php bin/cake.php cde verify`. Sinhronizacijo pravic SMB vklopite ločeno na NAS.
+Vzorci enot za systemd so v `config/systemd`. Prilagodite poti in uporabnika strežnika. Vsako minuto zaženite `php bin/cake.php cde scan` in `php bin/cake.php cde notify`. Za pošto nastavite `App.fullBaseUrl`, `App.fromEmail` in `EmailTransport`. Vsako minuto zaženite tudi `php bin/cake.php cde verify --requested`, ki izvede preverjanja, zahtevana v portalu. Ponoči zaženite `php bin/cake.php cde verify` in `php bin/cake.php cleanup`. Zadnji pobriše potekle povezave OAuth in MCP ter stare datoteke predpomnilnika. Sinhronizacijo pravic SMB vklopite ločeno na NAS.
 
 ## Razvoj
 

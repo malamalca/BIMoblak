@@ -1,8 +1,66 @@
 # Pregled kode BIMoblak
 
-Datum: 30. 12. 2026, stanje približno ob 16.30. Koda ni bila popravljena, dodan je samo ta dokument.
+Datum pregleda: 30. 12. 2026, stanje približno ob 16.30. Popravki so bili izvedeni isti dan po pregledu. Opisi ugotovitev spodaj veljajo za stanje pred popravki.
 
 > **Koda se je med pregledom spreminjala.** Med 16.27 in 16.31 je drug postopek ali oseba urejala predloge, `src`, prevode in teste. Številke vrstic ustrezajo stanju ob 16.30 in se lahko zamaknejo. Pri iskanju se opri na ime metode.
+
+## Stanje popravkov
+
+| Št. | Stanje | Kaj je narejeno |
+|---|---|---|
+| P1 | Urejeno | Preverjene kopije so v `tmp/cde_files` (`src/Lib/FileCache.php`). Branje po kosih prenese datoteko z NAS enkrat, pravice preveri ob vsakem klicu. Dnevnik zabeleži branje, ne vsakega kosa. |
+| P2 | Urejeno | Seja se sprosti takoj po preverjanju dostopa (`PortalController::openProject`). |
+| P3 | Urejeno | Nepričakovane napake MCP, sinhronizacije, File Station in ukazov so v dnevniku. |
+| P4 | Urejeno | Omejitev šteje pred preverjanjem gesla, ločeno po računu in po naslovu. Naslov posrednika določa `App.trustedProxies`. |
+| P5 | Delno | Oddaja in kopiranje v drugo fazo prenašata pred transakcijo. V transakciji oddaje ostane samo premik že preverjene kopije. Pri umiku je preverjanje pred zaklepom. **Izdaja (`Workflow::release`) namenoma še vedno prenaša pod zaklepom dokumenta.** Brez njega bi lahko sočasni izdaji pustili vsebino ene in kazalec druge. |
+| P6 | Urejeno | Gumb in orodje MCP preverjanje uvrstita v vrsto, izvede ga `cde verify --requested`. |
+| P7 | Urejeno | Nalaganje prek MCP je omejeno na 20 MB, prevelika zahteva je zavrnjena pred branjem JSON. |
+| O1 | Urejeno | Števec se ustavi pri 100 in prikaže »99+«. |
+| O2 | Delno | Seznami prikažejo po 100 vrstic, arhiv v SQL izloči trenutne izdaje. Filtri iščejo po oddanih metapodatkih in pravicah, zato se vrstice faze še vedno preberejo iz baze. |
+| O3 | Urejeno | Števec pripomb se znova izračuna šele po spremembi. |
+| O4 | Urejeno | Do 50 referenčnih revizij in iskanje po vseh. Izvorni dokumenti so v SQL omejeni na stroko. |
+| O5 | Delno | Stanje filtrira SQL, povzetki se sestavijo samo za prikazano stran. Skupno število še vedno zahteva branje vseh ustreznih vrstic. |
+| O6 | Urejeno | Struktura tabel je v produkciji v predpomnilniku. Po migraciji je treba zagnati `cache clear_all`. |
+| O7 | Urejeno | Metapodatki za sličice veljajo 30 sekund. |
+| O8 | Urejeno | Zaščitene revizije in javne povezave podpirajo `Range`. Prvi prenos še vedno počaka na celo datoteko, ker se pred pošiljanjem preveri kontrolna vsota. |
+| O9 | Urejeno | Razmik med poskusi se podaljšuje od 1 do 60 minut. |
+| M1 | Urejeno | Nov ukaz `cleanup` in časovnik. |
+| M2 | Urejeno | 60 prenosov na povezavo in naslov v 10 minutah. |
+| M3, M4, M5 | Urejeno | Varni piškotki, varnostne glave s CSP in HTTPS za zaupanja vrednim posrednikom. |
+| M6 | **Čaka na skrbnika** | `App.fullBaseUrl` mora vpisati skrbnik. |
+| M7 | Dokumentirano | Zahtevane nastavitve PHP so v `README.md`. Strežnika nisem spreminjal. |
+| M8 | Urejeno | Paket ZIP je sestavljen znova in primerjan z izvornimi datotekami. |
+| M9 | Urejeno | Zadnja uporaba se zapiše največ enkrat na uro in je vidna v razdelku Moj račun. |
+| M10 | Urejeno | Migracija doda pet tujih ključev. Če najde osirotele zapise, se ustavi in ničesar ne pobriše. |
+| M11 | Urejeno | Ikona strani je dodana, pričakovane napake 403, 404 in 405 se ne zapisujejo. |
+| M12 | Urejeno | Testi pišejo v `logs/test-*.log`. Velika datoteka je razdeljena na sedem razredov. |
+| M13 | Urejeno zunaj teh popravkov | Nastavitve in opise je med pregledom dopolnil nekdo drug. PHPStan zdaj ne javi napak. |
+| M14 | Delno | Repozitorij git je med popravki ustvaril skrbnik. Prva objava že vsebuje popravke kode, stanja pred njimi v zgodovini ni. Ostanki v `tmp` niso izbrisani, git jih ne spremlja. |
+| Vprašanje 1 | Urejeno | Strežnik avtorju pri neodvisnem pregledu zavrne vse odločitve in pripombe. |
+| Vprašanje 2 | **Čaka na odločitev** | Ponastavitev gesla zunanjih sodelavcev ni spremenjena. |
+
+**Dodatna ugotovitev.** Predloge so nalagale PDF.js iz `webroot/js/vendor/pdfjs`, ki je manjkal, zato pregledovalnik PDF ni deloval. V prvem pregledu tega nisem opazil. Knjižnica (Apache 2.0) je kopirana iz sosednjega projekta `arhint4`.
+
+### Pred uporabo popravkov
+
+1. Naredi varnostno kopijo baze in zaženi `php bin/cake.php migrations migrate`. Tri nove migracije dodajo stolpce `verify_requested`, `read_failures` in `retry_at` ter tuje ključe. Brez njih gumb »Preveri datoteke« ne deluje.
+2. Zaženi `php bin/cake.php cache clear_all`.
+3. Na strežniku vklopi časovnika `bimoblak-cde-verify-requested` in `bimoblak-cleanup`. Brez prvega zahtevana preverjanja čakajo na nočni zagon.
+4. Vpiši `App.fullBaseUrl` in po potrebi `App.trustedProxies`.
+
+### Preverjanje popravkov
+
+| Preverjanje | Rezultat |
+|---|---|
+| PHPUnit, SQLite | 104 testi uspešni, od tega 17 novih |
+| PHPUnit, začasna MariaDB 10.4 z vsemi migracijami | 104 testi uspešni |
+| PHPStan, raven 5 | brez napak |
+| PHPCS | brez napak, eno opozorilo (namerno utišan `unlink`) |
+| Agent NAS, IFC | 13 testov in `npm test` uspešni |
+| Brskalnik z lažnim NAS | prijava, PDF, IFC, seznam datotek, zahteva za preverjanje in odjava delujejo s CSP |
+| Prenos datoteke 40 MB | cel in delni prenos se ujemata z izvirnikom |
+
+Ni preverjeno: pravi Synology NAS, PHP 8.4, prava baza, posrednik HTTPS in obremenitev z velikim projektom. Pred objavo na pravem NAS preizkusi oddajo revizije, ker zdaj uporablja mapo `_STAGING` in premik.
 
 ## Povzetek
 
@@ -148,7 +206,7 @@ Vpliva na velikih projektih nisem meril. Vse izhaja iz kode.
 1. **Neodvisni pregled.** Ob vklopljeni možnosti vmesnik avtorju skrije odločanje. Strežnik (`decideReview`, `src/Lib/ProjectActionsTrait.php:288`) mu vseeno dovoli lastno revizijo vrniti, zavrniti ali komentirati z neposredno zahtevo ali prek MCP. Odobritev in objava sta pravilno blokirani. Dokumentacija obljublja samo slednje. Ali naj strežnik zavrne tudi ostalo?
 2. **Gesla zunanjih sodelavcev.** Skrbnik podjetja lahko ponastavi geslo svojega člana in tako pride do projektov drugih podjetij, kjer ta sodeluje. Ali je to sprejemljivo? Druga možnost je ponastavitev prek e-pošte.
 
-## Izvedena preverjanja
+## Izvedena preverjanja pred popravki
 
 | Preverjanje | Rezultat |
 |---|---|
@@ -163,7 +221,7 @@ Vpliva na velikih projektih nisem meril. Vse izhaja iz kode.
 
 Kot ustrezno sem ocenil: omejitev dostopa na projekt, fazo in stroko, preverjanje poti datotek, zaščito pred sočasnimi spremembami, PKCE in enkratno uporabo žetonov OAuth, preklic sej in žetonov ob menjavi gesla ter umik izdaje ob izpadu NAS.
 
-## Česa pregled ne pokriva
+## Česa prvi pregled ni pokrival
 
 - Delovanja s pravim Synology NAS, MySQL ali MariaDB in PHP 8.4.
 - Uporabe v brskalniku z prijavljenim uporabnikom in obremenitve z velikimi projekti.

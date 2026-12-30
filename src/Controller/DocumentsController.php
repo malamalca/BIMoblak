@@ -241,7 +241,7 @@ class DocumentsController extends PortalController
         $this->stage($stage);
         $layout = $this->stages[$stage];
         $discipline = DocumentMetadata::discipline($doc->path, $layout);
-        $editable = $this->permits($stage, $doc->path);
+        $editable = $this->permitsDocument($doc);
         if ($this->request->is('post')) {
             $this->requireActive($stage);
         }
@@ -272,7 +272,7 @@ class DocumentsController extends PortalController
         }
         $this->set('proposed', $proposed);
         $metadata = $editable ? DocumentMetadata::current($doc) : DocumentMetadata::submitted($rows[0]);
-        if ($this->role->managesFiles() && $editable && $doc->shared) {
+        if (!$doc->source_link && $this->role->managesFiles() && $editable && $doc->shared) {
             $this->set('sharedRevision', array_find($rows, fn($row) => $row->number === $doc->shared));
             $this->set('publicToken', $table::publicToken($doc));
             $this->setResponse($this->response->withHeader('Cache-Control', 'private, no-store'));
@@ -340,7 +340,7 @@ class DocumentsController extends PortalController
         $doc = $this->fetchTable('Documents')->find()
             ->where(['id' => $documentId, 'project_id' => $id])->firstOrFail();
         $this->stage($doc->stage);
-        if (!$this->permits($doc->stage, $doc->path)) {
+        if (!$this->permitsDocument($doc)) {
             throw new ForbiddenException();
         }
         $search = $this->request->getQuery('q');

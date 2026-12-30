@@ -3,8 +3,10 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Lib\LinkedDocuments;
 use App\Lib\ProjectActionsTrait;
 use App\Lib\StageLayout;
+use App\Lib\StorageException;
 use Cake\Datasource\EntityInterface;
 use Cake\Event\EventInterface;
 
@@ -48,6 +50,24 @@ abstract class PortalController extends AppController
         $this->openProject($id);
 
         return $this->readableRevision($revisionId);
+    }
+
+    /**
+     * Called only with a revision returned by revision(), including release-only readers.
+     */
+    protected function linkedContent(EntityInterface $revision): void
+    {
+        if (!$revision->source_revision) {
+            return;
+        }
+        $this->response = $this->response->withHeader('Cache-Control', 'private, no-store');
+        $service = new LinkedDocuments($revision->document->source_type);
+        $this->set('sourceUrl', $service->url());
+        try {
+            $this->set('sourceContent', $service->content($revision));
+        } catch (StorageException) {
+            $this->set('sourceContent', null);
+        }
     }
 
     /**

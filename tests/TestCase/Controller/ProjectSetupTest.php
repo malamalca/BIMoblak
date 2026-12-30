@@ -492,7 +492,8 @@ class ProjectSetupTest extends CdeTestCase
         $this->assertSame($index . '&tab=site', $site->getAttribute('href'));
         $this->assertSame('Register', $page->querySelector('.primary [aria-current]')->textContent);
         $this->assertSame(__('Revision history'), $page->querySelector('.views [aria-current]')->textContent);
-        $this->assertCount(3, $page->querySelectorAll('.views a'));
+        $this->assertCount(5, $page->querySelectorAll('.views a'));
+        $this->assertSame('BIMquants', $page->querySelector('.views a:last-child')->textContent);
         $this->assertSame('Registriraj', I18n::getTranslator(locale: 'sl_SI')->translate('Register file'));
         $this->assertSame('Register', I18n::getTranslator(locale: 'sl_SI')->translate('Register'));
 

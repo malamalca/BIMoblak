@@ -97,6 +97,9 @@ trait FileToolsTrait
         $cache = new FileCache();
         if (isset($args['revision_id'])) {
             $r = $this->readableRevision($args['revision_id']);
+            if ($r->source_revision) {
+                throw new StorageException(__('Povezani dokument odprite v BIMoblaku.'));
+            }
             $stage = $r->document->stage;
             $path = Workflow::destination($r->document);
             $size = $r->size;

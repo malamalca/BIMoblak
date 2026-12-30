@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Run with bash tests/deploy.sh. All server commands are simulated.
+set -euo pipefail
+
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+work=$(mktemp -d)
+cleanup() {
+    rm -f -- "$work"/{trace,log,composer.json,composer.lock,config/app_local.php,bin/cake.php,bin/deploy.sh}
+    rmdir -- "$work"/{bin,config,.git} "$work"
+}
+trap cleanup EXIT
+mkdir "$work"/{bin,config,.git}
+cp "$root/bin/deploy.sh" "$work/bin/"
+touch "$work"/{bin/cake.php,config/app_local.php,composer.json,composer.lock}
+
+export TRACE="$work/trace" APP_NAME=bimoblak APP_USER=www-data WORKERS=""
+export PHP_BIN="$BASH" PHP_FPM=php8.5-fpm COMPOSER=composer APP_URL=""
+export TIMER_WAIT_SECONDS=60
+id() { echo 1234; }
+flock() { [[ "$SCENARIO" != locked ]]; }
+sleep() { :; }
+git() { echo "git $*" >> "$TRACE"; }
+composer() { echo "composer $*" >> "$TRACE"; }
+curl() {
+    echo "curl $*" >> "$TRACE"
+    if [[ "$SCENARIO" == unhealthy ]]; then echo 503; else echo 200; fi
+}
+sudo() {
+    if [[ $1 == systemctl ]]; then
+        shift
+        systemctl "$@"
+        return
+    fi
+    [[ "$1 $2 $3 $4" == "-u www-data -- $PHP_BIN" ]] || return 2
+    shift 4
+    if [[ "$1" == -r ]]; then echo https://example.test/; return; fi
+    echo "$*" >> "$TRACE"
+    [[ "$SCENARIO" != failed || "$2" != migrations ]]
+}
+systemctl() {
+    echo "$*" >> "$TRACE"
+    case "$*" in
+        list-unit-files*)
+            [[ "$SCENARIO" != unavailable ]] || return 1
+            printf '%s\n' other.timer bimoblak-cde-scan.timer bimoblak-cleanup.timer \
+                bimoblak-cde-notify.timer bimoblak-cde-scan.service bimoblak.service
+            ;;
+        "show -p Type --value bimoblak.service") echo simple ;;
+        "show -p Type --value bimoblak-cde-scan.service") echo oneshot ;;
+        "show -p ActiveState --value bimoblak-cde-notify.timer") echo inactive ;;
+        "show -p ActiveState --value bimoblak-cde-scan.service")
+            if [[ $(grep -Fxc "$*" "$TRACE") == 1 ]]; then echo activating; else echo inactive; fi ;;
+        "show -p ActiveState "*) echo active ;;
+        "is-active --quiet php8.5-fpm"|"reload php8.5-fpm"|stop\ *|start\ *) ;;
+        *) echo "Unexpected: $*" >&2; return 2 ;;
+    esac
+}
+export -f id flock sleep git composer curl sudo systemctl
+
+run() {
+    export SCENARIO="$1"
+    shift
+    : > "$TRACE"
+    bash "$work/bin/deploy.sh" "$@" > "$work/log" 2>&1
+}
+error() { cat "$work/log" "$TRACE" >&2; echo "Failed: $*" >&2; exit 1; }
+absent() { if grep -Eq "$1" "$TRACE"; then error "$1"; fi; }
+ordered() {
+    local previous=0 item line
+    for item in "$@"; do
+        line=$(grep -nF -m1 -- "$item" "$TRACE" | cut -d: -f1) || error "missing $item"
+        (( line > previous )) || error "order $item"
+        previous=$line
+    done
+}
+
+run normal --pull || error normal
+ordered 'stop bimoblak-cde-scan.timer' 'stop bimoblak-cleanup.timer' \
+    'stop bimoblak.service' 'ActiveState --value bimoblak-cde-scan.service' \
+    'git pull --ff-only' 'composer install --no-dev' 'bin/cake.php migrations migrate --no-lock' \
+    'cache clear_all' 'schema_cache clear' 'reload php8.5-fpm' 'https://example.test/login' \
+    'start bimoblak-cde-scan.timer bimoblak-cleanup.timer bimoblak.service'
+[[ $(grep -c 'ActiveState --value bimoblak-cde-scan.service' "$TRACE") == 2 ]] || error wait
+absent '^(start|stop) .*bimoblak-(cde-scan.service|cde-notify.timer)| other.timer'
+for scenario in locked unavailable timeout; do
+    if TIMER_WAIT_SECONDS=0 run "$scenario" --pull; then error "$scenario"; fi
+    absent '^git pull|^composer|migrations|^start '
+done
+grep -q 'Timed out waiting' "$work/log" || error timeout
+if run failed; then error migrations; fi
+absent 'cache clear|^reload|^start |^curl'
+grep -q 'sudo systemctl start bimoblak-cde-scan.timer' "$work/log" || error recovery
+if run unhealthy; then error HTTP; fi
+absent '^start '
+grep -q 'HTTP 503' "$work/log" || error HTTP
+rmdir "$work/.git"
+if run archive --pull; then error archive; fi
+mkdir "$work/.git"
+absent '.'
+rmdir "$work/.git"
+run archive --no-restart --no-check --no-composer || error archive
+mkdir "$work/.git"
+ordered 'migrations migrate' 'cache clear_all' 'schema_cache clear'
+absent '^git|^composer|^curl|^list-unit-files|^reload'
+echo 'Deploy tests passed.'

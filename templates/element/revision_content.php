@@ -6,7 +6,9 @@ use App\Lib\Workflow;
 /** @var \App\View\AppView $this */
 $unshared = array_any($events, fn($event) => $event->action === 'unshared');
 ?>
-<?php if ($pdf) : ?>
+<?php if ($revision->source_revision) : ?>
+    <?= $this->element($revision->document->source_type === 'BIMquants' ? 'bimquants' : 'bimcomposites') ?>
+<?php elseif ($pdf) : ?>
     <?= $this->element('pdf') ?>
 <?php elseif ($image) : ?>
     <?= $this->element('image', compact('filename')) ?>

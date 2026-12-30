@@ -59,7 +59,7 @@ class Application extends BaseApplication implements
 
             return $request->getParam('action') === 'exchange' && in_array(
                 [$request->getParam('plugin'), $request->getParam('controller')],
-                [[null, 'Sync'], [null, 'Mcp']],
+                [[null, 'Sync'], [null, 'Mcp'], [null, 'Bimcomposites'], [null, 'Bimquants']],
                 true,
             );
         });

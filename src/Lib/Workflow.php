@@ -108,6 +108,9 @@ final class Workflow
      */
     public static function destination(EntityInterface $document, ?array $stage = null): string
     {
+        if ($document->source_link) {
+            return $document->source_type;
+        }
         if ($document->release_path) {
             return $document->release_path;
         }
@@ -316,6 +319,9 @@ final class Workflow
      */
     public function content(EntityInterface $revision)
     {
+        if ($revision->source_revision) {
+            throw new StorageException(__('Invalid revision path.'));
+        }
         $path = $revision->storage_path;
         if (!str_starts_with($path, '_CDE_STORAGE/') || !Location::validPath($path)) {
             throw new StorageException(__('Invalid revision path.'));
@@ -392,51 +398,22 @@ final class Workflow
     ): void {
         $doc = $revision->document;
         $target = $this->mirrorPath($doc, $folder, $state);
-        if (
-            $revision->number <= $doc->get($state) ||
-            ($state === 'published' ? !Review::publishable($revision, $direct) : !Review::pending($revision))
-        ) {
-            throw new StorageException(__('This revision cannot be released.'));
-        }
-        $use = Issue::grant($revision, $state, $confirmed);
-        $documents = $this->fetchTable('Documents');
         $stream = $this->content($revision);
         try {
-            $documents->getConnection()->transactional(function () use (
-                $documents,
-                $doc,
+            (new Review())->release(
                 $revision,
                 $state,
                 $actor,
                 $comment,
-                $use,
-                $target,
-                $stream,
+                $confirmed,
                 $direct,
                 $confirmedNewer,
-            ): void {
-                $current = $doc->get($state);
-                $guard = ['id' => $doc->id, $state => $current];
-                $guard[$state === 'shared' || $direct ? 'latest' : 'shared'] = $revision->number;
-                if (!$documents->updateAll([$state => $revision->number], $guard)) {
-                    throw new StorageException(__('Document changed. Reload and try again.'));
-                }
-                $review = new Review();
-                if ($state === 'published' && !$direct) {
-                    $newer = $review->newerPublication($revision);
-                    if ($newer !== null && $confirmedNewer !== (string)$newer) {
-                        throw new StorageException(__('Confirm publication of the older revision first.'));
-                    }
-                }
-                $review->update($revision, [
-                    $state . '_by' => $actor, $state . '_at' => DateTime::now(), 'suitability' => $use,
-                ]);
-                $review->record($revision, $actor, $state, $comment);
-                $replace = $current > 0;
-                $this->place($target, $revision, function () use ($target, $stream, $replace): void {
-                    $this->station->uploadStream(dirname($target), basename($target), $stream, true, $replace);
-                });
-            });
+                function (bool $replace) use ($target, $revision, $stream): void {
+                    $this->place($target, $revision, function () use ($target, $stream, $replace): void {
+                        $this->station->uploadStream(dirname($target), basename($target), $stream, true, $replace);
+                    });
+                },
+            );
         } finally {
             fclose($stream);
         }

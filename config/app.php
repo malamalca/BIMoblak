@@ -15,6 +15,8 @@ use Cake\Mailer\Transport\MailTransport;
 use Cake\Routing\Exception\MissingRouteException;
 use function Cake\Core\env;
 return [
+    'Bimquants' => ['url' => env('BIMQUANTS_URL', '')],
+    'Bimcomposites' => ['url' => env('BIMCOMPOSITES_URL', '')],
     'debug' => filter_var(env('DEBUG', false), FILTER_VALIDATE_BOOLEAN),
     'App' => [
         'namespace' => 'App',

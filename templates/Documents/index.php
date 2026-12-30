@@ -50,6 +50,14 @@ $activeDisciplines = $stage === null ? [] : $stages[$stage]['disciplines'];
                     'aria-current' => $tab === $key ? 'page' : null,
                 ]) ?>
             <?php endforeach; ?>
+            <?php if (!$readOnly && $role->managesFiles()) : ?>
+                <?= $this->Html->link('BIMcomposites', [
+                    'controller' => 'Bimcomposites', 'action' => 'manage', $id, $stage,
+                ]) ?>
+                <?= $this->Html->link('BIMquants', [
+                    'controller' => 'Bimquants', 'action' => 'manage', $id, $stage,
+                ]) ?>
+            <?php endif; ?>
         </nav>
     <?php endif; ?>
 <?php elseif ($stage && !$site) : ?>

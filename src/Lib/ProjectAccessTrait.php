@@ -82,6 +82,19 @@ trait ProjectAccessTrait
     }
 
     /**
+     * A virtual registration has a reserved path, but the same discipline boundary as a WIP file.
+     */
+    protected function permitsDocument(EntityInterface $doc): bool
+    {
+        if (!$doc->source_link) {
+            return $this->permits($doc->stage, $doc->path);
+        }
+        $discipline = DocumentMetadata::discipline($doc->path, $this->stages[$doc->stage]);
+
+        return $discipline !== '' && $this->permits($doc->stage, $discipline . '/' . $doc->source_type);
+    }
+
+    /**
      * Historical content stays readable when a stage is paused or complete.
      */
     protected function requireActive(string $stage): void
@@ -276,6 +289,13 @@ trait ProjectAccessTrait
      */
     protected function relinkPath(EntityInterface $doc, mixed $path, array $layout, string $discipline): string
     {
+        if ($doc->source_link) {
+            if ($path !== $doc->path) {
+                throw new ForbiddenException();
+            }
+
+            return $path;
+        }
         $path = $this->workingPath($doc->stage, $path);
         if ($path === $doc->path) {
             return $path;

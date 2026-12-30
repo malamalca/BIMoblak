@@ -233,7 +233,7 @@ final class Workspace
             return $this->page($rows, $args, $this->summary(...));
         }
         foreach ($this->fetchTable('Documents')->find()->where($scope)->orderByAsc('id') as $doc) {
-            if ($this->permits($stage, $doc->path)) {
+            if ($this->permitsDocument($doc)) {
                 $documents[$doc->path] = $doc;
             }
         }
@@ -262,7 +262,7 @@ final class Workspace
         ])->firstOrFail();
         $stage = $doc->stage;
         $this->stage($stage);
-        $working = $this->permits($stage, $doc->path);
+        $working = $this->permitsDocument($doc);
         $rows = [];
         $query = $this->fetchTable('Revisions')->find()->contain(['Documents'])
             ->where(['Revisions.document_id' => $doc->id])->orderByDesc('Revisions.number');

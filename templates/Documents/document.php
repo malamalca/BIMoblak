@@ -93,7 +93,10 @@ $loading = $format === 'pdf' ? __('Loading PDF…') : __('Loading preview…');
                 ['controller' => 'Reviews', 'action' => 'review', $id, $origin->id],
             ) ?></p>
         <?php endif; ?>
-        <?php if ($published || $editable) : ?>
+        <?php if ($doc->source_link) : ?>
+            <p><?= h($doc->source_type) ?> ·
+                <?= $latest ? $this->Html->link($caption, $open) : 'Čakanje na prvo izdajo' ?></p>
+        <?php elseif ($published || $editable) : ?>
             <div class="document-links">
                 <?php if ($published) : ?>
                     <?= $this->Html->link(
@@ -154,7 +157,7 @@ $loading = $format === 'pdf' ? __('Loading PDF…') : __('Loading preview…');
     <details class="document-section">
         <summary><?= h(__('File details')) ?></summary>
         <dl class="document-paths">
-            <?php if ($editable) : ?>
+            <?php if ($editable && !$doc->source_link) : ?>
                 <dt><?= h(__('Working file path')) ?></dt>
                 <dd><?= $this->Html->link('WIP / ' . $doc->path, [
                     'controller' => 'Files', 'action' => 'index', $id,
@@ -164,7 +167,7 @@ $loading = $format === 'pdf' ? __('Loading PDF…') : __('Loading preview…');
                     ],
                 ]) ?></dd>
             <?php endif; ?>
-            <?php if ($rows) : ?>
+            <?php if ($rows && !$doc->source_link) : ?>
                 <dt><?= h(__('Release filename')) ?></dt>
                 <dd><?= h(Workflow::destination($doc)) ?></dd>
             <?php endif; ?>
@@ -218,6 +221,7 @@ $loading = $format === 'pdf' ? __('Loading PDF…') : __('Loading preview…');
                         placeholder="<?= h(__('Search reference revisions')) ?>">
                 <?php endif; ?>
             </div>
+            <?php if (!$doc->source_link) : ?>
             <details<?= $this->getRequest()->getData('path', $proposed ?? $doc->path) !== $doc->path ? ' open' : '' ?>>
                 <summary>+ <?= h(__('Relink a moved or renamed file')) ?></summary>
                 <p>
@@ -230,6 +234,7 @@ $loading = $format === 'pdf' ? __('Loading PDF…') : __('Loading preview…');
                     'label' => __('Working file path'), 'default' => $proposed ?? $doc->path,
                 ]) ?>
             </details>
+            <?php endif; ?>
             <?= $this->Form->button(__('Save changes')) ?>
             </fieldset>
             <?= $this->Form->end() ?>

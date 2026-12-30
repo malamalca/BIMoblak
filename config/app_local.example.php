@@ -9,6 +9,8 @@ return [
     'App' => [
         'fullBaseUrl' => 'https://bimoblak.example.com',
         'fromEmail' => ['from' => 'noreply@example.com', 'name' => 'BIMoblak'],
+        // Exact addresses of a reverse proxy that ends HTTPS, for example ['127.0.0.1'].
+        'trustedProxies' => [],
     ],
     'Cde' => [
         'url' => env('CDE_URL'),

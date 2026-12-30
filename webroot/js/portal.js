@@ -468,6 +468,25 @@ if (directPublish) {
     updatePublication();
 }
 
+// Each construction can also be opened individually without JavaScript.
+for (const view of document.querySelectorAll('.composites-view')) {
+    const toggle = view.querySelector('[data-toggle-composites]');
+    if (!toggle) continue;
+    const cards = [...view.querySelectorAll('.composite-card')];
+    const expanded = () => cards.every(card => card.open);
+    const update = () => {
+        toggle.textContent = expanded() ? 'Strni vse' : 'Razpri vse';
+    };
+    toggle.addEventListener('click', () => {
+        const open = !expanded();
+        for (const card of cards) card.open = open;
+        update();
+    });
+    for (const card of cards) card.addEventListener('toggle', update);
+    update();
+    toggle.hidden = false;
+}
+
 // Never present a cached drawing status as a live check after losing connectivity.
 const onlinePanel = document.querySelector('[data-online]');
 if (onlinePanel) {

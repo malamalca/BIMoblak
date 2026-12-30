@@ -56,7 +56,7 @@ trait StageViewTrait
         $documents = [];
         if ($this->canWork && in_array($tab, ['documents', 'models', 'catalog'], true)) {
             foreach ($this->fetchTable('Documents')->find()->where($scope) as $document) {
-                if ($this->permits($stage, $document->path)) {
+                if ($this->permitsDocument($document)) {
                     $documents[$document->path] = $document;
                 }
             }

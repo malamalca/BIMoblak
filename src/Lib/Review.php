@@ -14,6 +14,62 @@ final class Review
     use LocatorAwareTrait;
 
     /**
+     * Record the same decision for remote and physical revisions. Only files need a mirror.
+     */
+    public function release(
+        EntityInterface $revision,
+        string $state,
+        string $actor,
+        string $comment,
+        bool $confirmed,
+        bool $direct,
+        mixed $confirmedNewer,
+        ?callable $mirror = null,
+    ): void {
+        $doc = $revision->document;
+        if (
+            $revision->number <= $doc->get($state) ||
+            ($state === 'published' ? !Review::publishable($revision, $direct) : !Review::pending($revision))
+        ) {
+            throw new StorageException(__('This revision cannot be released.'));
+        }
+        $use = Issue::grant($revision, $state, $confirmed);
+        $documents = $this->fetchTable('Documents');
+        $documents->getConnection()->transactional(function () use (
+            $documents,
+            $doc,
+            $revision,
+            $state,
+            $actor,
+            $comment,
+            $use,
+            $mirror,
+            $direct,
+            $confirmedNewer,
+        ): void {
+            $current = $doc->get($state);
+            $guard = ['id' => $doc->id, $state => $current];
+            $guard[$state === 'shared' || $direct ? 'latest' : 'shared'] = $revision->number;
+            if (!$documents->updateAll([$state => $revision->number], $guard)) {
+                throw new StorageException(__('Document changed. Reload and try again.'));
+            }
+            if ($state === 'published' && !$direct) {
+                $newer = $this->newerPublication($revision);
+                if ($newer !== null && $confirmedNewer !== (string)$newer) {
+                    throw new StorageException(__('Confirm publication of the older revision first.'));
+                }
+            }
+            $this->update($revision, [
+                $state . '_by' => $actor, $state . '_at' => DateTime::now(), 'suitability' => $use,
+            ]);
+            $this->record($revision, $actor, $state, $comment);
+            if ($mirror) {
+                $mirror($current > 0);
+            }
+        });
+    }
+
+    /**
      * A replacement submission closes earlier pending reviews, preserving their files and events.
      */
     public static function pending(EntityInterface $revision): bool
