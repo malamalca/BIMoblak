@@ -11,6 +11,7 @@
 # WORKERS="..." (optional service names), APP_URL (default App.fullBaseUrl).
 
 set -euo pipefail
+umask 0027
 
 APP_USER="${APP_USER:-www-data}"
 PHP_BIN="${PHP_BIN:-/usr/bin/php}"
@@ -23,6 +24,7 @@ DO_PULL=0
 DO_COMPOSER=1
 DO_RESTART=1
 DO_CHECK=1
+DO_SMOKE=1
 
 usage() {
     sed -n '3,/^$/p' "$0" | sed 's/^# \{0,1\}//'
@@ -32,6 +34,7 @@ Options:
   --no-composer    skip composer install
   --no-restart     leave timers, services and PHP-FPM alone
   --no-check       skip the HTTP check of /login
+  --no-smoke       skip the read-only CakePHP installation check
   -h, --help       show this help
 EOF
 }
@@ -42,6 +45,7 @@ for arg in "$@"; do
         --no-composer) DO_COMPOSER=0 ;;
         --no-restart) DO_RESTART=0 ;;
         --no-check) DO_CHECK=0 ;;
+        --no-smoke) DO_SMOKE=0 ;;
         -h|--help) usage; exit 0 ;;
         *) echo "Unknown option: $arg" >&2; usage >&2; exit 64 ;;
     esac
@@ -174,6 +178,11 @@ step "Database and caches"
 cake migrations migrate --no-lock
 cake cache clear_all
 cake schema_cache clear
+
+if (( DO_SMOKE )); then
+    step "smoke_check"
+    cake smoke_check
+fi
 
 if (( DO_RESTART )); then
     step "Reload PHP"

@@ -19,7 +19,7 @@ export TIMER_WAIT_SECONDS=60
 id() { echo 1234; }
 flock() { [[ "$SCENARIO" != locked ]]; }
 sleep() { :; }
-git() { echo "git $*" >> "$TRACE"; }
+git() { [[ $(umask) == 0027 ]] || return 1; echo "git $*" >> "$TRACE"; }
 composer() { echo "composer $*" >> "$TRACE"; }
 curl() {
     echo "curl $*" >> "$TRACE"
@@ -35,6 +35,7 @@ sudo() {
     shift 4
     if [[ "$1" == -r ]]; then echo https://example.test/; return; fi
     echo "$*" >> "$TRACE"
+    if [[ "$SCENARIO" == smoke && "$2" == smoke_check ]]; then return 1; fi
     [[ "$SCENARIO" != failed || "$2" != migrations ]]
 }
 systemctl() {
@@ -78,7 +79,7 @@ run normal --pull || error normal
 ordered 'stop bimoblak-cde-scan.timer' 'stop bimoblak-cleanup.timer' \
     'stop bimoblak.service' 'ActiveState --value bimoblak-cde-scan.service' \
     'git pull --ff-only' 'composer install --no-dev' 'bin/cake.php migrations migrate --no-lock' \
-    'cache clear_all' 'schema_cache clear' 'reload php8.5-fpm' 'https://example.test/login' \
+    'cache clear_all' 'schema_cache clear' 'bin/cake.php smoke_check' 'reload php8.5-fpm' 'https://example.test/login' \
     'start bimoblak-cde-scan.timer bimoblak-cleanup.timer bimoblak.service'
 [[ $(grep -c 'ActiveState --value bimoblak-cde-scan.service' "$TRACE") == 2 ]] || error wait
 absent '^(start|stop) .*bimoblak-(cde-scan.service|cde-notify.timer)| other.timer'
@@ -90,6 +91,12 @@ grep -q 'Timed out waiting' "$work/log" || error timeout
 if run failed; then error migrations; fi
 absent 'cache clear|^reload|^start |^curl'
 grep -q 'sudo systemctl start bimoblak-cde-scan.timer' "$work/log" || error recovery
+if run smoke --no-check; then error smoke; fi
+ordered 'schema_cache clear' 'bin/cake.php smoke_check'
+absent '^reload|^start |^curl'
+run normal --no-smoke || error skip
+absent 'smoke_check'
+ordered 'schema_cache clear' 'https://example.test/login'
 if run unhealthy; then error HTTP; fi
 absent '^start '
 grep -q 'HTTP 503' "$work/log" || error HTTP

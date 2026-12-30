@@ -179,18 +179,10 @@ Ključe OAuth ustvari kot lastnik kode, dokler lahko piše v `config` in `tmp`. 
 ```bash
 cd "$APP"
 php bin/cake.php oauth_keys &&
-sudo chgrp -R www-data "$APP" &&
-sudo chmod -R u=rwX,g=rX,o= "$APP" &&
-sudo chmod 640 config/app_local.php config/oauth_local.php &&
-sudo chown -R www-data:www-data tmp logs &&
-sudo chmod 750 tmp logs
-sudo -u www-data test -r config/oauth_local.php &&
-sudo -u www-data test ! -w config &&
-sudo -u www-data test -w tmp &&
-sudo -u www-data test -w logs && echo 'Pravice OK'
+bash bin/reset-permissions.sh
 ```
 
-Po izpisu `Pravice OK` zaženi migracije. `--no-lock` preskoči izdelavo razvojne datoteke s shemo v `config/Migrations`. V tej različici so vse migracije CDE že v glavni aplikaciji. Ukaz s `-p Cde` iz starejših navodil izpusti.
+Po izpisu `Permissions OK` zaženi migracije. `--no-lock` preskoči izdelavo razvojne datoteke s shemo v `config/Migrations`. V tej različici so vse migracije CDE že v glavni aplikaciji. Ukaz s `-p Cde` iz starejših navodil izpusti.
 
 ```bash
 sudo -u www-data php bin/cake.php migrations migrate --no-lock &&
@@ -427,3 +419,28 @@ bash bin/deploy.sh --pull
 Skripta privzeto uporabi `/usr/bin/php`, pripadajoči PHP-FPM in naslov `App.fullBaseUrl`. Te vrednosti lahko spremeniš z `PHP_BIN`, `PHP_FPM` in `APP_URL`. Če ročno upravljaš opravila in PHP, uporabi `--no-restart`. Na voljo sta tudi `--no-composer` in `--no-check`. Vse možnosti izpiše `bash bin/deploy.sh --help`.
 
 Če nadgradnja odpove, shrani izpisani ukaz `sudo systemctl start …`. Odpravi napako, ponovi nadgradnjo in po uspehu z izpisanim ukazom zaženi prej ustavljene enote. Stanje preveri z `systemctl list-timers --all 'bimoblak-*'`.
+
+## 13. Ponastavitev pravic in preverjanje namestitve
+
+Za namensko namestitev z običajnimi lokalnimi imeniki zaženi spodnji blok kot uporabnik SSH, ki izvaja `git pull`. Skripta sama uporabi `sudo`. Ohrani vsebino datotek, ponastavi pa lastnike in pravice. Uporabi jo ob prvi namestitvi ali težavah s pravicami. Ukaz `oauth_keys` je samo za prvo namestitev.
+
+```bash
+cd /var/www/bimoblak.com
+bash bin/reset-permissions.sh &&
+sudo -u www-data php bin/cake.php smoke_check
+```
+
+| Pot | Lastnik in skupina | Pravice |
+|---|---|---|
+| Imeniki kode | uporabnik SSH in www-data | 2750 |
+| Koda in lokalna konfiguracija | uporabnik SSH in www-data | 0640 |
+| Programi v vendor/bin | uporabnik SSH in www-data | 0750 |
+| .git | uporabnik SSH in njegova skupina | dostop samo za lastnika |
+| tmp in logs | www-data in primarna skupina uporabnika SSH | 0750 |
+| Obstoječe podmape in datoteke v tmp in logs | www-data in www-data | 0700 in 0600 |
+
+Bit [setgid na imeniku](https://man7.org/linux/man-pages/man2/mkdir.2.html) prenese skupino na nove datoteke in podimenike. Deploy že nastavi [umask](https://man7.org/linux/man-pages/man2/umask.2.html) na `0027`. Za ročno posodobitev uporabi `(umask 0027 && git pull --ff-only)`. Privzeti ACL lahko spremeni rezultat. Git beleži izvedljivost datotek, zato za skripte uporabi `bash bin/deploy.sh` in `php bin/cake.php`.
+
+Za samostojen pregled zaženi samo `sudo -u www-data php bin/cake.php smoke_check`. Preveri PHP CLI, lokalne nastavitve, pravice, migracije, dejanske tabele in ključne stolpce ter preslikavo podjetij na mape NAS. Ne pošilja e-pošte in ne preverja prijave v zunanje storitve. Za PHP-FPM in delovanje spletne strani uporabi še preverjanja iz 8. koraka.
+
+`WARN` omogoča nadaljevanje. `FAIL` vrne izhodno kodo 1 in ustavi nadgradnjo pred ponovnim zagonom časovnikov. Možnost `--no-smoke` izpusti ta pregled, `--no-check` pa izpusti le zahtevo HTTP na `/login`.
