@@ -23,16 +23,21 @@ use Cake\Event\EventManagerInterface;
 use Cake\Http\BaseApplication;
 use Cake\Http\Middleware\BodyParserMiddleware;
 use Cake\Http\Middleware\CsrfProtectionMiddleware;
+use Cake\Http\Middleware\EncryptedCookieMiddleware;
 use Cake\Http\MiddlewareQueue;
+use Cake\Http\ServerRequest;
 use Cake\Routing\Middleware\AssetMiddleware;
 use Cake\Routing\Middleware\RoutingMiddleware;
 use Cake\Routing\Router;
+use Cake\Utility\Security;
 use Psr\Http\Message\ServerRequestInterface;
 
 class Application extends BaseApplication implements
     AuthenticationServiceProviderInterface,
     AuthorizationServiceProviderInterface
 {
+    private const REMEMBER_COOKIE = 'bimoblak_remember';
+
     /**
      * @inheritDoc
      */
@@ -74,6 +79,7 @@ class Application extends BaseApplication implements
             ->add(new RoutingMiddleware($this))
             ->add(new BodyParserMiddleware())
             ->add($csrf)
+            ->add(new EncryptedCookieMiddleware([self::REMEMBER_COOKIE], Security::getSalt()))
             ->add(new AuthenticationMiddleware($this))
             ->add(new AuthorizationMiddleware($this, [
                 'identityDecorator' => fn($auth, $user) => $user->setAuthorization($auth),
@@ -85,11 +91,32 @@ class Application extends BaseApplication implements
      */
     public function getAuthenticationService(ServerRequestInterface $request): AuthenticationServiceInterface
     {
+        $login = ['controller' => 'Users', 'action' => 'login'];
         $service = new AuthenticationService([
-            'unauthenticatedRedirect' => Router::url(['controller' => 'Users', 'action' => 'login']),
+            'unauthenticatedRedirect' => Router::url($login),
             'queryParam' => 'redirect',
         ]);
         $service->loadAuthenticator('Account');
+        $fields = ['username' => 'email', 'password' => 'remember_me_key'];
+        $service->loadAuthenticator('Authentication.Cookie', [
+            'loginUrl' => $login,
+            'legacyTokens' => false,
+            'fields' => $fields,
+            'identifier' => [
+                'className' => 'Authentication.Password',
+                'fields' => $fields,
+                'resolver' => ['className' => 'Authentication.Orm', 'finder' => 'active'],
+            ],
+            'cookie' => [
+                'name' => self::REMEMBER_COOKIE,
+                'expires' => '+30 days',
+                'path' => $request->getAttribute('base') ?: '/',
+                'httponly' => true,
+                'samesite' => 'Lax',
+                'secure' => ($request instanceof ServerRequest && $request->is('https'))
+                    || str_starts_with((string)Configure::read('App.fullBaseUrl'), 'https://'),
+            ],
+        ]);
 
         return $service;
     }

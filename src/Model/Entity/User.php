@@ -14,7 +14,7 @@ use LogicException;
 class User extends Entity implements AuthenticationIdentity, AuthorizationIdentity
 {
     protected ?AuthorizationServiceInterface $authorization = null;
-    protected array $_hidden = ['password'];
+    protected array $_hidden = ['password', 'remember_me_key'];
     protected array $_accessible = ['name' => true, 'email' => true, 'password' => true];
 
     /**
@@ -23,6 +23,14 @@ class User extends Entity implements AuthenticationIdentity, AuthorizationIdenti
     protected function _setPassword(string $password): string
     {
         return (new DefaultPasswordHasher())->hash($password);
+    }
+
+    /**
+     * Bind CakePHP's remember-me token to the same revocations as the session.
+     */
+    protected function _getRememberMeKey(): string
+    {
+        return $this->password . ':' . $this->session_version;
     }
 
     /**

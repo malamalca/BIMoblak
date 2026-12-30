@@ -10,6 +10,8 @@ use Cake\Cache\Cache;
 use Cake\Console\Arguments;
 use Cake\Console\ConsoleIo;
 use Cake\Core\Configure;
+use Cake\Http\Cookie\CookieCollection;
+use Cake\Http\Cookie\CookieInterface;
 use Cake\I18n\DateTime;
 use Cake\TestSuite\IntegrationTestTrait;
 use Cake\TestSuite\TestCase;
@@ -19,6 +21,7 @@ use Cake\Utility\Text;
 class SecurityTest extends TestCase
 {
     use IntegrationTestTrait;
+    use RenderedFormTrait;
 
     private const PASS = 'mojŽig42';
 
@@ -69,6 +72,91 @@ class SecurityTest extends TestCase
     {
         $this->attempt('admin@example.test', self::PASS, $address, $headers);
         $this->assertRedirect('/');
+    }
+
+    /**
+     * Authentication.Cookie writes Set-Cookie headers directly.
+     */
+    private function rememberCookie(): CookieInterface
+    {
+        return CookieCollection::createFromHeader($this->_response->getHeader('Set-Cookie'))
+            ->get('bimoblak_remember');
+    }
+
+    /**
+     * Exercise the real form and the encrypted cookie through a trusted HTTPS proxy.
+     */
+    public function testRememberMeRestoresSessionAndLogoutExpiresCookie(): void
+    {
+        Configure::write('App.trustedProxies', ['10.0.0.1']);
+        $this->get('/login');
+        $this->assertResponseContains('Zapomni si me za 30 dni');
+        $this->configRequest([
+            'environment' => ['REMOTE_ADDR' => '10.0.0.1'],
+            'headers' => ['X-Forwarded-Proto' => 'https'],
+        ]);
+        $this->submitRenderedForm('form:has(input[type="checkbox"][name="remember_me"]:not(:checked))', [
+            'email' => 'admin@example.test', 'password' => self::PASS, 'remember_me' => '1',
+        ]);
+        $this->assertRedirect('/');
+        $cookie = $this->rememberCookie();
+        $this->assertTrue($cookie->isSecure());
+        $this->assertTrue($cookie->isHttpOnly());
+        $this->assertSame('Lax', $cookie->getSameSite()->value);
+        $this->assertEqualsWithDelta(strtotime('+30 days'), $cookie->getExpiresTimestamp(), 5);
+        $this->assertStringNotContainsString('admin@example.test', $cookie->getScalarValue());
+
+        $this->session(['Auth' => null]);
+        $this->cookie($cookie->getName(), $cookie->getScalarValue());
+        $this->get('/users/account');
+        $this->assertResponseOk();
+        $this->assertSession(USER_ADMIN, 'Auth.id');
+        $this->assertSession(1, 'Auth.session_version');
+        $this->enableSecurityToken();
+        $this->post('/users/logout');
+        $this->assertRedirectContains('/login');
+        $this->assertSessionNotHasKey('Auth.id');
+        $this->assertTrue($this->rememberCookie()->isExpired());
+    }
+
+    /**
+     * Failed and session-only logins must leave no persistent credentials.
+     */
+    public function testRememberMeRequiresOptInAndValidCredentials(): void
+    {
+        $this->post('/login', ['email' => 'admin@example.test', 'password' => 'wrong', 'remember_me' => '1']);
+        $this->assertResponseContains('Prijava ni uspela');
+        $this->assertFalse(CookieCollection::createFromHeader($this->_response->getHeader('Set-Cookie'))
+            ->has('bimoblak_remember'));
+        $this->post('/login', ['email' => 'admin@example.test', 'password' => self::PASS, 'remember_me' => '0']);
+        $this->assertRedirect('/');
+        $this->assertTrue($this->rememberCookie()->isExpired());
+    }
+
+    /**
+     * Reject invalid cookies, inactive companies and revoked credentials.
+     */
+    public function testRememberMeHonoursAccountRestrictions(): void
+    {
+        $this->post('/login', ['email' => 'admin@example.test', 'password' => self::PASS, 'remember_me' => '1']);
+        $cookie = $this->rememberCookie();
+        $this->session(['Auth' => null]);
+        $this->cookie($cookie->getName(), 'invalid');
+        $this->get('/users/account');
+        $this->assertRedirectContains('/login');
+        $this->cookie($cookie->getName(), $cookie->getScalarValue());
+        $companies = $this->fetchTable('Companies');
+        $companies->updateAll(['active' => false], ['id' => COMPANY_FIRST]);
+        $this->get('/users/account');
+        $this->assertRedirectContains('/login');
+        $companies->updateAll(['active' => true], ['id' => COMPANY_FIRST]);
+        $users = $this->fetchTable('Users');
+        $users->updateAll(['session_version' => 2], ['id' => USER_ADMIN]);
+        $this->get('/users/account');
+        $this->assertRedirectContains('/login');
+        $users->updateAll(['session_version' => 1, 'password' => 'changed'], ['id' => USER_ADMIN]);
+        $this->get('/users/account');
+        $this->assertRedirectContains('/login');
     }
 
     /**
