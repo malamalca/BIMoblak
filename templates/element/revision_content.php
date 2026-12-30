@@ -8,14 +8,8 @@ $unshared = array_any($events, fn($event) => $event->action === 'unshared');
 ?>
 <?php if ($revision->source_revision) : ?>
     <?= $this->element($revision->document->source_type === 'BIMquants' ? 'bimquants' : 'bimcomposites') ?>
-<?php elseif ($pdf) : ?>
-    <?= $this->element('pdf') ?>
-<?php elseif ($image) : ?>
-    <?= $this->element('image', compact('filename')) ?>
-<?php elseif ($markdown) : ?>
-    <?= $this->element('markdown', compact('filename')) ?>
-<?php elseif ($ifc) : ?>
-    <?= $this->element('ifc', [
+<?php elseif ($viewer) : ?>
+    <?= $this->element($viewer->element(), [
         'primary' => Workflow::destination($doc) . sprintf(' · R%02d', $revision->number),
         'filename' => $filename,
     ]) ?>

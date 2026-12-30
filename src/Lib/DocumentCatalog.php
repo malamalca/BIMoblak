@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Lib;
 
+use App\Lib\Review\ReviewWorkflow;
 use Cake\Datasource\EntityInterface;
 
 /**
@@ -28,7 +29,7 @@ final class DocumentCatalog
             if ($revision->review_result) {
                 $states[] = $revision->review_result;
             }
-            if ($revision->number < $doc->latest || Review::issued($revision)) {
+            if ($revision->number < $doc->latest || ReviewWorkflow::issued($revision)) {
                 $states[] = 'archive';
             }
         }

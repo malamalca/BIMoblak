@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Lib;
 
+use App\Lib\Review\ReviewPolicy;
 use App\Model\Entity\User;
 use Cake\Datasource\EntityInterface;
 use Cake\ORM\Locator\LocatorAwareTrait;
@@ -71,8 +72,8 @@ final class Audience
             ($role === CdeRole::Contributor && $discipline && str_starts_with($doc->path, $discipline . '/'));
 
         return match ($action) {
-            'submitted' => !$revision->reviewer_id && Review::mine($revision, $role, $id),
-            'assigned' => $revision->reviewer_id === $id && Review::mine($revision, $role, $id),
+            'submitted' => !$revision->reviewer_id && ReviewPolicy::mine($revision, $role, $id),
+            'assigned' => $revision->reviewer_id === $id && ReviewPolicy::mine($revision, $role, $id),
             'comment', 'returned', 'rejected' => $internal && $author,
             'note_reply', 'note_resolved', 'note_reopened' => ($internal && $author) ||
                 $revision->reviewer_id === $id || (!$revision->reviewer_id && $role->managesFiles()),

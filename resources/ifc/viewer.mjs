@@ -183,7 +183,7 @@ async function start() {
             measurements.layersChanged();
             fit();
             if (toggle === toggles[0]) {
-                canvas.reviewNotes?.ready({
+                canvas.reviewNotes?.model({
                     prepare: isolateRevision,
                     show: showAnnotation,
                     project: anchor => layer.visible && projectPin(anchor, camera, origin, renderer.clippingPlanes),

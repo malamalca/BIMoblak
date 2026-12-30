@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /** @var \App\View\AppView $this */
 ?>
-<section class="pdf-reader" data-pdf="<?= h($this->Url->build($download, ['escape' => false])) ?>"
+<section class="pdf-reader" data-review-workspace data-pdf="<?= h($this->Url->build($download, ['escape' => false])) ?>"
     data-module="<?= h($this->Url->webroot('js/vendor/pdfjs/pdf.min.mjs')) ?>"
     data-worker="<?= h($this->Url->webroot('js/vendor/pdfjs/pdf.worker.min.mjs')) ?>"
     data-error="<?= h(__('Cannot display this PDF. Refresh the list or download the file.')) ?>">
@@ -19,7 +19,7 @@ declare(strict_types=1);
     </div>
     <div class="pdf-window" tabindex="0">
         <p data-notice role="status"><?= h(__('Loading PDF…')) ?></p>
-        <canvas hidden></canvas>
+        <canvas data-review-surface hidden></canvas>
     </div>
 </section>
 <?= $this->Html->script('pdf', ['defer' => true, 'timestamp' => 'force']) ?>

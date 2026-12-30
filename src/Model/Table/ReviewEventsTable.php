@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
-use App\Lib\ReviewAnnotation;
+use App\Lib\Review\ReviewHistory;
 use Cake\ORM\Table;
 
 class ReviewEventsTable extends Table
@@ -39,7 +39,7 @@ class ReviewEventsTable extends Table
             }
             $events = $query->orderByAsc('id')->all()->groupBy('revision_id');
             foreach ($events as $rows) {
-                $threads += ReviewAnnotation::current($rows)['threads'];
+                $threads += ReviewHistory::current($rows)['threads'];
             }
         }
 

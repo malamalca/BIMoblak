@@ -9,16 +9,6 @@ use RuntimeException;
 final class ImagePreview
 {
     /**
-     * Only raster images are decoded. Never render user-supplied markup in the portal.
-     */
-    public static function supports(string $path): bool
-    {
-        return in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), [
-            'jpg', 'jpeg', 'jfif', 'png', 'gif', 'webp', 'bmp', 'avif',
-        ], true);
-    }
-
-    /**
      * Decode a bounded local File Station download. Larger files use the browser decoder.
      *
      * @param resource $stream

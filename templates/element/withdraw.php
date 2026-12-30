@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-use App\Lib\Review;
+use App\Lib\Review\ReviewPolicy;
 
 /** @var \App\View\AppView $this */
-if ($readOnly || !Review::canWithdraw($revision, $state, $role, $this->getCurrentUser()->id)) {
+if ($readOnly || !ReviewPolicy::canWithdraw($revision, $state, $role, $this->getCurrentUser()->id)) {
     return;
 }
 $published = $state === 'published';

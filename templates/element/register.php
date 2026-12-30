@@ -4,6 +4,8 @@ declare(strict_types=1);
 use App\Lib\DocumentMetadata;
 use App\Lib\FileSort;
 use App\Lib\StageLayout;
+use App\Lib\Viewer\IfcViewer;
+use App\Lib\Viewer\ViewerRegistry;
 
 /** @var \App\View\AppView $this */
 $request = $this->getRequest();
@@ -13,7 +15,7 @@ $trash = $tab === 'trash';
 $flat = $trash || $request->getQuery('all') === '1' || $q !== '' || $tab === 'models';
 $from = $tab === 'documents' && $flat ? 'all' : $tab;
 $rows = $visible;
-$isModel = static fn($path) => in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), ['ifc', 'ifczip'], true);
+$isModel = static fn($path) => ViewerRegistry::resolve($path) instanceof IfcViewer;
 foreach ($rows as $path => $item) {
     $path = $item->path;
     $document = $documents[$path] ?? null;

@@ -2,15 +2,10 @@
 declare(strict_types=1);
 
 use App\Lib\DocumentCatalog;
-use App\Lib\ImagePreview;
 use App\Lib\Issue;
-use App\Lib\MarkdownPreview;
 
 /** @var \App\View\AppView $this */
 $filename = basename($revision->storage_path);
-$pdf = strtolower(pathinfo($filename, PATHINFO_EXTENSION)) === 'pdf';
-$image = ImagePreview::supports($filename);
-$markdown = MarkdownPreview::supports($filename);
 $states = DocumentCatalog::states($revision);
 $labels = DocumentCatalog::labels();
 $number = sprintf('R%02d', $revision->number);
@@ -29,9 +24,9 @@ $number = sprintf('R%02d', $revision->number);
         <?= h($filename) ?>
     </h1>
     <p><?= h(implode(' · ', array_map(fn($key) => $labels[$key], $states)) . ' · ' . Issue::usage($revision)) ?></p>
-    <?= $this->element('revision_content', compact('pdf', 'image', 'markdown', 'filename', 'states')) ?>
+    <?= $this->element('revision_content', compact('filename', 'states')) ?>
     <div class="preview-footer">
-        <?= $this->element('file_download', compact('pdf', 'image', 'markdown')) ?>
+        <?= $this->element('file_download') ?>
         <p><?= $this->Html->link(__('Review {0}', $number), [
             'controller' => 'Reviews', 'action' => 'review', $id, $revision->id,
         ]) ?></p>

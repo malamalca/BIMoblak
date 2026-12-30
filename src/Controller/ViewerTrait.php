@@ -3,16 +3,19 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-trait ModelLayersTrait
+use App\Lib\Viewer\IfcViewer;
+use App\Lib\Viewer\ViewerRegistry;
+
+trait ViewerTrait
 {
     /**
      * The primary file can be a draft. Additional coordination layers are current, readable releases.
      */
-    private function modelLayers(string $stage, string $filename, ?string $primaryChecksum = null): void
+    private function prepareViewer(string $stage, ?string $filename, ?string $primaryChecksum = null): void
     {
-        $ifc = in_array(strtolower(pathinfo($filename, PATHINFO_EXTENSION)), ['ifc', 'ifczip'], true);
-        $this->set('ifc', $ifc);
-        if (!$ifc) {
+        $viewer = $filename !== null ? ViewerRegistry::resolve($filename) : null;
+        $this->set('viewer', $viewer);
+        if (!$viewer instanceof IfcViewer) {
             return;
         }
         $layers = [];
@@ -26,7 +29,7 @@ trait ModelLayersTrait
             if (
                 $revision->checksum === $primaryChecksum || isset($layers[$revision->checksum]) ||
                 !in_array($revision->number, [$doc->shared, $doc->published], true) ||
-                !in_array(strtolower(pathinfo($revision->storage_path, PATHINFO_EXTENSION)), ['ifc', 'ifczip'], true) ||
+                !$viewer->supports($revision->storage_path) ||
                 !$this->canReadRevision($revision)
             ) {
                 continue;

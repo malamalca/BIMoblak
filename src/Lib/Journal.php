@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Lib;
 
+use App\Lib\Review\ReviewHistory;
 use Cake\Cache\Cache;
 use Cake\Datasource\EntityInterface;
 use Cake\I18n\DateTime;
@@ -43,7 +44,7 @@ final class Journal
             'linked' => __('Stage reference added'),
             'acknowledged' => __('Receipt acknowledged'),
             'mirror_failed' => __('File Station withdrawal not confirmed'),
-        ] + Review::labels();
+        ] + ReviewHistory::labels();
     }
 
     /**

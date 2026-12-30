@@ -1,8 +1,12 @@
 <?php
 declare(strict_types=1);
 
-namespace App\Lib;
+namespace App\Lib\Review;
 
+use App\Lib\StorageException;
+use App\Lib\Viewer\AnnotatableInterface;
+use App\Lib\Viewer\AnnotationMode;
+use App\Lib\Viewer\ViewerRegistry;
 use Cake\Datasource\EntityInterface;
 use DOMDocument;
 use DOMElement;
@@ -21,6 +25,11 @@ final class BcfExport
      */
     public static function archive(EntityInterface $revision, iterable $events, array $names): Stream
     {
+        $viewer = ViewerRegistry::resolve($revision->storage_path);
+        if (!$viewer instanceof AnnotatableInterface) {
+            throw new StorageException(__('Invalid review action.'));
+        }
+        $model = $viewer->mode() === AnnotationMode::Model;
         $stream = fopen('php://temp', 'w+b');
         $zip = new ZipStream(outputStream: $stream, sendHttpHeaders: false, defaultEnableZeroHeader: false);
         $zip->addFile('bcf.version', '<?xml version="1.0" encoding="UTF-8"?>' .
@@ -50,17 +59,7 @@ final class BcfExport
                 self::element($topic, 'ModifiedDate', $event->changed_at->format(DATE_ATOM));
                 self::element($topic, 'ModifiedAuthor', $author);
             }
-            $model = isset($anchor['point']);
-            $location = match (true) {
-                $model => 'IFC (m) · ' . implode(', ', $anchor['point']),
-                isset($anchor['quote']) => sprintf('Markdown · %d · “%s”', $anchor['start'], $anchor['quote']),
-                default => sprintf(
-                    'Page %d · X %.3f%% · Y %.3f%% (top left)',
-                    $anchor['page'],
-                    $anchor['x'] * 100,
-                    $anchor['y'] * 100,
-                ),
-            };
+            $location = $viewer->annotationLabel($anchor);
             self::element($topic, 'Description', $label . "\n" . $location . "\n\n" . $event->comment);
             $comment = self::element($root, 'Comment');
             $comment->setAttribute('Guid', Uuid::uuid5($id, 'comment')->toString());

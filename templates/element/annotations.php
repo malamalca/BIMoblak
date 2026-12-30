@@ -1,8 +1,10 @@
 <?php
 declare(strict_types=1);
 
+use App\Lib\Viewer\AnnotationMode;
+
 /** @var \App\View\AppView $this */
-$canMark = $canDecide && $viewer;
+$canMark = $canDecide && $mode !== null;
 $canDiscuss = $internal && !$readOnly;
 $selected = $this->getRequest()->getQuery('note');
 $states = [
@@ -11,10 +13,10 @@ $states = [
     'all' => __('All annotations'),
 ];
 uasort($threads, static fn($a, $b) => $b->last_event <=> $a->last_event);
-$move = $markdown ? __('Change selection') : __('Move pin');
-$hint = match (true) {
-    $markdown => __('Select text in the document. Esc cancels all changes.'),
-    $ifc => __('Select a model surface. Click again to move the pin. Esc cancels all changes.'),
+$move = $mode === AnnotationMode::Text ? __('Change selection') : __('Move pin');
+$hint = match ($mode) {
+    AnnotationMode::Text => __('Select text in the document. Esc cancels all changes.'),
+    AnnotationMode::Model => __('Select a model surface. Click again to move the pin. Esc cancels all changes.'),
     default => __('Select a point on the document. Click again to move the pin. Esc cancels all changes.'),
 };
 ?>
@@ -26,7 +28,7 @@ $hint = match (true) {
                 <?= h(__('New annotation')) ?>
             </button>
         <?php endif; ?>
-        <?php if ($internal && $viewer) : ?>
+        <?php if ($internal && $mode !== null) : ?>
             <a data-bcf
                 href="<?= $this->Url->build(['controller' => 'Reviews', 'action' => 'bcf', $id, $revision->id]) ?>"
                 <?= !$notes ? 'hidden' : '' ?>>
@@ -89,7 +91,7 @@ $hint = match (true) {
                 <button type="button" data-move-pin hidden><?= h($move) ?></button>
             </div>
             <div class="note-hint" data-hint role="status"><?= h($hint) ?></div>
-            <?php if ($markdown) : ?>
+            <?php if ($mode === AnnotationMode::Text) : ?>
                 <div class="note-quote" data-quote hidden></div>
             <?php endif; ?>
             <div class="note-warning" hidden>
@@ -119,7 +121,7 @@ $hint = match (true) {
         </svg>
         <strong><?= h(__('No annotations yet')) ?></strong>
         <?php if ($canMark) : ?>
-            <p><?= h($markdown ? __('Select text in the document and choose “Add annotation”.') :
+            <p><?= h($mode === AnnotationMode::Text ? __('Select text in the document and choose “Add annotation”.') :
                 __('Start a new annotation, select a point and add your comment.')) ?></p>
         <?php endif; ?>
     </div>
@@ -151,7 +153,7 @@ $hint = match (true) {
                             <strong><?= h($names[$note->actor_id] ?? $note->actor_id) ?></strong>
                             <time datetime="<?= h($note->created->format(DATE_ATOM)) ?>">
                                 <?= h($note->created->i18nFormat('dd.MM.yyyy HH:mm')) ?>
-                                <?php if ($pinned && $pdf) : ?>
+                                <?php if ($pinned && $mode === AnnotationMode::Page) : ?>
                                     · <?= h(__('Page')) . ' ' . (int)$note->anchor['page'] ?>
                                 <?php endif; ?>
                             </time>

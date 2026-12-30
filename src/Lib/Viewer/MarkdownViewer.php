@@ -1,25 +1,52 @@
 <?php
 declare(strict_types=1);
 
-namespace App\Lib;
+namespace App\Lib\Viewer;
 
-final class MarkdownPreview
+use App\Lib\Review\ReviewAnnotation;
+use App\Lib\StorageException;
+
+final class MarkdownViewer implements AnnotatableInterface
 {
     public const int MAX_BYTES = 2 * 1024 * 1024;
     public const int MAX_SELECTION = 4000;
 
     /**
-     * Accept both common Markdown file extensions.
+     * @inheritDoc
      */
-    public static function supports(string $path): bool
+    public function supports(string $path): bool
     {
         return in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), ['md', 'markdown'], true);
     }
 
     /**
+     * @inheritDoc
+     */
+    public function element(): string
+    {
+        return 'markdown';
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function mode(): AnnotationMode
+    {
+        return AnnotationMode::Text;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function annotationLabel(array $anchor): string
+    {
+        return sprintf('Markdown · %d · “%s”', $anchor['start'], $anchor['quote']);
+    }
+
+    /**
      * DOM ranges count UTF-16 code units. The reader also checks the exact quote before highlighting.
      */
-    public static function selection(mixed $data): array
+    public function parseAnnotation(array $data): ReviewAnnotation
     {
         $start = $data['start'] ?? null;
         $quote = $data['quote'] ?? null;
@@ -36,6 +63,6 @@ final class MarkdownPreview
             ));
         }
 
-        return compact('start', 'quote');
+        return new ReviewAnnotation(compact('start', 'quote'));
     }
 }

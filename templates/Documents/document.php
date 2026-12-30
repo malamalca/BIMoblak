@@ -4,7 +4,10 @@ declare(strict_types=1);
 use App\Lib\CdeRole;
 use App\Lib\DocumentCatalog;
 use App\Lib\DocumentMetadata;
-use App\Lib\ImagePreview;
+use App\Lib\Viewer\IfcViewer;
+use App\Lib\Viewer\PdfViewer;
+use App\Lib\Viewer\ThumbnailInterface;
+use App\Lib\Viewer\ViewerRegistry;
 use App\Lib\Workflow;
 
 /** @var \App\View\AppView $this */
@@ -19,8 +22,7 @@ $reference = $metadata['reference_revision_id'] ?? '';
 $latest = $rows[0] ?? null;
 $published = array_find($rows, fn($revision) => $revision->number === $doc->published);
 $previewPath = $latest ? $latest->storage_path : $doc->path;
-$format = strtolower(pathinfo($previewPath, PATHINFO_EXTENSION));
-$isModel = in_array($format, ['ifc', 'ifczip'], true);
+$preview = ViewerRegistry::resolve($previewPath);
 $download = $latest
     ? ['controller' => 'Files', 'action' => 'snapshot', $id, $latest->id]
     : ['controller' => 'Files', 'action' => 'download', $id, $stage, '?' => ['path' => $doc->path]];
@@ -39,8 +41,8 @@ $choices = static function (array $options, ?string $current): array {
     return $options;
 };
 $back = $viewer ? __('Authorized for construction') : __('Document register');
-$thumbnail = $format === 'pdf' || $isModel || ImagePreview::supports($previewPath);
-$loading = $format === 'pdf' ? __('Loading PDF…') : __('Loading preview…');
+$thumbnail = $preview instanceof ThumbnailInterface || $preview instanceof IfcViewer;
+$loading = $preview instanceof PdfViewer ? __('Loading PDF…') : __('Loading preview…');
 ?>
 <section class="document-card">
     <p class="document-trail">
@@ -50,7 +52,7 @@ $loading = $format === 'pdf' ? __('Loading PDF…') : __('Loading preview…');
     <div class="document-heading">
         <?php if (($latest || $editable) && $thumbnail) : ?>
             <a class="document-thumbnail" href="<?= $this->Url->build($open) ?>"
-                <?php if ($format === 'pdf') : ?>
+                <?php if ($preview instanceof PdfViewer) : ?>
                 data-pdf="<?= $this->Url->build($download) ?>"
                 data-module="<?= h($this->Url->webroot('js/vendor/pdfjs/pdf.min.mjs')) ?>"
                 data-worker="<?= h($this->Url->webroot('js/vendor/pdfjs/pdf.worker.min.mjs')) ?>"
@@ -66,7 +68,7 @@ $loading = $format === 'pdf' ? __('Loading PDF…') : __('Loading preview…');
                     <?= h($caption) ?>
                 </strong>
             </a>
-            <?= $this->Html->script($format === 'pdf' ? 'pdf' : 'media', [
+            <?= $this->Html->script($preview instanceof PdfViewer ? 'pdf' : 'media', [
                 'defer' => true, 'timestamp' => 'force',
             ]) ?>
         <?php endif; ?>
@@ -109,8 +111,8 @@ $loading = $format === 'pdf' ? __('Loading PDF…') : __('Loading preview…');
                     <?= $this->Html->link(__('Download WIP'), [
                         'controller' => 'Files', 'action' => 'download', $id, $stage, '?' => ['path' => $doc->path],
                     ]) ?>
-                    <?php $ext = strtolower(pathinfo($doc->path, PATHINFO_EXTENSION)); ?>
-                    <?php if (in_array($ext, ['pdf', 'ifc', 'ifczip'], true)) : ?>
+                    <?php $workingViewer = ViewerRegistry::resolve($doc->path); ?>
+                    <?php if ($workingViewer instanceof PdfViewer || $workingViewer instanceof IfcViewer) : ?>
                         <?= $this->Html->link(__('WIP preview'), [
                             'controller' => 'Previews', 'action' => 'preview', $id, $stage,
                             '?' => ['path' => $doc->path],

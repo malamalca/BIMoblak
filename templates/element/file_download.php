@@ -7,7 +7,7 @@ if (!empty($revision->source_revision)) {
 
 /** @var \App\View\AppView $this */
 ?>
-<?php if ($pdf || $ifc || $image || $markdown) : ?>
+<?php if ($viewer) : ?>
     <p><?= $this->Html->link(__('Download file'), $download) ?></p>
 <?php else : ?>
     <p class="message">

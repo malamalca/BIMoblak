@@ -3,24 +3,22 @@ declare(strict_types=1);
 
 use App\Lib\DocumentCatalog;
 use App\Lib\DocumentMetadata;
-use App\Lib\ImagePreview;
 use App\Lib\Issue;
-use App\Lib\MarkdownPreview;
-use App\Lib\Review;
+use App\Lib\Review\ReviewHistory;
+use App\Lib\Review\ReviewWorkflow;
+use App\Lib\Viewer\AnnotatableInterface;
+use App\Lib\Viewer\AnnotationMode;
 
 /** @var \App\View\AppView $this */
 $meta = DocumentMetadata::submitted($revision);
 $states = DocumentCatalog::states($revision);
 $labels = DocumentCatalog::labels();
-$actions = Review::labels();
+$actions = ReviewHistory::labels();
 $filename = basename($revision->storage_path);
-$pdf = strtolower(pathinfo($filename, PATHINFO_EXTENSION)) === 'pdf';
-$image = ImagePreview::supports($filename);
-$markdown = MarkdownPreview::supports($filename);
 $decide = ['controller' => 'Reviews', 'action' => 'decide', $id, $revision->id];
 $version = ['value' => $revision->review_version];
-$viewer = $pdf || $ifc || $image || $markdown;
-$annotate = $threads || ($internal && $viewer && Review::pending($revision));
+$mode = $viewer instanceof AnnotatableInterface ? $viewer->mode() : null;
+$annotate = $threads || ($internal && $mode !== null && ReviewWorkflow::pending($revision));
 $tabs = [];
 if ($annotate) {
     $tabs['notes'] = __('Annotations');
@@ -40,9 +38,9 @@ $milestones = ['author' => 'Submitted', 'shared' => 'Shared', 'published' => 'Pu
 <section class="document-card file-preview">
     <div class="<?= $viewer || $revision->source_revision ? 'review-grid' : 'review-only' ?>">
         <div class="review-preview">
-            <?= $this->element('revision_content', compact('pdf', 'image', 'markdown', 'filename', 'states')) ?>
+            <?= $this->element('revision_content', compact('filename', 'states')) ?>
             <div class="preview-footer">
-                <?= $this->element('file_download', compact('pdf', 'image', 'markdown')) ?>
+                <?= $this->element('file_download') ?>
                 <p>
                     <?= $this->Html->link(__('Document details'), [
                         'controller' => 'Documents', 'action' => 'document', $id, $doc->id,
@@ -80,7 +78,7 @@ $milestones = ['author' => 'Submitted', 'shared' => 'Shared', 'published' => 'Pu
                 </div>
             <?php endif; ?>
             <?php if ($annotate) : ?>
-                <?= $this->element('annotations', compact('decide', 'version', 'pdf', 'markdown', 'viewer')) ?>
+                <?= $this->element('annotations', compact('decide', 'version', 'mode')) ?>
             <?php endif; ?>
             <div id="review-details">
                 <p><?= h($project->title) ?> / <?= h($stage) ?></p>
@@ -128,7 +126,7 @@ $milestones = ['author' => 'Submitted', 'shared' => 'Shared', 'published' => 'Pu
                         <?= $this->Form->end() ?>
                     </details>
                 <?php endif; ?>
-                <?php if ($internal && Review::pending($revision)) : ?>
+                <?php if ($internal && ReviewWorkflow::pending($revision)) : ?>
                     <p><?= h(__('Reviewer')) ?> ·
                         <?= h($revision->reviewer_id
                             ? ($names[$revision->reviewer_id] ?? $revision->reviewer_id)
@@ -207,7 +205,7 @@ $milestones = ['author' => 'Submitted', 'shared' => 'Shared', 'published' => 'Pu
                             <?php if (isset($notes[$source])) : ?>
                                 <button type="button" disabled data-jump="<?= $pin ?>">
                                     #<?= $pin ?>
-                                    <?php if ($pdf) : ?>
+                                    <?php if ($mode === AnnotationMode::Page) : ?>
                                         · <?= h(__('Page')) ?> <?= (int)$notes[$source]->anchor['page'] ?>
                                     <?php endif; ?>
                                     · <?= h(__('Show on document')) ?>

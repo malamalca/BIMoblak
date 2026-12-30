@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace App\Lib;
 
+use App\Lib\Review\ReviewHistory;
+use App\Lib\Review\ReviewService;
+use App\Lib\Review\ReviewWorkflow;
 use Cake\Datasource\EntityInterface;
 use Cake\I18n\DateTime;
 use Cake\Log\Log;
@@ -216,7 +219,7 @@ final class Workflow
                 $revisions->saveOrFail($revision, ['atomic' => false]);
                 (new Journal())->revision($revision->id, $author, 'submitted');
                 if ($reviewer) {
-                    (new Review())->record($revision, $author, 'assigned', '', $reviewer);
+                    (new ReviewHistory())->record($revision, $author, 'assigned', '', $reviewer);
                 }
                 $copy = $this->projectRoot . '/' . $path;
                 $this->place($copy, $revision, function () use ($staged, $copy, $entry, $stagedTime): void {
@@ -250,7 +253,7 @@ final class Workflow
         }
         if (
             $last && $last->checksum === $entry->checksum &&
-            !Review::canResubmit($last, $doc) && (!$reissue || $code === $last->purpose_code)
+            !ReviewWorkflow::canResubmit($last, $doc) && (!$reissue || $code === $last->purpose_code)
         ) {
             throw new StorageException(__('Identical content is already in review or issued for this purpose.'));
         }
@@ -400,7 +403,7 @@ final class Workflow
         $target = $this->mirrorPath($doc, $folder, $state);
         $stream = $this->content($revision);
         try {
-            (new Review())->release(
+            (new ReviewService())->release(
                 $revision,
                 $state,
                 $actor,

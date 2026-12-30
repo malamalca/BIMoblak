@@ -16,6 +16,7 @@ function connect(notes) {
         }
     }
     notes.ready({
+        finishOnPick: true,
         selection() {
             const anchor = selection(body, window.getSelection());
             return anchor && anchor.quote.length <= Number(button.dataset.max) ? anchor : null;
@@ -33,7 +34,8 @@ function connect(notes) {
             highlight(active);
         },
         highlight,
-        show(anchor, number) {
+        show(anchor, number, fromPin) {
+            if (fromPin) return;
             body.querySelector('mark[data-notes~="' + number + '"]')?.scrollIntoView({block: 'center'});
         },
     });

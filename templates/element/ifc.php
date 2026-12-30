@@ -9,8 +9,8 @@ use App\Lib\Workflow;
     data-failed="<?= h(__('Cannot open model. Check WebGL, the file and your access.')) ?>"
     data-loading="<?= h(__('Loading geometry…')) ?>">
     <div class="ifc-workspace">
-        <div class="ifc-view">
-            <canvas tabindex="0" aria-label="<?= h(__('IFC preview')) ?>"></canvas>
+        <div class="ifc-view" data-review-workspace>
+            <canvas data-review-surface tabindex="0" aria-label="<?= h(__('IFC preview')) ?>"></canvas>
             <svg class="ifc-marks" aria-hidden="true"></svg>
             <div class="measure-help" hidden
                 data-distance="<?= h(__('Pick two points. Esc exits.')) ?>"
@@ -138,7 +138,8 @@ use App\Lib\Workflow;
                 $destination = Workflow::destination($layer->document);
                 $number = sprintf('R%02d', $layer->number);
                 $name = $destination . ' · ' . $number;
-                $reference = in_array($filename, [$destination, $layer->document->path], true) ? $number : $name;
+                $reference = in_array($viewerPath ?? $filename, [$destination, $layer->document->path], true)
+                    ? $number : $name;
                 $state = $layer->number === $layer->document->published
                     ? __('Published') : __('Shared');
                 ?>

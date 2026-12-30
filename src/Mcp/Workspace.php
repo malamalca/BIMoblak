@@ -8,7 +8,7 @@ use App\Lib\DocumentCatalog;
 use App\Lib\DocumentMetadata;
 use App\Lib\Issue;
 use App\Lib\ProjectActionsTrait;
-use App\Lib\Review;
+use App\Lib\Review\ReviewPolicy;
 use App\Lib\StageLayout;
 use App\Lib\StorageException;
 use App\Lib\Workflow;
@@ -184,7 +184,7 @@ final class Workspace
             'revision_id' => $r->id, 'stage' => $doc->stage, 'filename' => Workflow::destination($doc),
             'states' => DocumentCatalog::states($r), 'metadata' => DocumentMetadata::submitted($r),
             'usage' => Issue::usage($r), 'construction' => Issue::construction($r),
-            'mine' => Review::mine($r, $this->role, $this->user->id),
+            'mine' => ReviewPolicy::mine($r, $this->role, $this->user->id),
         ] + $r->extract([
             'document_id', 'number', 'review_version', 'size', 'checksum', 'purpose', 'purpose_code',
             'created', 'author_id', 'shared_at', 'shared_by', 'published_at', 'published_by',
@@ -222,7 +222,7 @@ final class Workspace
             $include = match ($args['state'] ?? '') {
                 '' => true,
                 'site' => Issue::construction($r),
-                'mine' => Review::mine($r, $this->role, $this->user->id),
+                'mine' => ReviewPolicy::mine($r, $this->role, $this->user->id),
                 default => in_array($args['state'], DocumentCatalog::states($r), true),
             };
             if ($include) {
@@ -349,7 +349,7 @@ final class Workspace
                 'reviewer_id' => $details['internal'] ? $r->reviewer_id : null,
                 'withdrawable' => array_values(array_filter(
                     ['shared', 'published'],
-                    fn($state) => $active && Review::canWithdraw($r, $state, $this->role, $this->user->id),
+                    fn($state) => $active && ReviewPolicy::canWithdraw($r, $state, $this->role, $this->user->id),
                 )),
             ] + array_intersect_key($details, array_flip([
                 'names', 'targets', 'reviewers', 'canDecide', 'canPublish', 'canPublishDirectly',

@@ -5,7 +5,7 @@ namespace App\Test\TestCase\Controller;
 
 use App\Command\NotifyCommand;
 use App\Command\ScanCommand;
-use App\Lib\ReviewAnnotation;
+use App\Lib\Review\ReviewAnnotation;
 use Cake\Console\Arguments;
 use Cake\Console\ConsoleIo;
 use Cake\Core\Configure;

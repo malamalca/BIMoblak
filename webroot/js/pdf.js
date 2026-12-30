@@ -68,9 +68,16 @@
         find('pages').textContent = file.numPages;
         input.disabled = find('fit').disabled = false;
 
+        const sheet = canvas.reviewNotes?.sheet(async anchor => {
+            if (number !== anchor.page && anchor.page <= file.numPages) {
+                number = anchor.page;
+                await render();
+            }
+        });
+
         async function render() {
             const ticket = ++sequence;
-            canvas.reviewNotes?.page(0);
+            sheet?.page(0);
             task?.cancel();
             input.value = number;
             find('prev').disabled = number === 1;
@@ -103,7 +110,7 @@
                 canvas.hidden = false;
                 notice.hidden = true;
                 pane.scrollTo(0, 0);
-                canvas.reviewNotes?.page(number);
+                sheet?.page(number);
                 page.cleanup();
             } catch {
                 if (ticket === sequence) fail();
@@ -133,14 +140,6 @@
                 render();
             }
         }).observe(pane);
-        canvas.reviewNotes?.ready({
-            show: async anchor => {
-                if (number !== anchor.page && anchor.page <= file.numPages) {
-                    number = anchor.page;
-                    await render();
-                }
-            },
-        });
         await render();
     } catch {
         fail();

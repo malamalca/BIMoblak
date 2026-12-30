@@ -5,7 +5,7 @@ namespace App\Service;
 
 use App\Lib\CdeRole;
 use App\Lib\DocumentMetadata;
-use App\Lib\Review;
+use App\Lib\Review\ReviewWorkflow;
 use App\Model\Entity\Project;
 use App\Model\Entity\User;
 use App\Model\Table\ReviewEventsTable;
@@ -86,7 +86,7 @@ final class ProjectOverview
             if ($revision->number === $doc->published) {
                 $published[$doc->id] = true;
             }
-            if (Review::pending($revision)) {
+            if (ReviewWorkflow::pending($revision)) {
                 $reviews[$revision->id] = true;
             }
         }

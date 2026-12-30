@@ -3,9 +3,9 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Lib\BcfExport;
 use App\Lib\Issue;
-use App\Lib\Review;
+use App\Lib\Review\BcfExport;
+use App\Lib\Review\ReviewDiscussion;
 use App\Lib\StorageException;
 use App\Model\Table\ReviewEventsTable;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
@@ -20,9 +20,9 @@ use Cake\Routing\Router;
 
 class ReviewsController extends PortalController
 {
-    use ModelLayersTrait;
     use ReleaseTrait;
     use StageViewTrait;
+    use ViewerTrait;
 
     /**
      * List review annotations visible to the current project member.
@@ -90,7 +90,7 @@ class ReviewsController extends PortalController
             'qr' => $this->revisionQr($revision),
         ]);
         $this->linkedContent($revision);
-        $this->modelLayers($stage, $revision->storage_path, $revision->checksum);
+        $this->prepareViewer($stage, $revision->source_revision ? null : $revision->storage_path, $revision->checksum);
     }
 
     /**
@@ -165,8 +165,8 @@ class ReviewsController extends PortalController
             default => throw new ForbiddenException(),
         };
         try {
-            $text = $this->reviewComment($revision, $operation === 'reply', $this->request->getData());
-            (new Review())->discuss(
+            $text = ReviewDiscussion::comment($revision, $operation === 'reply', $this->request->getData());
+            (new ReviewDiscussion())->discuss(
                 $revision,
                 $this->getCurrentUser()->id,
                 (int)$note,

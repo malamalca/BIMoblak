@@ -6,7 +6,7 @@ namespace App\Controller;
 use App\Lib\CdeRole;
 use App\Lib\DocumentCatalog;
 use App\Lib\DocumentMetadata;
-use App\Lib\Review;
+use App\Lib\Review\ReviewPolicy;
 use App\Model\Table\ReviewEventsTable;
 use Cake\Cache\Cache;
 use Cake\Http\Exception\ForbiddenException;
@@ -114,7 +114,7 @@ trait StageViewTrait
             }
         }
         $user = $this->getCurrentUser();
-        $reviews = array_filter($history, fn($r) => Review::mine($r, $this->role, $user->id));
+        $reviews = array_filter($history, fn($r) => ReviewPolicy::mine($r, $this->role, $user->id));
         $this->set(compact('reviews', 'latest', 'currentStates'));
         if ($tab !== 'annotations') {
             $this->openNotes();

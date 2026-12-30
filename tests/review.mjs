@@ -1,0 +1,132 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+
+// Exercise the deferred bundle with just the review panel's DOM and a simulated viewer.
+const script = readFileSync(new URL('../webroot/js/annotations.js', import.meta.url), 'utf8');
+function element(fields = {}) {
+    return {
+        children: [], events: {}, dataset: {}, style: {}, textContent: '',
+        addEventListener(name, fn) { this.events[name] = fn; },
+        querySelector(name) { return this[name] ?? null; },
+        querySelectorAll(name) { return this[name] ?? []; },
+        append(child) { this.children.push(child); },
+        prepend(child) { this.children.unshift(child); },
+        replaceChildren() { this.children = []; },
+        setAttribute(name, value) { this[name] = value; },
+        getAttribute(name) { return this[name]; },
+        classList: {contains: () => false, toggle() {}},
+        scrollIntoView() {}, focus() {}, remove() {}, click() {},
+        ...fields,
+    };
+}
+
+function panel({preview = true, writable = true} = {}) {
+    const count = element();
+    const tab = element({'[data-count]': count});
+    const card = element();
+    const item = element({
+        dataset: {number: '1', anchor: '{"page":2,"x":0.4,"y":0.6}'},
+        closest: () => card, '.note-body': element(),
+    });
+    const list = element({children: [card], '[data-anchor]': [item], dataset: {nextNumber: '2'}});
+    const workspace = element();
+    const surface = element({
+        closest: () => workspace, replaceWith() {},
+        after(layer) { this.layer = layer; },
+        getBoundingClientRect: () => ({left: 10, top: 20, width: 100, height: 200}),
+    });
+    const mark = element({disabled: true});
+    const options = element({hidePopover() {}});
+    const form = element({
+        elements: {comment: element(), annotation: element(), annotation_action: element(), annotation_id: element()},
+        '[type=submit]': element(), '[data-cancel]': element(), '[data-move-pin]': element(), reset() {},
+    });
+    const editor = element({
+        hidden: true, form, label: element(), '[data-next-pin]': element(), '[role=alert]': element(),
+        '[data-hint]': element(),
+        '.note-warning': element(),
+    });
+    const tools = element({
+        '.note-list': list, '.note-filter': element(), '#note-filter': options, '.note-filter-empty': element(),
+        '[data-mark]': writable ? mark : null, '.note-editor': editor, '.note-saved': element(),
+        '#note-menu': element({'[data-operation=move]': element()}), '.note-empty': element(), '.note-tools': element(),
+    });
+    const document = element({
+        '.review-notes': tools, '.review-tabs': element(), '.review-history': element(),
+        '.review-preview [data-review-surface]': preview ? surface : null,
+        getElementById: () => tab, createElement: () => element(),
+    });
+    runInNewContext(script, {document, window: element()});
+    return {surface, notes: surface.reviewNotes, mark, form, item, count, editor, card, list, options};
+}
+
+test('Plain discussions still filter comments when there is no viewer', () => {
+    const {count, notes} = panel({preview: false, writable: false});
+    assert.equal(count.textContent, 1);
+    assert.equal(notes, undefined);
+});
+
+test('Filtering hides a linked comment when there is no viewer', () => {
+    const {card, list, options, count} = panel({preview: false, writable: false});
+    let focused = true;
+    card.matches = () => focused;
+    card.removeAttribute = () => { focused = false; };
+    list['[data-focus]'] = card;
+    options.onclick({target: {closest: () => ({dataset: {status: 'resolved'}})}});
+    assert.equal(card.hidden, true);
+    assert.equal(focused, false);
+    assert.equal(count.textContent, 0);
+});
+
+test('Sheet controls wait for rendering and preserve page coordinates while moving a pin', () => {
+    const {surface, notes, mark, form, item, editor} = panel();
+    const sheet = notes.sheet(anchor => sheet.page(anchor.page));
+    sheet.page(0);
+    assert.equal(mark.disabled, true);
+    sheet.page(1);
+    assert.equal(mark.disabled, false);
+    const pin = surface.layer.children[0];
+    assert.equal(pin.hidden, true);
+    item.onclick();
+    assert.equal(pin.hidden, false);
+    assert.equal(pin.style.left, '40%');
+    mark.onclick();
+    surface.events.click({clientX: 35, clientY: 120});
+    assert.deepEqual(JSON.parse(form.elements.annotation.value), {page: 2, x: 0.25, y: 0.5});
+    sheet.page(0);
+    surface.events.click({clientX: 110, clientY: 220});
+    assert.equal(JSON.parse(form.elements.annotation.value).x, 0.25);
+    sheet.page(3);
+    surface.events.click({clientX: 110, clientY: 220});
+    assert.deepEqual(JSON.parse(form.elements.annotation.value), {page: 3, x: 1, y: 1});
+    form['[data-cancel]'].onclick();
+    assert.equal(notes.placing, false);
+    assert.equal(editor.hidden, true);
+});
+
+test('A read-only model projects pins and restores a viewpoint on selection', () => {
+    const {notes, surface} = panel({writable: false});
+    let shown = 0;
+    notes.model({project: () => ({x: 0.125, y: 0.75}), show: () => shown++});
+    const pin = surface.layer.children[0];
+    assert.equal(pin.style.left, '12.5%');
+    pin.onclick();
+    assert.equal(shown, 1);
+    assert.equal(notes.canSelect, undefined);
+});
+
+test('A text viewer finishes placement on selection without creating a snapshot', () => {
+    const {notes, form, mark} = panel();
+    const anchor = {start: 4, quote: 'Izbor'};
+    let rendered;
+    notes.ready({
+        finishOnPick: true, selection: () => anchor, highlight() {}, show() {},
+        draw(items, draft) { rendered = draft?.anchor; },
+    });
+    mark.onclick();
+    assert.equal(notes.placing, false);
+    assert.deepEqual(rendered, anchor);
+    assert.deepEqual(JSON.parse(form.elements.annotation.value), anchor);
+});

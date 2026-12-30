@@ -1,12 +1,13 @@
 <?php
 declare(strict_types=1);
 
-use App\Lib\MarkdownPreview;
+use App\Lib\Viewer\MarkdownViewer;
 
 /** @var \App\View\AppView $this */
 ?>
-<div class="markdown-reader" data-markdown="<?= $this->Url->build($download) ?>"
-    data-limit="<?= MarkdownPreview::MAX_BYTES ?>"
+<div class="markdown-reader" data-review-workspace data-review-surface
+    data-markdown="<?= $this->Url->build($download) ?>"
+    data-limit="<?= MarkdownViewer::MAX_BYTES ?>"
     data-error="<?= h(__('Cannot display this Markdown file. Refresh the list or download the file.')) ?>"
     data-empty="<?= h(__('This document is empty.')) ?>"
     data-large="<?= h(__('This document is too large to preview. Download the file.')) ?>">
@@ -16,8 +17,8 @@ use App\Lib\MarkdownPreview;
     </div>
     <?php if (!empty($canDecide)) : ?>
         <button type="button" data-comment-selection hidden
-            data-max="<?= MarkdownPreview::MAX_SELECTION ?>"
-            data-long="<?= h(__('Select up to {0} characters.', MarkdownPreview::MAX_SELECTION)) ?>">
+            data-max="<?= MarkdownViewer::MAX_SELECTION ?>"
+            data-long="<?= h(__('Select up to {0} characters.', MarkdownViewer::MAX_SELECTION)) ?>">
             <?= h(__('Add annotation')) ?>
         </button>
     <?php endif; ?>

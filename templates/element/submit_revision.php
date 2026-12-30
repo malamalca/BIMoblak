@@ -2,11 +2,11 @@
 declare(strict_types=1);
 
 use App\Lib\Issue;
-use App\Lib\Review;
+use App\Lib\Review\ReviewWorkflow;
 
 /** @var \App\View\AppView $this */
 $same = !$direct && $last && $last->checksum === $item->checksum;
-$samePurpose = $same && Review::canResubmit($last, $last->document);
+$samePurpose = $same && ReviewWorkflow::canResubmit($last, $last->document);
 $fieldId = $direct ? hash('sha256', $item->path) : $item->id;
 ?>
 <details>

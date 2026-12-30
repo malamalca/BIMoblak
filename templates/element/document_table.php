@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 use App\Lib\DocumentMetadata;
 use App\Lib\Issue;
-use App\Lib\Review;
+use App\Lib\Review\ReviewWorkflow;
 
 /** @var \App\View\AppView $this */
 $types = DocumentMetadata::types();
@@ -162,11 +162,13 @@ $register = in_array($tab, ['catalog', 'activity', 'archive'], true);
                         <?= $this->element('withdraw', ['id' => $id, 'revision' => $revision, 'state' => $tab]) ?>
                     <?php endif; ?>
                     <?php if ($tab === 'catalog' && $working && !$readOnly && !isset($conflicts[$row['doc']->id])) : ?>
+                        <?php $canSubmit = !$entry &&
+                            (!$revision || ReviewWorkflow::canResubmit($revision, $row['doc'])); ?>
                         <?php if ($entry?->ready && $entry->checksum && !$entry->read_failed) : ?>
                             <?= $this->element('submit_revision', [
                                 'id' => $id, 'item' => $entry, 'last' => $row['revision'], 'direct' => false,
                             ]) ?>
-                        <?php elseif (!$entry && (!$revision || Review::canResubmit($revision, $row['doc']))) : ?>
+                        <?php elseif ($canSubmit) : ?>
                             <?php $target['?']['submission'] = 1; ?>
                             <details data-submission="<?= $this->Url->build($target) ?>">
                                 <summary><?= h(__('Submit revision')) ?></summary>

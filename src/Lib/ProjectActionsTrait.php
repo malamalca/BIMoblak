@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Lib;
 
-use App\Model\Table\ReviewEventsTable;
+use App\Lib\Review\ReviewWorkflow;
 use Cake\Database\Expression\QueryExpression;
 use Cake\Datasource\EntityInterface;
 use Cake\Http\Exception\ForbiddenException;
@@ -13,6 +13,7 @@ use Cake\Utility\Text;
 trait ProjectActionsTrait
 {
     use ProjectAccessTrait;
+    use ReviewActionsTrait;
 
     /**
      * Record the metadata change and its audit event in one transaction.
@@ -93,7 +94,7 @@ trait ProjectActionsTrait
         $id = $this->project->id;
         $revisionId = $revision->id;
         if (
-            !$this->role->managesFiles() || !Review::current($revision) || !is_string($target) ||
+            !$this->role->managesFiles() || !ReviewWorkflow::current($revision) || !is_string($target) ||
             !isset($this->transferTargets($revision->document->stage)[$target])
         ) {
             throw new ForbiddenException();
@@ -149,23 +150,6 @@ trait ProjectActionsTrait
     }
 
     /**
-     * Require an explanation for negative decisions. Never silently truncate a review.
-     */
-    protected function reviewComment(EntityInterface $revision, bool $required, array $data): string
-    {
-        $version = $data['review_version'] ?? '0';
-        if ((!is_string($version) && !is_int($version)) || (string)$version !== (string)$revision->review_version) {
-            throw new StorageException(__('Review changed. Reload and try again.'));
-        }
-        $text = $data['comment'] ?? '';
-        if (!is_string($text) || mb_strlen($text) > 4000 || ($required && trim($text) === '')) {
-            throw new StorageException(__('Enter a review comment of up to 4000 characters.'));
-        }
-
-        return trim($text);
-    }
-
-    /**
      * Record receipt only for the current publication and its actual recipient.
      */
     protected function acknowledgeRevision(EntityInterface $revision): void
@@ -198,266 +182,6 @@ trait ProjectActionsTrait
                     $revisionId,
                 );
             }
-        });
-    }
-
-    /**
-     * Readers see current discussions. Only participants see the full decision history.
-     */
-    protected function reviewDetails(EntityInterface $revision): array
-    {
-        $id = $this->project->id;
-        $revisionId = $revision->id;
-        $doc = $revision->document;
-        $stage = $doc->stage;
-        $manager = $this->role->managesFiles();
-        $userId = $this->getCurrentUser()->id;
-        $internal = $this->reviewParticipant($revision);
-        $events = [];
-        $actors = [$revision->author_id, $revision->shared_by, $revision->published_by];
-        $table = $this->fetchTable(ReviewEventsTable::class);
-        if ($internal) {
-            $actors[] = $revision->reviewer_id;
-            $events = $table->find()->selectAllExcept($table, ['snapshot'])->where(['revision_id' => $revisionId])
-                ->orderByAsc('id')->all()->toList();
-            foreach ($events as $event) {
-                array_push($actors, $event->actor_id, $event->reviewer_id);
-            }
-            $discussion = ReviewAnnotation::current($events);
-        } else {
-            $threads = $table->discussions([$revisionId]);
-            $notes = array_filter($threads, static fn($note) => $note->anchor !== null);
-            $discussion = compact('threads', 'notes') + ['pinNumbers' => []];
-            foreach ($threads as $thread) {
-                $actors[] = $thread->actor_id;
-                $actors[] = $thread->status_event?->actor_id;
-                foreach ($thread->replies as $reply) {
-                    $actors[] = $reply->actor_id;
-                }
-            }
-        }
-        $receipts = [];
-        $mine = null;
-        if ($revision->published_at) {
-            $query = $this->fetchTable('Notifications')->find()->contain(['ActivityLogs'])->where([
-                'ActivityLogs.revision_id' => $revisionId, 'ActivityLogs.action' => 'published',
-                'ActivityLogs.project_id' => $id,
-            ]);
-            if (!$manager) {
-                $query->where(['Notifications.user_id' => $userId]);
-            }
-            foreach ($query as $item) {
-                if ($manager) {
-                    $receipts[] = $item;
-                    $actors[] = $item->user_id;
-                }
-                if ($item->user_id === $userId && $doc->published === $revision->number) {
-                    $mine = $item;
-                }
-            }
-        }
-        $active = $this->project->active && StageLayout::active($this->stages[$stage]);
-        $targets = $this->project->active && $manager && Review::current($revision);
-        $own = $this->linkedSpace()->independent_review && $revision->author_id === $userId;
-        $canPublish = $active && !$own && $manager && Review::publishable($revision);
-        $canDecide = $active && !$own && Review::mine($revision, $this->role, $userId);
-
-        return compact('internal', 'events', 'receipts', 'mine', 'canDecide', 'canPublish') +
-            $discussion + [
-            'names' => $this->names($actors),
-            'targets' => $targets ? array_filter(
-                $this->transferTargets($stage),
-                fn($key) => !$revision->source_revision || str_ends_with($key, '/link'),
-                ARRAY_FILTER_USE_KEY,
-            ) : [],
-            'reviewers' => $active && $manager && Review::pending($revision) ? $this->participants($stage) : [],
-            'canPublishDirectly' => $canDecide && $manager && Review::publishable($revision, true),
-            'canReview' => $manager || $this->role === CdeRole::Reviewer,
-            'independentRequired' => $own && $active && (Review::pending($revision) || Review::publishable($revision)),
-            'newerPublication' => $canPublish ? (new Review())->newerPublication($revision) : null,
-        ];
-    }
-
-    /**
-     * Release-only readers may follow a thread without altering the review.
-     */
-    protected function reviewParticipant(EntityInterface $revision): bool
-    {
-        $doc = $revision->document;
-
-        return $this->permitsDocument($doc) || ($this->role === CdeRole::Reviewer &&
-            $revision->reviewer_id === $this->getCurrentUser()->id);
-    }
-
-    /**
-     * Validate an assignment or decision against the current reviewer and version.
-     */
-    protected function decideReview(EntityInterface $revision, array $data): void
-    {
-        $action = $data['decision'] ?? null;
-        $actor = $this->getCurrentUser()->id;
-        $this->requireActive($revision->document->stage);
-        $assign = $action === 'assigned';
-        if (
-            !in_array($action, ['assigned', 'comment', 'returned', 'rejected'], true) ||
-            ($assign ? !$this->role->managesFiles() : !Review::mine($revision, $this->role, $actor))
-        ) {
-            throw new ForbiddenException();
-        }
-        // An independent review leaves every decision and comment to someone else. The author can only reassign it.
-        if (!$assign && $this->linkedSpace()->independent_review && $revision->author_id === $actor) {
-            throw new ForbiddenException();
-        }
-        $reviewer = $assign ? $this->reviewer($revision->document->stage, true, $data['reviewer_id'] ?? null) : null;
-        $annotation = null;
-        $annotationId = null;
-        if (isset($data['annotation'])) {
-            if ($action !== 'comment') {
-                throw new ForbiddenException();
-            }
-            $action = match ($data['annotation_action'] ?? '') {
-                '' => 'comment',
-                'edit' => 'note_edited',
-                'move' => 'note_moved',
-                'remove' => 'note_removed',
-                default => throw new StorageException(__('Invalid review action.')),
-            };
-            if ($action !== 'comment') {
-                $id = $data['annotation_id'] ?? null;
-                if (!is_string($id) || !ctype_digit($id) || (int)$id < 1) {
-                    throw new StorageException(__('Invalid review action.'));
-                }
-                $annotationId = (int)$id;
-            }
-            if ($action === 'comment' || $action === 'note_moved') {
-                $annotation = ReviewAnnotation::parse($revision->storage_path, $data['annotation']);
-            }
-        }
-        $comment = $this->reviewComment($revision, !$assign && $action !== 'note_removed', $data);
-        (new Review())->decide(
-            $revision,
-            $actor,
-            $action,
-            $action === 'note_removed' ? '' : $comment,
-            $reviewer,
-            $annotation,
-            $annotationId,
-        );
-    }
-
-    /**
-     * Check both review and publication rights before direct publication.
-     */
-    protected function releaseRevision(
-        EntityInterface $revision,
-        string $state,
-        bool $direct,
-        array $data,
-        bool $preview = false,
-    ): void {
-        $actor = $this->getCurrentUser()->id;
-        $deciding = $state === 'shared' || $direct;
-        if (
-            !in_array($state, ['shared', 'published'], true) ||
-            ($this->linkedSpace()->independent_review && $revision->author_id === $actor) ||
-            ($state === 'published' && !$this->role->managesFiles()) ||
-            ($deciding && !Review::mine($revision, $this->role, $actor))
-        ) {
-            throw new ForbiddenException();
-        }
-        $code = $revision->document->stage;
-        $this->requireActive($code);
-        $comment = $deciding ? $this->reviewComment($revision, false, $data) : '';
-        $construction = ($data['construction'] ?? null) === '1';
-        if ($preview) {
-            if ($state === 'published' && !Review::publishable($revision, $direct)) {
-                throw new StorageException(__('This revision cannot be released.'));
-            }
-            Issue::grant($revision, $state, $construction);
-            if ($state === 'published' && !$direct) {
-                $newer = (new Review())->newerPublication($revision);
-                if ($newer !== null && ($data['confirm_older'] ?? null) !== (string)$newer) {
-                    throw new StorageException(__('Confirm publication of the older revision first.'));
-                }
-            }
-
-            return;
-        }
-        if ($revision->source_revision) {
-            (new LinkedDocuments($revision->document->source_type))->content($revision);
-            (new Review())->release(
-                $revision,
-                $state,
-                $actor,
-                $comment,
-                $construction,
-                $direct,
-                $data['confirm_older'] ?? null,
-            );
-
-            return;
-        }
-        $folder = $this->stage($code);
-        $root = dirname($this->stageRoot($folder));
-        (new FileStation())->run(fn(FileStation $fs) => (new Workflow($fs, $root))->release(
-            $revision,
-            $folder,
-            $state,
-            $actor,
-            $comment,
-            $construction,
-            $direct,
-            $data['confirm_older'] ?? null,
-        ));
-    }
-
-    /**
-     * Withdraw one specific channel. A failed mirror removal must be reported to the caller.
-     */
-    protected function withdrawRevision(
-        EntityInterface $revision,
-        string $state,
-        array $data,
-        bool $preview = false,
-    ): bool {
-        $actor = $this->getCurrentUser()->id;
-        if (!Review::canWithdraw($revision, $state, $this->role, $actor)) {
-            throw new ForbiddenException();
-        }
-        $stage = $revision->document->stage;
-        $this->requireActive($stage);
-        $reason = $this->reviewComment($revision, $state === 'published', $data);
-        if ($preview) {
-            return true;
-        }
-
-        if ($revision->source_revision) {
-            return (new Review())->withdraw($revision, $state, $actor, $reason, static fn() => null);
-        }
-        $folder = $this->stage($stage);
-        $mtime = $failure = null;
-        try {
-            $root = dirname($this->stageRoot($folder));
-            $mtime = (new FileStation())->run(fn(FileStation $fs) => (new Workflow($fs, $root))
-                ->verifyMirror($revision, $folder, $state));
-        } catch (StorageException $e) {
-            // Withdraw in the portal anyway. The callback reports the copy that stays on the NAS.
-            $failure = $e;
-        }
-
-        return (new Review())->withdraw($revision, $state, $actor, $reason, function () use (
-            $revision,
-            $state,
-            $folder,
-            $mtime,
-            $failure,
-        ): void {
-            if ($failure) {
-                throw $failure;
-            }
-            $root = dirname($this->stageRoot($folder));
-            (new FileStation())->run(fn(FileStation $fs) => (new Workflow($fs, $root))
-                ->retireMirror($revision, $folder, $state, $mtime));
         });
     }
 }

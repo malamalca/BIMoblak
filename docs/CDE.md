@@ -250,4 +250,8 @@ Select **Orbit** or press Esc to keep the current camera position and direction.
 
 ## Development
 
-Run npm ci, npm run build:css and npm run build:ifc at the application root. Run npm test and composer test for the IFC and PHP integration tests.
+Run `npm ci` at the application root. Rebuild changed assets with `npm run build:css`, `npm run build:ifc`, `npm run build:markdown` or `npm run build:review`. Run `npm test` and `composer test` after rebuilding. The review tests exercise the deployed bundle in `webroot/js/annotations.js`.
+
+To add a file format, implement `ViewerInterface` in `src/Lib/Viewer`, add a CakePHP element and register the viewer in `ViewerRegistry`. Implement `ThumbnailInterface` for server-rendered thumbnails. Implement `AnnotatableInterface` to validate anchors and describe them in BCF. The protected revision path determines which validator runs. Unsupported files still allow downloads and ordinary discussions.
+
+Mark the editor workspace with `data-review-workspace` and the interactive surface with `data-review-surface`. The controller in `resources/review` attaches `reviewNotes` on review pages. Canvas viewers can use the sheet or model adapters in `resources/viewer/pins.mjs`. Other viewers call `reviewNotes.ready(adapter)` once they can draw, highlight and show annotations. See `resources/markdown/viewer.mjs` for a text selection example. Permissions, workflow transitions and event history live in `src/Lib/Review`.

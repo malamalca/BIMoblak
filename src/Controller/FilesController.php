@@ -5,10 +5,11 @@ namespace App\Controller;
 
 use App\Lib\FileCache;
 use App\Lib\FileStation;
-use App\Lib\ImagePreview;
 use App\Lib\Journal;
-use App\Lib\PopplerTools;
 use App\Lib\StorageException;
+use App\Lib\Viewer\IfcViewer;
+use App\Lib\Viewer\ThumbnailInterface;
+use App\Lib\Viewer\ViewerRegistry;
 use App\Lib\Workflow;
 use Cake\Cache\Cache;
 use Cake\Core\Configure;
@@ -229,15 +230,13 @@ class FilesController extends PortalController
             return $saved;
         }
         $response = $this->privateResponse();
-        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
-        $viewer = $this->isModel($path) && $this->request->getHeaderLine('X-CDE-Preview') === 'ifc';
-        if ($thumbnail && ($extension === 'pdf' || ImagePreview::supports($path))) {
+        $viewer = ViewerRegistry::resolve($path);
+        if ($thumbnail && $viewer instanceof ThumbnailInterface) {
             $cache = Cache::pool('cde_thumbnails');
             $key = $this->thumbnailKey($path);
             $stream = $download();
             try {
-                $png = $extension === 'pdf'
-                    ? (new PopplerTools())->thumbnail($stream) : ImagePreview::thumbnail($stream, $size);
+                $png = $viewer->thumbnail($stream, $size);
                 $cache->set($key, ['version' => [$size, $version], 'png' => $png]);
 
                 return $response->withType('png')->withStringBody($png);
@@ -249,7 +248,7 @@ class FilesController extends PortalController
             $stream = $download();
         }
 
-        if ($viewer) {
+        if ($viewer instanceof IfcViewer && $this->request->getHeaderLine('X-CDE-Preview') === 'ifc') {
             $checksum = $version;
             if (is_int($version)) {
                 $checksum = FileStation::checksum($stream, $size);
@@ -284,14 +283,6 @@ class FilesController extends PortalController
     }
 
     /**
-     * Models have a captured still instead of a rendered first page.
-     */
-    private function isModel(string $path): bool
-    {
-        return in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), ['ifc', 'ifczip'], true);
-    }
-
-    /**
      * Thumbnails belong to one location in one project.
      */
     private function thumbnailKey(string $path): string
@@ -306,7 +297,7 @@ class FilesController extends PortalController
     {
         $response = $this->privateResponse();
         $cache = Cache::pool('cde_thumbnails');
-        if ($this->isModel($path)) {
+        if (ViewerRegistry::resolve($path) instanceof IfcViewer) {
             $checksum = is_int($version) ? $cache->get($this->modelCacheKey([$path, $size, $version])) : $version;
             $png = $checksum ? $cache->get($this->modelCacheKey([$checksum])) : null;
 

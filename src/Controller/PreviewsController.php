@@ -6,7 +6,7 @@ namespace App\Controller;
 use App\Lib\FileStation;
 use App\Lib\ImagePreview;
 use App\Lib\Register;
-use App\Lib\Review;
+use App\Lib\Review\ReviewWorkflow;
 use App\Lib\StageLayout;
 use App\Lib\StorageException;
 use Cake\Cache\Cache;
@@ -17,7 +17,7 @@ use RuntimeException;
 
 class PreviewsController extends PortalController
 {
-    use ModelLayersTrait;
+    use ViewerTrait;
 
     /**
      * The browser fetches bytes separately through the normal guarded download action.
@@ -55,7 +55,7 @@ class PreviewsController extends PortalController
 
             return;
         }
-        $this->modelLayers($code, $path);
+        $this->prepareViewer($code, $path);
         $this->set([
             'id' => $id, 'project' => $this->project, 'stage' => $code, 'path' => $path,
             'download' => ['controller' => 'Files', 'action' => 'download', $id, $code, '?' => $query],
@@ -78,7 +78,7 @@ class PreviewsController extends PortalController
             'download' => ['controller' => 'Files', 'action' => 'snapshot', $id, $revisionId],
         ]);
         $this->linkedContent($revision);
-        $this->modelLayers($stage, $revision->storage_path, $revision->checksum);
+        $this->prepareViewer($stage, $revision->source_revision ? null : $revision->storage_path, $revision->checksum);
     }
 
     /**
@@ -146,7 +146,7 @@ class PreviewsController extends PortalController
                 $unchanged = $last->checksum === $entry->checksum;
             }
         }
-        if ($size < 1 || ($unchanged && !Review::canResubmit($last, $doc))) {
+        if ($size < 1 || ($unchanged && !ReviewWorkflow::canResubmit($last, $doc))) {
             return null;
         }
         $item = $entry ?? (object)compact('path', 'size', 'mtime');
