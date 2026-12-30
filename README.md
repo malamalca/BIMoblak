@@ -29,7 +29,9 @@ cd /var/www/bimoblak.com
 bash bin/deploy.sh --pull
 ```
 
-Možnost `--pull` izvede `git pull --ff-only` in zahteva namestitev iz Gita. Če ste kodo že prenesli sami, zaženite `bash bin/deploy.sh`. Skripta začasno ustavi aktivne časovnike BIMoblaka, počaka na tekoča opravila, namesti odvisnosti, izvede migracije, počisti predpomnilnike, ponovno naloži PHP in preveri odziv `/login` na `App.fullBaseUrl`. Nato spet zažene prej aktivne enote. Ob napaki ostanejo ustavljene. Po odpravi napake in uspešni ponovitvi uporabite ukaz za zagon, ki ga je izpisala ob napaki. Možnosti izpiše `bash bin/deploy.sh --help`.
+Možnost `--pull` izvede `git pull --ff-only` in zahteva namestitev iz Gita. Če ste kodo že prenesli sami, zaženite `bash bin/deploy.sh`. Skripta začasno ustavi aktivne časovnike BIMoblaka, počaka na tekoča opravila, namesti odvisnosti, izvede migracije, počisti predpomnilnike, ponovno naloži PHP in preveri odziv `/login` na `App.fullBaseUrl`.
+
+Po uspehu skripta znova zažene enote, ki jih je ustavila, ter omogočene časovnike BIMoblaka, ki so ostali ustavljeni po prejšnji napaki. Enako velja za ročno ustavljene časovnike, če so še vedno omogočeni. Možnost `--no-restart` pusti enote pri miru. Vse možnosti izpiše `bash bin/deploy.sh --help`.
 
 ### Preverjanje namestitve
 

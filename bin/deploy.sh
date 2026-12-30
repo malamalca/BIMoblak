@@ -6,6 +6,8 @@
 #   bash bin/deploy.sh            # after updating the code manually
 #   bash bin/deploy.sh --pull     # pause jobs before git pull --ff-only
 #
+# Successful runs also start enabled app timers left inactive by an earlier failure.
+#
 # Settings: APP_USER=www-data, PHP_BIN=/usr/bin/php, PHP_FPM=php<version>-fpm,
 # COMPOSER=composer, APP_NAME=bimoblak, TIMER_WAIT_SECONDS=14400,
 # WORKERS="..." (optional service names), APP_URL (default App.fullBaseUrl).
@@ -77,12 +79,14 @@ fi
 exec 9<.
 flock -n 9 || fail "Another deployment is running."
 STOPPED=()
+INACTIVE_TIMERS=()
 on_exit() {
     local status=$?
     if (( status != 0 )); then
         echo "Deployment failed (exit $status)." >&2
         if (( ${#STOPPED[@]} )); then
-            echo "After fixing the problem and completing deployment, resume with:" >&2
+            echo "Retry after fixing the problem. Enabled timers resume on success." >&2
+            echo "For any units still stopped after recovery, the original start command is:" >&2
             printf '  sudo systemctl start %s\n' "${STOPPED[*]}" >&2
         fi
     fi
@@ -97,6 +101,11 @@ pause_if_running() {
             sudo systemctl stop "$unit"
             STOPPED+=("$unit")
             echo "Paused $unit"
+            ;;
+        inactive|failed)
+            if [[ "$unit" == *.timer ]]; then
+                INACTIVE_TIMERS+=("$unit")
+            fi
             ;;
     esac
 }
@@ -211,8 +220,20 @@ if (( DO_CHECK )); then
     [[ "$status" == 200 ]] || fail "HTTP $status instead of 200. Check logs/error.log."
 fi
 
-if (( ${#STOPPED[@]} )); then
-    step "Resume previously active units"
-    sudo systemctl start "${STOPPED[@]}"
+# A failed deploy may have stopped timers before this run started. Check their
+# current enablement only after all checks pass. Never start an idle service.
+resume=("${STOPPED[@]}")
+for timer in "${INACTIVE_TIMERS[@]}"; do
+    state=$(property UnitFileState "$timer")
+    case "$state" in
+        enabled|enabled-runtime)
+            echo "Restoring enabled timer $timer"
+            resume+=("$timer")
+            ;;
+    esac
+done
+if (( ${#resume[@]} )); then
+    step "Resume services and timers"
+    sudo systemctl start "${resume[@]}"
 fi
 step "Done"

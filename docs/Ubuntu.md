@@ -418,7 +418,7 @@ bash bin/deploy.sh --pull
 
 Skripta privzeto uporabi `/usr/bin/php`, pripadajoči PHP-FPM in naslov `App.fullBaseUrl`. Te vrednosti lahko spremeniš z `PHP_BIN`, `PHP_FPM` in `APP_URL`. Če ročno upravljaš opravila in PHP, uporabi `--no-restart`. Na voljo sta tudi `--no-composer` in `--no-check`. Vse možnosti izpiše `bash bin/deploy.sh --help`.
 
-Če nadgradnja odpove, shrani izpisani ukaz `sudo systemctl start …`. Odpravi napako, ponovi nadgradnjo in po uspehu z izpisanim ukazom zaženi prej ustavljene enote. Stanje preveri z `systemctl list-timers --all 'bimoblak-*'`.
+Če nadgradnja odpove, odpravi napako in ponovi nadgradnjo. Po uspehu skripta samodejno zažene tudi ustavljene časovnike BIMoblaka s stanjem `enabled` ali `enabled-runtime`. To velja tudi za ročno ustavljene časovnike. Če želiš časovnik trajno izključiti, ga ustavi in onemogoči z `sudo systemctl disable --now IME.timer`. Možnost `--no-restart` preskoči tudi obnovitev časovnikov. Stanje preveri z `systemctl list-timers --all 'bimoblak-*'`.
 
 ## 13. Ponastavitev pravic in preverjanje namestitve
 

@@ -64,14 +64,20 @@ systemctl() {
         list-unit-files*)
             [[ "$SCENARIO" != unavailable ]] || return 1
             printf '%s\n' other.timer bimoblak-cde-scan.timer bimoblak-cleanup.timer \
-                bimoblak-cde-notify.timer bimoblak-cde-scan.service bimoblak.service
+                bimoblak-cde-notify.timer bimoblak-cde-verify.timer bimoblak-cde-scan.service bimoblak.service
             ;;
         "show -p Type --value bimoblak.service") echo simple ;;
         "show -p Type --value bimoblak-cde-scan.service") echo oneshot ;;
         "show -p ActiveState --value bimoblak-cde-notify.timer") echo inactive ;;
+        "show -p ActiveState --value bimoblak-cde-verify.timer") echo inactive ;;
+        "show -p UnitFileState --value bimoblak-cde-notify.timer") echo disabled ;;
+        "show -p UnitFileState --value bimoblak-cde-verify.timer") echo masked ;;
+        "show -p UnitFileState --value bimoblak-cde-scan.timer") echo enabled ;;
+        "show -p UnitFileState --value bimoblak-cleanup.timer") echo enabled-runtime ;;
         "show -p ActiveState --value bimoblak-cde-scan.service")
             if [[ $(grep -Fxc "$*" "$TRACE") == 1 ]]; then echo activating; else echo inactive; fi ;;
-        "show -p ActiveState "*) echo active ;;
+        "show -p ActiveState "*)
+            if [[ "$SCENARIO" == recovery ]]; then echo inactive; else echo active; fi ;;
         "is-active --quiet php8.5-fpm"|"reload php8.5-fpm"|stop\ *|start\ *) ;;
         *) echo "Unexpected: $*" >&2; return 2 ;;
     esac
@@ -102,7 +108,10 @@ ordered 'stop bimoblak-cde-scan.timer' 'stop bimoblak-cleanup.timer' \
     'cache clear_all' 'schema_cache clear' 'bin/cake.php smoke_check' 'reload php8.5-fpm' 'https://example.test/login' \
     'start bimoblak-cde-scan.timer bimoblak-cleanup.timer bimoblak.service'
 [[ $(grep -c 'ActiveState --value bimoblak-cde-scan.service' "$TRACE") == 2 ]] || error wait
-absent '^(start|stop) .*bimoblak-(cde-scan.service|cde-notify.timer)| other.timer'
+absent '^(start|stop) .*bimoblak-(cde-scan.service|cde-notify.timer|cde-verify.timer)| other.timer'
+run recovery || error recovery
+ordered 'bin/cake.php smoke_check' 'https://example.test/login' 'start bimoblak-cde-scan.timer bimoblak-cleanup.timer'
+absent '^stop |^start .*([.]service|cde-notify.timer|cde-verify.timer)| other.timer'
 for scenario in locked unavailable timeout; do
     if TIMER_WAIT_SECONDS=0 run "$scenario" --pull; then error "$scenario"; fi
     absent '^git pull|^composer|migrations|^start '
@@ -118,7 +127,7 @@ run normal --no-smoke || error skip
 absent 'smoke_check'
 ordered 'schema_cache clear' 'https://example.test/login'
 APP_URL=https://override.test run normal --no-restart || error override
-absent 'read app URL'
+absent 'read app URL|^start |^stop |UnitFileState'
 ordered 'https://override.test/login'
 if run unhealthy; then error HTTP; fi
 absent '^start '
