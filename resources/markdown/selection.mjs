@@ -1,8 +1,17 @@
+// A triple click on the last paragraph ends in the element after the document. Keep only the part inside.
+export function selectedRange(body, selected) {
+    if (selected.isCollapsed || selected.rangeCount !== 1) return null;
+    const range = selected.getRangeAt(0).cloneRange();
+    if (!range.intersectsNode(body)) return null;
+    if (!body.contains(range.startContainer)) range.setStart(body, 0);
+    if (!body.contains(range.endContainer)) range.setEnd(body, body.childNodes.length);
+    return range;
+}
+
 // Range.toString and textContent both concatenate text nodes, independent of wrapping or font size.
 export function selection(body, selected) {
-    if (selected.isCollapsed || selected.rangeCount !== 1) return null;
-    const range = selected.getRangeAt(0);
-    if (!body.contains(range.commonAncestorContainer)) return null;
+    const range = selectedRange(body, selected);
+    if (!range) return null;
     const quote = range.toString();
     if (!quote.trim()) return null;
     const before = range.cloneRange();
@@ -42,10 +51,13 @@ export function drawMarks(body, anchors, resolved) {
         const end = offset + node.length;
         while (index < spans.length && spans[index].start < end) {
             const span = spans[index];
-            pieces.push({
-                node, start: Math.max(span.start - offset, 0),
-                end: Math.min(span.end, end) - offset, ids: span.ids,
-            });
+            // An element between table cells would become an extra cell.
+            if (!node.parentNode.matches('table, thead, tbody, tr')) {
+                pieces.push({
+                    node, start: Math.max(span.start - offset, 0),
+                    end: Math.min(span.end, end) - offset, ids: span.ids,
+                });
+            }
             if (span.end > end) break;
             index++;
         }

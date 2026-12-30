@@ -12,6 +12,19 @@ test('Markdown headings, fragment links, tables and code', () => {
     assert.match(html, /<code>&lt;b&gt;<\/code>/);
 });
 
+test('Heading IDs stay unique when a suffix equals another heading', () => {
+    const ids = source => [...render(source).matchAll(/id="([^"]+)"/g)].map(match => match[1]);
+    assert.deepEqual(ids('# A\n# A\n# A-1\n# A'), ['md-a', 'md-a-1', 'md-a-1-1', 'md-a-2']);
+    assert.deepEqual(ids('# A-1\n# A\n# A'), ['md-a-1', 'md-a', 'md-a-2']);
+});
+
+test('Column alignment uses classes allowed by the content security policy', () => {
+    const html = render('| A | B | C | D |\n|:--|:-:|--:|---|\n| 1 | 2 | 3 | 4 |');
+    assert.doesNotMatch(html, /style=/);
+    assert.match(html, /<th class="align-left">A<\/th>\n<th class="align-center">B<\/th>\n<th class="align-right">C<\/th>\n<th>D</);
+    assert.match(html, /<td class="align-right">3<\/td>\n<td>4</);
+});
+
 test('A document cannot execute raw HTML or fetch images and relative paths', () => {
     const html = render('<script>alert(1)</script>\n\n![photo](https://example.org/a.png)\n\n' +
         '[bad](javascript:alert(1)) [local](/logout) [remote](//example.org) [ok](https://example.org)');

@@ -155,7 +155,7 @@ The filter beside **Export BCF** controls both cards and pins. The default is op
 
 Open a pending revision in **My reviews**. In the **Annotations** tab choose **New annotation**. Click the drawing, image or a surface of the submitted IFC or IFCZIP model, enter a comment beside the preview and choose **Save annotation**. Use **Move pin** to adjust the location before saving. Repeat for each issue. Each save records a separate review comment and uses the existing comment notification rules.
 
-For Markdown, select a passage in the rendered revision, choose **Add annotation**, enter a comment and choose **Save annotation**. The selection can span formatting and paragraphs, up to 4,000 UTF-16 code units. Click a highlight to open its discussion or select a discussion to locate the passage. **Change selection** moves the highlight. Each discussion keeps the quote and its position in that revision. The BCF description includes the quote.
+For Markdown, select a passage in the rendered revision, choose **Add annotation**, enter a comment and choose **Save annotation**. The selection can span formatting and paragraphs, up to 4,000 UTF-16 code units. Click a highlight to open its discussion or select a discussion to locate the passage. Links inside a highlight still open their target. **Change selection** moves the highlight. Each discussion keeps the quote and its position in that revision. The BCF description includes the quote.
 
 The WIP and revision viewers render UTF-8 `.md` and `.markdown` files up to 2 MiB locally. Larger files remain downloadable. Raw HTML is shown as text and images appear as their alternative text. External HTTP(S) links open in a separate tab. If you override `Cde.extensions`, include both extensions to enable uploads.
 

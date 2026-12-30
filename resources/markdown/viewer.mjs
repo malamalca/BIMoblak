@@ -1,5 +1,5 @@
 import {render} from './render.mjs';
-import {selection, drawMarks} from './selection.mjs';
+import {selection, selectedRange, drawMarks} from './selection.mjs';
 
 const root = document.querySelector('[data-markdown]');
 const body = root.querySelector('.markdown-body');
@@ -38,9 +38,12 @@ function connect(notes) {
         },
     });
     body.addEventListener('click', event => {
+        if (notes.placing) {
+            event.preventDefault();
+            return;
+        }
         const mark = event.target.closest('mark');
-        if (notes.placing || mark) event.preventDefault();
-        if (!mark || notes.placing || !window.getSelection().isCollapsed) return;
+        if (!mark || mark.closest('a[href]') || !window.getSelection().isCollapsed) return;
         const ids = mark.dataset.notes.split(' ').filter(id => id !== 'draft');
         if (ids.length) notes.select(ids[(ids.indexOf(active) + 1) % ids.length]);
     });
@@ -51,7 +54,7 @@ function connect(notes) {
         const anchor = notes.canSelect && selection(body, selected);
         button.hidden = true;
         if (!anchor) return;
-        const rect = selected.getRangeAt(0).getBoundingClientRect();
+        const rect = selectedRange(body, selected).getBoundingClientRect();
         const box = root.getBoundingClientRect();
         if (rect.bottom < box.top || rect.top > box.bottom) return;
         button.disabled = anchor.quote.length > Number(button.dataset.max);

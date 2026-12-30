@@ -319,7 +319,8 @@
     };
     move.onclick = () => place(true);
     document.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && placing) {
+        // Selecting text ends placement, but the draft can still be cancelled.
+        if (event.key === 'Escape' && (placing || (markdown && draft && !tools.hidden))) {
             event.preventDefault();
             cancel.click();
         }

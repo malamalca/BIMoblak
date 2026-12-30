@@ -1227,6 +1227,9 @@ main:has(.pdf-reader, .image-reader, .review-grid .markdown-reader) { max-width:
     th, td { padding: 6px 12px; border: 1px solid #dde4ee; font-size: 14px; overflow-wrap: normal; }
     th { background: #f1f5fa; font-weight: 600; }
     th:first-child, th:last-child { width: auto; }
+    .align-left { text-align: left; }
+    .align-center { text-align: center; }
+    .align-right { text-align: right; }
     a[href] { text-decoration: underline; text-underline-offset: .15em; }
     a:not([href]) { color: inherit; }
     mark {
