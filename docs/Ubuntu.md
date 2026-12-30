@@ -353,11 +353,11 @@ V portalu ustvari preizkusni projekt in izberi **Ustvari mapo CDE** ali **Povež
 Datoteke v projektu že uporabljajo `/var/www/bimoblak.com` in `www-data`. Vsako minuto se izvajajo pregled izvozov, obvestila in zahtevana preverjanja. Nočno čiščenje je ob 01.30, pregled celovitosti po 02.30 po uri strežnika.
 
 ```bash
-cd "$APP"
-timedatectl
-sudo install -m 644 config/systemd/bimoblak-*.service config/systemd/bimoblak-*.timer /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now bimoblak-cleanup.timer
+  cd "$APP"
+  timedatectl
+  sudo install -m 644 config/systemd/bimoblak-*.service config/systemd/bimoblak-*.timer /etc/systemd/system/
+  sudo systemctl daemon-reload
+  sudo systemctl enable --now bimoblak-cleanup.timer
 ```
 
 Po povezavi prvega projekta preveri dostop do NAS. Nočno preverjanje brez povezanega projekta javi napako.

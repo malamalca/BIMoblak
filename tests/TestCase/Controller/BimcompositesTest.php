@@ -86,6 +86,16 @@ class BimcompositesTest extends CdeTestCase
         ])));
     }
 
+    public function testManageBeforeFirstConnectionWithoutNasOrProviderUrl(): void
+    {
+        Configure::write('Cde.roots', []);
+        Configure::write('Bimcomposites.url', '');
+        $this->get(self::MANAGE);
+        $this->assertResponseOk();
+        $this->assertResponseContains('BIMCOMPOSITES_URL');
+        $this->assertResponseNotContains('name="token"');
+    }
+
     public function testLinkFollowsArchiveInRegisterNavigation(): void
     {
         foreach (['catalog', 'activity', 'archive'] as $tab) {
