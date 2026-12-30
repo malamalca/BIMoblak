@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<phpunit bootstrap="tests/bootstrap.php" cacheDirectory=".phpunit.cache">
+  <testsuites>
+    <testsuite name="BIMoblak">
+      <directory>tests/TestCase</directory>
+    </testsuite>
+  </testsuites>
+  <extensions>
+    <bootstrap class="Cake\TestSuite\Fixture\Extension\PHPUnitExtension"/>
+  </extensions>
+</phpunit>

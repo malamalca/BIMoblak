@@ -1,0 +1,80 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Lib\ProjectActionsTrait;
+use App\Lib\StageLayout;
+use Cake\Datasource\EntityInterface;
+use Cake\Event\EventInterface;
+
+abstract class PortalController extends AppController
+{
+    use ProjectActionsTrait;
+
+    /**
+     * Resolve membership afresh on every request, including direct file links.
+     */
+    protected function openProject(string $id): void
+    {
+        /** @var \App\Model\Table\ProjectsTable $projects */
+        $projects = $this->fetchTable('Projects');
+        $this->project = $projects->get($id);
+        $this->Authorization->authorize($this->project, 'view');
+        $this->viewBuilder()->setClassName('Portal')->setLayout('portal');
+        $this->loadMembership(!$this->request->is(['get', 'head']));
+        // A slow NAS transfer must not block other requests of this user. A flash message opens the session again.
+        $this->request->getSession()->close();
+    }
+
+    /**
+     * Keep the same scoped project switcher on detail pages and in settings.
+     */
+    protected function accessibleProjects(): array
+    {
+        $linked = $this->fetchTable('Spaces')->find()->select(['project_id']);
+        $projects = $this->Authorization->applyScope($this->fetchTable('Projects')->find(), 'index')
+            ->where(['Projects.active' => true, 'Projects.id IN' => $linked])
+            ->select(['id', 'no', 'title'])->orderByDesc('no');
+
+        return $projects->all()->toList();
+    }
+
+    /**
+     * Resolve a submitted revision against the current membership and active layout.
+     */
+    protected function revision(string $id, string $revisionId): EntityInterface
+    {
+        $this->openProject($id);
+
+        return $this->readableRevision($revisionId);
+    }
+
+    /**
+     * Use the current document's stage and the signed-in member's own assignment in the header.
+     */
+    public function beforeRender(EventInterface $event): void
+    {
+        parent::beforeRender($event);
+        if (!isset($this->project, $this->role)) {
+            return;
+        }
+        $stage = $this->viewBuilder()->getVar('stage') ?? $this->request->getQuery('stage');
+        $stage = is_string($stage) && isset($this->stages[$stage]) ? $stage : array_key_first($this->stages);
+        if ($this->viewBuilder()->getVar('allStages')) {
+            $stage = null;
+        }
+        $unseen = $stage && $this->space && $this->viewBuilder()->isAutoLayoutEnabled()
+            ? $this->activity($stage, false, null, true)[0] : [];
+        $this->set([
+            'projects' => $this->accessibleProjects(),
+            'stages' => $this->stages,
+            'space' => $this->space,
+            'role' => $this->role,
+            'memberDiscipline' => $this->discipline,
+            'readOnly' => !$this->project->active || (is_string($stage) && isset($this->stages[$stage]) &&
+                !StageLayout::active($this->stages[$stage])),
+            'stage' => $stage, 'unseen' => $unseen,
+        ]);
+    }
+}

@@ -1,0 +1,12 @@
+parameters:
+	level: 5
+	paths:
+		- src
+	bootstrapFiles:
+		- config/paths.php
+	scanFiles:
+		- vendor/cakephp/cakephp/src/I18n/functions_global.php
+	# ORM entities expose selected columns and associations through magic accessors.
+	universalObjectCratesClasses:
+		- Cake\Datasource\EntityInterface
+	tmpDir: tmp/cache/phpstan

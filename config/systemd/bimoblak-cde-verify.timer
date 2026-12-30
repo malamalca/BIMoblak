@@ -1,0 +1,11 @@
+# Runs bimoblak-cde-verify.service every night; see README.md (CDE scheduled tasks).
+
+[Unit]
+Description=Run the BIMoblak CDE integrity check every night
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

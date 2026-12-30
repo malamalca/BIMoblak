@@ -1,0 +1,423 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Lib\CdeRole;
+use App\Lib\FileStation;
+use App\Lib\Location;
+use App\Lib\Register;
+use App\Lib\StageLayout;
+use App\Lib\StorageException;
+use App\Model\Entity\Project;
+use App\Model\Table\ProjectsTable;
+use App\Model\Table\ProjectsUsersTable;
+use App\Model\Table\UsersTable;
+use App\Service\ProjectOverview;
+use Cake\Database\Expression\QueryExpression;
+use Cake\Http\Exception\ForbiddenException;
+use Cake\Http\Exception\NotFoundException;
+use Cake\Http\Response;
+use Cake\Validation\Validation;
+
+class ProjectsController extends PortalController
+{
+    /**
+     * List projects visible to the current account.
+     */
+    public function index(): void
+    {
+        $query = $this->Authorization->applyScope($this->fetchTable(ProjectsTable::class)->find(), 'index')
+            ->contain(['Companies', 'Spaces'])->orderBy(['Projects.active' => 'DESC', 'Projects.no' => 'DESC']);
+        $this->set('projects', $query->all());
+    }
+
+    /**
+     * Load a project and authorize the requested action.
+     */
+    private function project(string $id, string $action = 'user'): Project
+    {
+        $project = $this->fetchTable(ProjectsTable::class)->get($id, contain: ['Companies', 'Spaces']);
+        $this->Authorization->authorize($project, $action);
+
+        return $project;
+    }
+
+    /**
+     * Summarize the visible stages or one selected stage.
+     */
+    public function overview(string $id): void
+    {
+        $this->request->allowMethod('get');
+        $this->openProject($id);
+        $stage = $this->request->getQuery('stage');
+        if ($stage !== null) {
+            if (!is_string($stage)) {
+                throw new ForbiddenException();
+            }
+            $this->stage($stage);
+        }
+
+        $overview = new ProjectOverview(
+            $this->project,
+            $this->getCurrentUser(),
+            $this->stages,
+            $this->permits(...),
+            $this->canReadRevision(...),
+        );
+        $this->set($overview->data($stage) + [
+            'project' => $this->project, 'stage' => $stage, 'tab' => 'overview', 'allStages' => $stage === null,
+        ]);
+        $this->setResponse($this->response->withHeader('Cache-Control', 'private, no-store'));
+    }
+
+    /**
+     * Show project details and the memberships the viewer may inspect.
+     */
+    public function view(string $id): void
+    {
+        $project = $this->project($id, 'view');
+        $manage = $this->getCurrentUser()->manages($project->owner_id);
+        $query = $this->fetchTable(ProjectsUsersTable::class)->find()->contain(['Users.Companies'])
+            ->where(['project_id' => $id])->orderByAsc('Users.name');
+        if (!$manage) {
+            $query->where(['user_id' => $this->getCurrentUser()->id]);
+        }
+        $members = $query->all();
+        $this->set(compact('project', 'manage', 'members'));
+    }
+
+    /**
+     * Create or update a project in a company managed by the administrator.
+     */
+    public function edit(?string $id = null): ?Response
+    {
+        $admin = $this->administrator();
+        $this->request->allowMethod(['get', 'post']);
+        $table = $this->fetchTable(ProjectsTable::class);
+        $project = $id ? $this->project($id) : $table->newEmptyEntity();
+        $company = $this->company(
+            $project->owner_id ?? $admin->company_id ?? (string)$this->request->getQuery('company'),
+        );
+        if ($this->request->is('post')) {
+            $table->patchEntity($project, [
+                'no' => $this->field('no'), 'title' => $this->field('title'),
+                'active' => $this->field('active') !== '0',
+            ]);
+            $project->owner_id = $company->id;
+            if ($table->save($project)) {
+                $this->Flash->success('Projekt je shranjen.');
+
+                return $this->redirect(['action' => 'view', $project->id]);
+            }
+        }
+        $this->set(compact('project', 'company'));
+
+        return null;
+    }
+
+    /**
+     * Assign a project role, stages and discipline to a member.
+     */
+    public function user(string $id, ?string $userId = null): ?Response
+    {
+        $this->request->allowMethod(['get', 'post']);
+        $project = $this->project($id);
+        $table = $this->fetchTable(ProjectsUsersTable::class);
+        $users = $this->fetchTable(UsersTable::class);
+        $member = $userId ? $table->find()->where(['project_id' => $id, 'user_id' => $userId])
+            ->contain(['Users.Companies'])->firstOrFail() : $table->newEmptyEntity();
+        if ($this->request->is('post')) {
+            $target = $userId ?? ($this->field('external') ?: $this->field('user_id'));
+            $person = Validation::uuid($target)
+                ? $users->find('active')->where(['Users.id' => $target])->first()
+                : null;
+            if (!$person || $person->manages($project->owner_id)) {
+                $member->setError('user_id', 'Izberite aktivnega člana ali vnesite veljavno kodo sodelavca.');
+            } else {
+                $role = $this->field('cde_role');
+                $stages = $this->request->getData('cde_stages');
+                $table->patchEntity($member, [
+                    'project_id' => $id, 'user_id' => $target, 'cde_role' => $role,
+                    'cde_stages' => is_array($stages) ? array_values($stages) : [],
+                    'cde_discipline' => $role === CdeRole::Contributor->value ? $this->field('cde_discipline') : null,
+                ], ['associated' => []]);
+                if ($role === '') {
+                    $member->setError('cde_role', 'Izberite vlogo.');
+                }
+                if ($table->save($member)) {
+                    $this->Flash->success('Pravice so shranjene.');
+
+                    return $this->redirect(['action' => 'view', $id]);
+                }
+            }
+        }
+        $assigned = $table->find()->select('user_id')->where(['project_id' => $id]);
+        $people = $users->find('active')->where([
+            'company_id' => $project->owner_id, 'role' => 'member', 'Users.id NOT IN' => $assigned,
+        ])->orderByAsc('name')->all()->combine('id', 'name')->toArray();
+        $disciplines = $table->disciplinesFor($id);
+        $this->set(compact('project', 'userId', 'member', 'people', 'disciplines'));
+
+        return null;
+    }
+
+    /**
+     * Remove a member’s explicit project access.
+     */
+    public function revoke(string $id, string $userId): Response
+    {
+        $this->request->allowMethod('post');
+        $this->project($id);
+        $table = $this->fetchTable(ProjectsUsersTable::class);
+        $table->deleteOrFail($table->find()->where(['project_id' => $id, 'user_id' => $userId])->firstOrFail());
+        $this->Flash->success('Članstvo je odstranjeno.');
+
+        return $this->redirect(['action' => 'view', $id]);
+    }
+
+    /**
+     * Create the project directory once, then let its administrator choose the stages.
+     */
+    public function create(string $id): ?Response
+    {
+        $this->request->allowMethod(['post']);
+        $this->openProject($id);
+        $this->Authorization->authorize($this->project, 'user');
+        if (!$this->project->active) {
+            throw new ForbiddenException();
+        }
+        if ($this->space) {
+            return $this->redirect(['controller' => 'Documents', 'action' => 'index', $id]);
+        }
+        try {
+            $location = new Location($this->project->owner_id);
+            (new FileStation())->run(function (FileStation $station) use ($location): void {
+                (new Register($station, $location))->create($this->project);
+            });
+            $this->Flash->success(__('CDE created. Select the stages and disciplines.'));
+        } catch (StorageException $e) {
+            $this->Flash->error($e->getMessage());
+
+            return $this->redirect(['controller' => 'Documents', 'action' => 'index', $id]);
+        }
+
+        return $this->redirect(['action' => 'setup', $id]);
+    }
+
+    /**
+     * Only company administrators may browse unassigned NAS project names.
+     */
+    public function setup(string $id): ?Response
+    {
+        $this->request->allowMethod(['get', 'post']);
+        $this->openProject($id);
+        $this->Authorization->authorize($this->project, 'user');
+        $space = $this->space;
+        if (!$this->project->active) {
+            throw new ForbiddenException();
+        }
+        $version = $this->settingsVersion();
+        $folders = [];
+        $setupError = null;
+        try {
+            $location = new Location($this->project->owner_id);
+            if ($this->request->is('post')) {
+                if ($space && $version !== $this->request->getData('version')) {
+                    throw new StorageException(__('Project settings changed. Reload and try again.'));
+                }
+                (new FileStation())->run(function (FileStation $station) use ($location, $id, $space): void {
+                    $register = new Register($station, $location);
+                    $codes = (array)$this->request->getData('stages');
+                    $selection = $this->request->getData('disciplines');
+                    if ($selection !== null && !is_array($selection)) {
+                        throw new StorageException(__('Check the discipline selection for each stage.'));
+                    }
+                    $additional = $this->request->getData('additional', []);
+                    if ($additional) {
+                        $selection = StageLayout::withAdditional($codes, (array)$selection, (array)$additional);
+                    }
+                    $statuses = (array)$this->request->getData('status', []);
+                    $independent = $this->request->getData('independent_review', (int)$space?->independent_review);
+                    $independent = (string)$independent === '1';
+                    if ($space) {
+                        $register->updateStages($space, $codes, (array)$selection, $statuses, $independent);
+                    } else {
+                        $folder = (string)$this->request->getData('folder');
+                        $register->link($id, $folder, $codes, $selection, $statuses, $independent);
+                    }
+                });
+                $this->Flash->success($space
+                    ? __('Stages and disciplines saved.')
+                    : __('Project linked. The next scan will check export folders.'));
+
+                return $this->redirect(['controller' => 'Documents', 'action' => 'index', $id]);
+            }
+            if (!$space) {
+                $folders = (new FileStation())->run(
+                    fn(FileStation $fs) => (new Register($fs, $location))->choices(),
+                );
+            }
+        } catch (StorageException $e) {
+            if ($this->request->is('post')) {
+                $this->Flash->error($e->getMessage());
+
+                return $this->redirect(['action' => 'setup', $id]);
+            }
+            $setupError = $e->getMessage();
+        }
+        $this->set([
+            'project' => $this->project, 'folders' => $folders, 'setupError' => $setupError,
+            'root' => $location->root ?? null, 'space' => $space, 'stages' => $this->stages, 'version' => $version,
+        ]);
+
+        return null;
+    }
+
+    /**
+     * Company administrators can link identities and inspect a local plan. Never apply DSM changes here.
+     */
+    public function permissions(string $id, ?string $userId = null): ?Response
+    {
+        $this->request->allowMethod(['get', 'post']);
+        $this->openProject($id);
+        $this->Authorization->authorize($this->project, 'user');
+        if (!$this->space) {
+            throw new NotFoundException();
+        }
+        try {
+            $permissions = $this->permissionPlan();
+            ['rows' => $rows, 'plan' => $plan, 'ready' => $ready, 'space' => $space] = $permissions;
+            if ($this->request->is('post')) {
+                $data = $this->request->getData();
+                if ($userId === null) {
+                    $enable = ($data['sync'] ?? null) === '1';
+                    if (
+                        !in_array($data['sync'] ?? null, ['0', '1'], true) ||
+                        $plan['version'] !== ($data['version'] ?? null) || ($enable && !$ready)
+                    ) {
+                        throw new StorageException(__('Project settings changed. Reload and try again.'));
+                    }
+                    $this->fetchTable('Spaces')->updateAll(['smb_sync' => $enable], ['project_id' => $id]);
+                    $this->Flash->success(__('Saved. The next NAS task will process the change.'));
+
+                    return $this->redirect(['action' => 'permissions', $id]);
+                }
+                $row = $rows[$userId] ?? throw new ForbiddenException();
+                if ($row['reason'] && ($data['enabled'] ?? '') === '1') {
+                    throw new StorageException($row['reason']);
+                }
+                /** @var \App\Model\Table\SynologyAccountsTable $accounts */
+                $accounts = $this->fetchTable('SynologyAccounts');
+                $accounts->saveChoice($row['user'], $id, $row['membershipId'], $data);
+                $this->Flash->success($space->smb_sync
+                    ? __('Saved. The next NAS task will process the change.')
+                    : __('Saved in BIMoblak. Synology permissions have not changed.'));
+
+                return $this->redirect(['action' => 'permissions', $id, '#' => 'user-' . $userId]);
+            }
+        } catch (StorageException $e) {
+            $this->Flash->error($e->getMessage());
+
+            return $this->redirect(
+                isset($rows)
+                    ? ['action' => 'permissions', $id]
+                    : ['controller' => 'Documents', 'action' => 'index', $id],
+            );
+        }
+        $this->set($permissions);
+        $this->set('project', $this->project);
+
+        return null;
+    }
+
+    /**
+     * Configure recursive export indexing for a WIP directory.
+     */
+    public function exportFolder(string $id, string $code): ?Response
+    {
+        $this->request->allowMethod(['post']);
+        $this->openProject($id);
+        $this->requireActive($code);
+        $path = $this->request->getData('path');
+        $enabled = $this->request->getData('enabled');
+        if (
+            !$this->role->managesFiles() || !is_string($path) || !$this->permits($code, $path, true) ||
+            substr_count($path, '/') > 48 || !in_array($enabled, ['0', '1'], true)
+        ) {
+            throw new ForbiddenException();
+        }
+        try {
+            $location = new Location($this->project->owner_id);
+            (new FileStation())->run(fn(FileStation $fs) => (new Register($fs, $location))
+                ->setExportFolder($this->linkedSpace(), $code, $path, $enabled === '1'));
+            $this->Flash->success($enabled === '1'
+                ? __('Export folder added. Stable files will appear in the register.')
+                : __('Export folder removed. Files and revisions are unchanged.'));
+        } catch (StorageException $e) {
+            $this->Flash->error($e->getMessage());
+        }
+
+        $back = in_array($this->request->getQuery('from'), ['exports', 'catalog'], true)
+            ? ['tab' => 'catalog']
+            : ['tab' => 'documents', 'folder' => dirname($path) === '.' ? '' : dirname($path)];
+
+        return $this->redirect([
+            'controller' => 'Documents', 'action' => 'index', $id,
+            '?' => ['stage' => $code] + $back,
+        ]);
+    }
+
+    /**
+     * Refresh all stages for a company administrator.
+     */
+    public function scan(string $id): ?Response
+    {
+        $this->request->allowMethod(['post']);
+        $this->openProject($id);
+        $space = $this->space;
+        if (!$this->getCurrentUser()->manages($this->project->owner_id) || !$space) {
+            throw new ForbiddenException();
+        }
+        // Invalidate a scan already in flight so it cannot clear this new request.
+        $this->fetchTable('Spaces')->updateAll([
+            'scan_requested' => true, 'generation' => new QueryExpression('generation + 1'),
+        ], ['project_id' => $id]);
+        $this->Flash->success(__('Full export scan queued for the next scheduled run.'));
+
+        return $this->redirect(['action' => 'storage', $id, '?' => [
+            'stage' => $this->request->getQuery('stage'),
+        ]]);
+    }
+
+    /**
+     * Show storage and synchronization settings for an active project.
+     */
+    public function storage(string $id): void
+    {
+        $this->request->allowMethod('get');
+        $this->openProject($id);
+        $this->Authorization->authorize($this->project, 'user');
+        if (!$this->space || !$this->project->active) {
+            throw new NotFoundException();
+        }
+        $this->set(['project' => $this->project, 'id' => $id]);
+    }
+
+    /**
+     * Queue a read-only check. Reading every protected version takes longer than a web request may run.
+     */
+    public function verify(string $id): ?Response
+    {
+        $this->request->allowMethod(['post']);
+        $this->openProject($id);
+        $this->Authorization->authorize($this->project, 'user');
+        if (!$this->space) {
+            throw new NotFoundException();
+        }
+        $this->fetchTable('Spaces')->updateAll(['verify_requested' => true], ['project_id' => $id]);
+        $this->Flash->success(__('File check queued for the next scheduled run.'));
+
+        return $this->redirect(['action' => 'storage', $id]);
+    }
+}

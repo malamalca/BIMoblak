@@ -1,0 +1,62 @@
+/* Shared CDE portal styles handle typography, controls, navigation and menus. */
+.administration { overflow-wrap: anywhere; }
+.administration.login-page { max-width: 410px; margin-top: 8vh; }
+.administration .row, .administration .actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+}
+.administration .row { padding: 9px 0; }
+.administration article.row { border-top: 1px solid var(--pico-table-border-color); }
+.administration .row > div:first-child { flex: 1 1 210px; min-width: 0; }
+.administration .row p { margin: 2px 0 0; }
+.administration .row strong { font-weight: 500; }
+.administration .row p, .administration small, .administration form p {
+    color: #636363;
+    font-size: 13px;
+}
+.administration .tag {
+    padding: 3px 8px;
+    background: #f0f3fa;
+    border-radius: 6px;
+    color: #535b68;
+    font-size: 12px;
+}
+.administration article:not(.row) { padding: 10px 0; }
+.administration .editor { max-width: 540px; }
+.administration .editor > a + h1, .administration .actions { margin-top: 8px; }
+.administration .row .actions { margin: 0; }
+.administration .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+    gap: 14px 32px;
+    border-top: 1px solid #e5e5e5;
+}
+.administration h3 { font-size: 14px; font-weight: 600; margin: 18px 0 5px; }
+.administration p { margin: 6px 0 12px; }
+.administration code { display: block; padding: 8px 10px; background: #f4f6fb; border-radius: 7px; margin: 6px 0; }
+.administration .input { margin: 12px 0; }
+.administration .input > label { display: block; font-size: 13px; font-weight: 500; margin: 0 0 5px; }
+.administration .input > :is(input, select) { margin-bottom: 0; }
+.administration .input + p { margin-top: -6px; }
+.administration select[multiple] { height: auto; }
+.administration .danger, .administration .error-message { color: #b12236; }
+.administration .message.danger { background: #ffeff0; }
+.administration .secondary { background: #edf3ff; border-color: #edf3ff; color: #2456ce; }
+.administration .secondary:hover { background: #dce7ff; }
+
+.administration .project-row {
+    color: inherit;
+    padding: 10px 8px;
+    border-top: 1px solid var(--pico-table-border-color);
+    gap: 10px;
+}
+.administration .project-row div { flex: 1; min-width: 0; }
+.administration .project-row:is(:hover, :focus-visible) {
+    background: #f4f6fb;
+    color: #204fbc;
+    text-decoration: none;
+    border-radius: 7px;
+}
+.administration .project-row:focus-visible { outline: 2px solid var(--pico-primary-border); }

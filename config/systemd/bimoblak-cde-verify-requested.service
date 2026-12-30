@@ -1,0 +1,20 @@
+# Integrity checks queued with "Verify files" in the portal or over MCP: `bin/cake cde verify --requested`.
+# Started by bimoblak-cde-verify-requested.timer; see README.md (CDE scheduled tasks).
+#
+# Set WorkingDirectory to the checkout and ExecStart to the PHP of the server.
+# CDE_* variables of php-fpm are not visible here: put the values in config/app_local.php.
+
+[Unit]
+Description=BIMoblak CDE requested integrity checks
+After=network-online.target mysql.service mariadb.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# The owner of the web server, so cache and logs keep one owner.
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/bimoblak
+ExecStart=/usr/bin/php bin/cake.php cde verify --requested
+TimeoutStartSec=14400
+Nice=10

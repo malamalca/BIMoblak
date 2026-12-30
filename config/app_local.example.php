@@ -1,0 +1,24 @@
+<?php
+declare(strict_types=1);
+
+use function Cake\Core\env;
+
+return [
+    'Security' => ['salt' => env('SECURITY_SALT')],
+    'Datasources' => ['default' => ['password' => env('BIMOBLAK_DB_PASSWORD')]],
+    'App' => [
+        'fullBaseUrl' => 'https://bimoblak.example.com',
+        'fromEmail' => ['from' => 'noreply@example.com', 'name' => 'BIMoblak'],
+    ],
+    'Cde' => [
+        'url' => env('CDE_URL'),
+        'account' => env('CDE_ACCOUNT'),
+        'password' => env('CDE_PASSWORD'),
+        'roots' => [
+            // 'company-uuid' => '/Projects',
+        ],
+        'syncKeys' => [
+            // 'company-uuid' => env('CDE_SYNC_KEY_HASH'),
+        ],
+    ],
+];

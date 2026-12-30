@@ -1,0 +1,11 @@
+# Runs bimoblak-cde-verify-requested.service every minute; see README.md (CDE scheduled tasks).
+
+[Unit]
+Description=Run the BIMoblak CDE integrity checks requested in the portal
+
+[Timer]
+OnCalendar=minutely
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

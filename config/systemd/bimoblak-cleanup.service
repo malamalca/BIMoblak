@@ -1,0 +1,19 @@
+# Removes expired OAuth and MCP records and old cached files: `bin/cake cleanup`.
+# Started by bimoblak-cleanup.timer; see README.md (CDE scheduled tasks).
+#
+# Set WorkingDirectory to the checkout and ExecStart to the PHP of the server.
+
+[Unit]
+Description=BIMoblak cleanup of expired records
+After=network-online.target mysql.service mariadb.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# The owner of the web server, so cache and logs keep one owner.
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/bimoblak
+ExecStart=/usr/bin/php bin/cake.php cleanup
+TimeoutStartSec=900
+Nice=10

@@ -1,0 +1,14 @@
+/vendor/
+/node_modules/
+/config/app_local.php
+/tmp/*
+/logs/*
+/storage/*
+!/tmp/.gitkeep
+!/logs/.gitkeep
+!/storage/.gitkeep
+.phpunit.cache/
+**/schema-dump-*.lock
+__pycache__/
+.env
+/config/oauth_local.php
