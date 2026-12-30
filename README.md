@@ -31,6 +31,15 @@ bash bin/deploy.sh --pull
 
 Možnost `--pull` izvede `git pull --ff-only` in zahteva namestitev iz Gita. Če ste kodo že prenesli sami, zaženite `bash bin/deploy.sh`. Skripta začasno ustavi aktivne časovnike BIMoblaka, počaka na tekoča opravila, namesti odvisnosti, izvede migracije, počisti predpomnilnike, ponovno naloži PHP in preveri odziv `/login` na `App.fullBaseUrl`. Nato spet zažene prej aktivne enote. Ob napaki ostanejo ustavljene. Po odpravi napake in uspešni ponovitvi uporabite ukaz za zagon, ki ga je izpisala ob napaki. Možnosti izpiše `bash bin/deploy.sh --help`.
 
+### Preverjanje namestitve
+
+```bash
+cd /var/www/bimoblak.com
+sudo -u www-data php bin/cake.php smoke_check
+```
+
+Deploy sam zažene ta pregled po migracijah in čiščenju predpomnilnikov. Preveri tudi dejanske stolpce za BIMcomposites in BIMquants ter nastavitve map Synology. Pregled uporablja lokalne nastavitve in poizvedbe za branje. `WARN` je opozorilo, `FAIL` ustavi nadgradnjo. Možnost `--no-smoke` izpusti pregled, `--no-check` pa samo preverjanje HTTP. Za [ponastavitev pravic na Ubuntuju](docs/Ubuntu.md#13-ponastavitev-pravic-in-preverjanje-namestitve) kot lastnik kode zaženite `bash bin/reset-permissions.sh`.
+
 ### Strežnik
 
 - **HTTPS:** `App.fullBaseUrl` nastavite na javni naslov `https://…`. Piškotki so potem označeni kot varni.
