@@ -27,6 +27,9 @@ final class ReviewHistory
             'note_reply' => __('Reply to annotation'),
             'note_resolved' => __('Annotation resolved'),
             'note_reopened' => __('Annotation reopened'),
+            'note_carried' => __('Annotation carried forward'),
+            'note_verified' => __('Correction verified'),
+            'note_dismissed' => __('Annotation dismissed'),
             'returned' => __('Returned for correction'),
             'rejected' => __('Rejected'),
             'shared' => __('Approved for sharing'),
@@ -74,6 +77,11 @@ final class ReviewHistory
                 $note->comment = $event->comment;
                 $note->changed_at = $event->created;
                 if ($event->action === 'note_moved') {
+                    if ($note->anchor === null) {
+                        $numbers[$id] = count($numbers) + 1;
+                        $note->pin_number = $numbers[$id];
+                    }
+                    $note->needs_location = false;
                     $note->anchor = $event->anchor;
                     $note->snapshot_id = $event->id;
                 }
@@ -98,6 +106,7 @@ final class ReviewHistory
         ?string $reviewer = null,
         ?ReviewAnnotation $annotation = null,
         ?int $annotationId = null,
+        ?EntityInterface $source = null,
     ): void {
         $events = $this->fetchTable('ReviewEvents');
         $event = $events->newEmptyEntity();
@@ -106,9 +115,14 @@ final class ReviewHistory
             'action' => $action, 'comment' => $comment === '' ? null : $comment, 'created' => DateTime::now(),
             'anchor' => $annotation?->anchor, 'snapshot' => $annotation?->snapshot,
             'annotation_id' => $annotationId,
+            'source_annotation_id' => $source?->id,
+            'root_annotation_id' => $source->root_annotation_id ?? $source?->id,
+            'needs_location' => $action === 'comment' && $source && !$annotation &&
+                ($source->anchor !== null || $source->needs_location),
         ]);
         $events->saveOrFail($event, ['atomic' => false]);
         $threadId = $action === 'comment' ? $event->id : $annotationId;
+        $action = $source && $action === 'comment' ? 'note_carried' : $action;
         (new Journal())->revision($revision->id, $actor, $action, $threadId);
     }
 

@@ -74,7 +74,7 @@ final class Audience
         return match ($action) {
             'submitted' => !$revision->reviewer_id && ReviewPolicy::mine($revision, $role, $id),
             'assigned' => $revision->reviewer_id === $id && ReviewPolicy::mine($revision, $role, $id),
-            'comment', 'returned', 'rejected' => $internal && $author,
+            'comment', 'note_carried', 'returned', 'rejected' => $internal && $author,
             'note_reply', 'note_resolved', 'note_reopened' => ($internal && $author) ||
                 $revision->reviewer_id === $id || (!$revision->reviewer_id && $role->managesFiles()),
             'shared' => $role !== CdeRole::Viewer && $doc->shared === $revision->number,

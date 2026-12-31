@@ -37,9 +37,13 @@ final class BcfExport
         $file = basename($revision->storage_path);
         foreach ($events as $event) {
             $index = $event->pin_number;
-            $id = Uuid::uuid5($revision->id, 'topic-' . $event->id)->toString();
+            $id = Uuid::uuid5(
+                $event->root_revision_id ?? $revision->id,
+                'topic-' . ($event->root_annotation_id ?? $event->id),
+            )->toString();
             $zip->addDirectory($id);
-            $viewKey = $event->snapshot_id === $event->id ? 'view' : 'view-' . $event->snapshot_id;
+            $viewKey = !$event->root_annotation_id && $event->snapshot_id === $event->id
+                ? 'view' : 'view-' . $event->snapshot_id;
             $view = Uuid::uuid5($id, $viewKey)->toString();
             $anchor = $event->anchor;
             $author = $names[$event->actor_id] ?? $event->actor_id;

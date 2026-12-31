@@ -17,6 +17,15 @@ function connect(notes) {
     }
     notes.ready({
         finishOnPick: true,
+        suggest({quote}) {
+            if (!quote) return;
+            const text = body.textContent;
+            const start = text.indexOf(quote);
+            if (start >= 0 && start === text.lastIndexOf(quote)) return {anchor: {start, quote}};
+        },
+        revealDraft() {
+            body.querySelector('mark[data-notes~="draft"]')?.scrollIntoView({block: 'center'});
+        },
         selection() {
             const anchor = selection(body, window.getSelection());
             return anchor && anchor.quote.length <= Number(button.dataset.max) ? anchor : null;

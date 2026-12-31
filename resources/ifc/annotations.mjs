@@ -1,4 +1,15 @@
-import {Vector3} from 'three';
+import {Box3, Vector3} from 'three';
+
+// A moved element can guide the reviewer, but its centre is not a replacement for a surface pin.
+export function elementBounds(api, id, layer, guid) {
+    const express = api.GetExpressIdFromGuid(id, guid);
+    if (express == null) return;
+    const bounds = new Box3();
+    for (const part of layer.children) {
+        if (part.userData.express === express) bounds.expandByObject(part);
+    }
+    if (!bounds.isEmpty()) return bounds;
+}
 
 // web-ifc rotates Z-up to Y-up. Undo both that rotation and the viewer's shared rebase.
 export function toIfc(point, origin) {

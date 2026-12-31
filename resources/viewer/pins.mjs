@@ -125,14 +125,26 @@ export class SheetAdapter extends PinAdapter {
     project(anchor) {
         return this.current === anchor.page && anchor;
     }
+
+    async suggest({page, x, y}) {
+        if (!Number.isInteger(page)) return;
+        const anchor = {page, x, y};
+        await this.navigate?.(anchor);
+        if (this.current === page) return {anchor, x, y};
+    }
+
+    revealDraft() {
+        this.draft?.scrollIntoView({block: 'center', inline: 'center'});
+    }
 }
 
 export class ModelAdapter extends PinAdapter {
-    constructor(canvas, notes, {prepare, project, show}) {
+    constructor(canvas, notes, {prepare, project, show, suggest}) {
         super(canvas, notes);
         this.prepare = prepare;
         this.project = project;
         this.navigate = show;
+        this.suggest = suggest;
         this.focusOnPick = true;
     }
 }

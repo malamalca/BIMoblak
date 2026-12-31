@@ -98,7 +98,7 @@ final class ReviewDiscussion
                 'annotation_id' => $noteId, 'action IN' => ['note_removed', 'note_resolved', 'note_reopened'],
             ])->orderByDesc('id')->first()?->action;
             if (
-                $last === 'note_removed' ||
+                $last === 'note_removed' || $events->exists(['source_annotation_id' => $noteId]) ||
                 !in_array($action, ['note_reply', 'note_resolved', 'note_reopened'], true) ||
                 ($action !== 'note_reply' && ($action === 'note_reopened') !== ($last === 'note_resolved'))
             ) {

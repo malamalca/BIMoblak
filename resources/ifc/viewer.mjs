@@ -7,7 +7,7 @@ import {createWalk} from './walk.mjs';
 import {createGround, walkable} from './ground.mjs';
 import {createMeasurements} from './measurements.mjs';
 import {createClashPanel} from './clash-panel.mjs';
-import {toIfc, fromIfc, cutPercent, projectPin} from './annotations.mjs';
+import {toIfc, fromIfc, cutPercent, projectPin, elementBounds} from './annotations.mjs';
 
 const root = document.querySelector('.ifc-reader');
 const get = selector => root.querySelector(selector);
@@ -243,6 +243,20 @@ async function start() {
                 canvas.reviewNotes?.model({
                     prepare: isolateRevision,
                     show: showAnnotation,
+                    suggest(anchor) {
+                        if (!anchor.guid) return;
+                        showAnnotation(anchor);
+                        const hit = pick(0, 0);
+                        if (hit && hit.point.distanceTo(fromIfc(anchor.point, origin)) <= 0.001) {
+                            const guid = api.GetLine(id, hit.object.userData.express)?.GlobalId?.value;
+                            if (guid === anchor.guid) return {anchor: {...anchor, aspect: camera.aspect}, x: .5, y: .5};
+                        }
+                        const bounds = elementBounds(api, id, layer, anchor.guid);
+                        if (bounds) {
+                            axes.querySelector('input[value=""]').checked = true;
+                            fit(bounds);
+                        }
+                    },
                     project: anchor => layer.visible && projectPin(anchor, camera, origin, renderer.clippingPlanes),
                 });
                 try {

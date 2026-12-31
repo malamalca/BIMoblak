@@ -921,6 +921,9 @@ msgstr ""
 msgid "Fit width"
 msgstr ""
 
+msgid "Fit page"
+msgstr ""
+
 msgid "Zoom in"
 msgstr ""
 

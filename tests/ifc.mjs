@@ -15,7 +15,7 @@ import {intersections} from '../resources/ifc/intersections.mjs';
 import {createDisplay, sectionPlane} from '../resources/ifc/display.mjs';
 import {step} from '../resources/ifc/walk.mjs';
 import {createGround} from '../resources/ifc/ground.mjs';
-import {fromIfc, toIfc, cutPercent, projectPin} from '../resources/ifc/annotations.mjs';
+import {fromIfc, toIfc, cutPercent, projectPin, elementBounds} from '../resources/ifc/annotations.mjs';
 
 // Annotations are saved in project coordinates, independent of the viewer origin and screen size.
 const shift = new Vector3(500000, 320, -100000);
@@ -107,6 +107,10 @@ const modelIds = [new TextEncoder().encode(addWall), unpack(zip)].map(data =>
     api.OpenModel(data, {COORDINATE_TO_ORIGIN: false}));
 const models = modelIds.map(id => geometry(api, id));
 models[1].position.x = 1;
+models[1].updateMatrixWorld(true);
+assert.ok(elementBounds(api, modelIds[1], models[1], '2w7D3FHZX3z9lYWBuqbfB6')
+    .equals(new Box3().setFromObject(models[1])));
+assert.equal(elementBounds(api, modelIds[1], models[1], '1tgJRl41L0U8eS1VbHHTbJ'), undefined);
 function check(groups, scope = 'all', minimum = 1, limit) {
     const elements = clashElements(api, groups);
     return intersections(kernel, {elements, scope, minimum}, undefined, limit);

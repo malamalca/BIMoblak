@@ -5,6 +5,7 @@ namespace App\Controller;
 
 use App\Lib\Issue;
 use App\Lib\Review\BcfExport;
+use App\Lib\Review\ReviewCarry;
 use App\Lib\Review\ReviewDiscussion;
 use App\Lib\StorageException;
 use App\Model\Table\ReviewEventsTable;
@@ -84,13 +85,47 @@ class ReviewsController extends PortalController
         $revision = $this->revision($id, $revisionId);
         $doc = $revision->document;
         $stage = $doc->stage;
-        $this->set($this->reviewDetails($revision) + compact('id', 'revision', 'doc', 'stage') + [
+        $details = $this->reviewDetails($revision);
+        $carry = (new ReviewCarry())->context($revision, $details, $this->canReadRevision(...));
+        $actors = [];
+        foreach ($carry['earlier'] as $thread) {
+            $actors[] = $thread->actor_id;
+            foreach ($thread->replies as $reply) {
+                $actors[] = $reply->actor_id;
+            }
+        }
+        $details['names'] += $this->names($actors);
+        $this->set($details + compact('id', 'revision', 'doc', 'stage', 'carry') + [
             'project' => $this->project,
             'download' => ['controller' => 'Files', 'action' => 'snapshot', $id, $revisionId],
             'qr' => $this->revisionQr($revision),
         ]);
         $this->linkedContent($revision);
         $this->prepareViewer($stage, $revision);
+    }
+
+    /**
+     * Rebuild the eligible set for this user, document and pending review on every write.
+     */
+    public function carry(string $id, string $revisionId): ?Response
+    {
+        $this->request->allowMethod('post');
+        $revision = $this->revision($id, $revisionId);
+        $details = $this->reviewDetails($revision);
+        if (!$details['canDecide']) {
+            throw new ForbiddenException();
+        }
+        $service = new ReviewCarry();
+        $threads = $details['threads'];
+        $context = $service->context($revision, $details, $this->canReadRevision(...));
+        try {
+            $service->apply($revision, $this->getCurrentUser()->id, $context, $threads, $this->request->getData());
+            $this->Flash->success(__('Review saved.'));
+        } catch (StorageException $e) {
+            $this->Flash->error($e->getMessage());
+        }
+
+        return $this->redirect(['controller' => 'Reviews', 'action' => 'review', $id, $revisionId]);
     }
 
     /**

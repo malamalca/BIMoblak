@@ -345,6 +345,8 @@ class WorkingFilesTest extends CdeTestCase
         $this->assertResponseNotContains('← WIP');
         $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
         $this->assertNotNull($page->querySelector('.file-preview > h1 + .pdf-reader ~ .preview-footer'));
+        $this->assertNotNull($page->querySelector('.pdf-tools button[data-fit]'));
+        $this->assertNotNull($page->querySelector('.pdf-tools button[data-fit-page]'));
         $this->get(self::URL . 'index/' . self::PROJECT . '?stage=PZI&tab=models&q=House');
         $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
         $link = $page->querySelector('a[title="ARC/Models/House.ifc"]')->getAttribute('href');

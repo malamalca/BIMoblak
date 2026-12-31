@@ -183,11 +183,13 @@ final class ReviewService
             $this->history->update($revision, $fields);
             if ($annotationId !== null) {
                 $events = $this->fetchTable('ReviewEvents');
-                $original = $events->exists([
+                $original = $events->find()->select(['id', 'anchor', 'needs_location'])->where([
                     'id' => $annotationId, 'revision_id' => $revision->id, 'actor_id' => $actor,
-                    'action' => 'comment', 'anchor IS NOT' => null,
-                ]);
-                if (!$original) {
+                    'action' => 'comment',
+                ])->first();
+                $placed = $original && $original->needs_location &&
+                    $events->exists(['annotation_id' => $annotationId, 'action' => 'note_moved']);
+                if (!$original || (!$original->anchor && !$placed)) {
                     throw new ForbiddenException();
                 }
                 if ($events->exists(['annotation_id' => $annotationId, 'action' => 'note_removed'])) {

@@ -174,7 +174,7 @@ trait StageViewTrait
                 }
             }
         }
-        $threads = $table->discussions(array_keys($revisions), $countOnly);
+        $threads = $table->discussions(array_keys($revisions), $countOnly, true);
         $open = array_filter($threads, static fn($thread) => !$thread->resolved);
         $this->set('openCount', count($open));
         if ($countOnly) {

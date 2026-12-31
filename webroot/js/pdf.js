@@ -60,13 +60,18 @@
         }
         let number = 1;
         let zoom = 1;
+        let fitPage = false;
+        let minZoom = 0.5;
+        let displayedPage;
         let sequence = 0;
         let task;
         let lastWidth = pane.clientWidth;
+        let lastHeight = pane.offsetHeight;
+        const padding = parseFloat(getComputedStyle(pane).paddingLeft);
         const loading = notice.textContent;
         input.max = file.numPages;
         find('pages').textContent = file.numPages;
-        input.disabled = find('fit').disabled = false;
+        input.disabled = find('fit').disabled = find('fit-page').disabled = false;
 
         const sheet = canvas.reviewNotes?.sheet(async anchor => {
             if (number !== anchor.page && anchor.page <= file.numPages) {
@@ -75,45 +80,85 @@
             }
         });
 
-        async function render() {
+        function layout(view, pointer) {
+            const before = canvas.getBoundingClientRect();
+            const bounds = pane.getBoundingClientRect();
+            const focusX = () => pointer?.clientX ?? bounds.left + pane.clientWidth / 2;
+            const focusY = () => pointer?.clientY ?? bounds.top + pane.clientHeight / 2;
+            const x = focusX() - before.left;
+            const y = focusY() - before.top;
+            canvas.style.width = view.width + 'px';
+            canvas.style.height = view.height + 'px';
+            if (!before.width || !before.height || fitPage) {
+                pane.scrollTo(0, 0);
+                return;
+            }
+            // Both the page margins and the visible centre can change when scrollbars appear.
+            const after = canvas.getBoundingClientRect();
+            pane.scrollBy(
+                after.left + x * after.width / before.width - focusX(),
+                after.top + y * after.height / before.height - focusY(),
+            );
+        }
+
+        async function render(pointer) {
             const ticket = ++sequence;
-            sheet?.page(0);
             task?.cancel();
             input.value = number;
             find('prev').disabled = number === 1;
             find('next').disabled = number === file.numPages;
-            find('in').disabled = zoom >= 8;
-            find('out').disabled = zoom <= 0.5;
-            find('scale').textContent = Math.round(100 * zoom) + '%';
-            notice.textContent = loading;
-            notice.hidden = false;
-            canvas.hidden = true;
+            if (number !== displayedPage) {
+                sheet?.page(0);
+                notice.textContent = loading;
+                notice.hidden = false;
+                canvas.hidden = true;
+            }
             try {
                 const page = await file.getPage(number);
                 if (ticket !== sequence) return;
                 const base = page.getViewport({scale: 1});
-                const scale = Math.max(1, pane.clientWidth - 24) / base.width * zoom;
-                const view = page.getViewport({scale});
+                const widthScale = Math.max(1, pane.clientWidth - 2 * padding) / base.width;
+                // offsetHeight includes the space freed when the horizontal scrollbar disappears.
+                const heightScale = Math.max(1, pane.offsetHeight - 2 * padding) / base.height;
+                const pageZoom = Math.min(1, heightScale / widthScale);
+                minZoom = Math.min(0.5, pageZoom);
+                zoom = fitPage ? pageZoom : Math.max(minZoom, zoom);
+                find('in').disabled = zoom >= 8;
+                find('out').disabled = zoom <= minZoom;
+                find('scale').textContent = Math.round(100 * zoom) + '%';
+                const view = page.getViewport({scale: widthScale * zoom});
+                layout(view, pointer);
+                // Scale the previous image immediately, then repaint once a wheel burst settles.
+                if (pointer) {
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                    if (ticket !== sequence) return;
+                }
                 const ratio = Math.min(window.devicePixelRatio || 1, 8192 / Math.max(view.width, view.height),
                     Math.sqrt(12000000 / (view.width * view.height)));
-                canvas.width = Math.ceil(view.width * ratio);
-                canvas.height = Math.ceil(view.height * ratio);
-                canvas.style.width = view.width + 'px';
-                canvas.style.height = view.height + 'px';
+                const buffer = document.createElement('canvas');
+                buffer.width = Math.ceil(view.width * ratio);
+                buffer.height = Math.ceil(view.height * ratio);
                 task = page.render({
-                    canvasContext: canvas.getContext('2d'),
+                    canvasContext: buffer.getContext('2d'),
                     viewport: view,
                     transform: [ratio, 0, 0, ratio, 0, 0],
                 });
                 await task.promise;
                 if (ticket !== sequence) return;
+                canvas.width = buffer.width;
+                canvas.height = buffer.height;
+                canvas.getContext('2d').drawImage(buffer, 0, 0);
+                buffer.width = 0;
+                displayedPage = number;
                 canvas.hidden = false;
                 notice.hidden = true;
-                pane.scrollTo(0, 0);
                 sheet?.page(number);
                 page.cleanup();
             } catch {
-                if (ticket === sequence) fail();
+                if (ticket === sequence) {
+                    sheet?.page(0);
+                    fail();
+                }
             }
         }
 
@@ -121,9 +166,15 @@
             number = Math.max(1, Math.min(file.numPages, Math.trunc(value) || number));
             render();
         }
-        function resize(value) {
-            zoom = Math.max(0.5, Math.min(8, value));
-            render();
+        function resize(value, pointer) {
+            const next = Math.max(minZoom, Math.min(8, value));
+            if (next === zoom && !fitPage) return;
+            fitPage = false;
+            zoom = next;
+            render(pointer);
+        }
+        function step(increase, pointer) {
+            resize(increase ? zoom * 1.25 : zoom / 1.25, pointer);
         }
         find('prev').onclick = () => go(number - 1);
         find('next').onclick = () => go(number + 1);
@@ -131,12 +182,29 @@
         input.onkeydown = event => {
             if (event.key === 'Enter') input.blur();
         };
-        find('in').onclick = () => resize(zoom * 1.25);
-        find('out').onclick = () => resize(zoom / 1.25);
+        find('in').onclick = () => step(true);
+        find('out').onclick = () => step(false);
         find('fit').onclick = () => resize(1);
+        find('fit-page').onclick = () => {
+            fitPage = true;
+            render();
+        };
+        document.addEventListener('keydown', event => {
+            if (!event.ctrlKey || event.altKey || event.defaultPrevented) return;
+            const plus = event.key === '+' || event.key === '=';
+            if (!plus && event.key !== '-') return;
+            event.preventDefault();
+            step(plus);
+        });
+        reader.addEventListener('wheel', event => {
+            if (!event.ctrlKey || !event.deltaY) return;
+            event.preventDefault();
+            step(event.deltaY < 0, pane.contains(event.target) ? event : null);
+        }, {passive: false});
         new ResizeObserver(() => {
-            if (lastWidth !== pane.clientWidth) {
+            if (lastWidth !== pane.clientWidth || (fitPage && lastHeight !== pane.offsetHeight)) {
                 lastWidth = pane.clientWidth;
+                lastHeight = pane.offsetHeight;
                 render();
             }
         }).observe(pane);

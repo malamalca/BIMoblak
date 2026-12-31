@@ -239,6 +239,16 @@ Select a pin to read it. Use **Annotations** or **Show on document** in the revi
 
 Apply the CDE migration `20261229090000` before using the feature. Back up the nullable `anchor` and `snapshot` fields with `cde_review_events`.
 
+### Carrying open annotations into a new review
+
+Apply migration `20261231120000` and clear the model and translation caches. When opening a pending review, the authorized reviewer sees unchecked discussions on earlier readable revisions of the same document. Unchecked items remain available even if a submission was skipped. Follow the revision link to compare the original in a separate tab.
+
+- **Corrected** records verification on this revision. **Dismiss** records that the question no longer applies, with an optional reason. Both keep the original discussion intact.
+- **Place and carry** opens a draft. Check the suggested position or select a new one and save. Sheets use the same page and fractional position. IFC checks the visible surface at the original point against its GlobalId. Markdown and linked schedules require a unique matching passage or label. A missing or ambiguous match requires manual placement.
+- **Carry all** and **Carry without location** leave marked discussions unpinned until the reviewer chooses **Set location**. Unmarked comments stay unmarked. Only confirmed pins appear in this revision's BCF export. The topic GUID follows the original pin.
+
+The current discussion links back to readable earlier conversations. Replies and screenshots remain on their respective revisions. Continue the conversation on the newest copy. Project totals count only active ends of chains. A warning on the decision tab allows an explicit override for unchecked items. The warning applies to the portal review form only.
+
 ## PDF preview and reviews
 
 Document cards request a first-page PNG for PDFs. Install Poppler's `pdftoppm` alongside `pdftotext` or set `Poppler.pdftoppm` to its full path. If rendering fails, the browser falls back to PDF.js. JPG, JPEG, JFIF, PNG, GIF, WebP, BMP and AVIF use PHP GD for thumbnails with a browser fallback. WIP and revision views can also display these images directly, subject to browser codec support.
@@ -248,6 +258,8 @@ Opening an IFC or IFCZIP preview captures the first fitted view of the primary m
 The server caches successful thumbnails in `tmp/cache/cde_thumbnails` for one day. Each request checks access and compares the live WIP size and modification time or the stored revision checksum. Use `bin/cake cache clear cde_thumbnails` to clear the images, for example after restoring WIP files with unchanged sizes and timestamps.
 
 Select a filename to open its working copy or the exact listed revision. PDFs open in the local PDF.js reader. Other formats show a **Download file** button without fetching the contents automatically. The reader and the download use the same permission checks. A working preview can change. A review always reads the checksum-verified snapshot from protected storage. Archived copies display a warning. A currently published revision stays current even when a newer revision is in review or shared. The reader loads the entire PDF and renders one page at a time. Use the download link for unsupported or password-protected PDFs.
+
+Use **+** and **−** or **Ctrl + Plus** and **Ctrl + Minus** to zoom around the centre of the PDF view. Hold **Ctrl** and use the mouse wheel over the PDF to zoom around the pointer. **Fit width** fills the available width. **Fit page** keeps the entire page visible as you resize the window or change pages.
 
 In **Stages and disciplines**, turn on independent review to prevent the submitter from approving sharing or publication, including direct publication. The default allows self-approval. Assign a different reviewer or leave the review for another coordinator. Once rejected, returned or fully withdrawn, the latest content can be submitted again for the same purpose as a new revision. A pending review or a current release still blocks a duplicate. The server also refuses the submitter's own return, rejection, comment and annotation, including over MCP. A coordinator who submitted the revision can still assign another reviewer.
 

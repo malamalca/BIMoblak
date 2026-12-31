@@ -94,7 +94,7 @@ final class ProjectOverview
         $notes = [];
         $events = $this->fetchTable(ReviewEventsTable::class);
         foreach (array_chunk($visible, 500) as $batch) {
-            foreach ($events->discussions($batch, true) as $thread) {
+            foreach ($events->discussions($batch, true, true) as $thread) {
                 if (!$thread->resolved) {
                     $notes[$thread->revision_id][] = $thread->id;
                 }

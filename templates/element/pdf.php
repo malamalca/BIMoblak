@@ -14,6 +14,7 @@ declare(strict_types=1);
         <button type="button" disabled data-next aria-label="<?= h(__('Next page')) ?>">›</button>
         <button type="button" disabled data-out aria-label="<?= h(__('Zoom out')) ?>">−</button>
         <button type="button" disabled data-fit><?= h(__('Fit width')) ?></button>
+        <button type="button" disabled data-fit-page><?= h(__('Fit page')) ?></button>
         <button type="button" disabled data-in aria-label="<?= h(__('Zoom in')) ?>">+</button>
         <output data-scale></output>
     </div>

@@ -454,6 +454,24 @@ if (reviewTabs) {
     });
     activate(tabs[0]);
     reviewTabs.hidden = false;
+    const warning = document.querySelector('[data-review-warning]');
+    if (warning) {
+        const approval = warning.querySelector('[data-approve-anyway]');
+        const form = document.querySelector('[data-review-form=decide]');
+        const previous = document.querySelector('.previous-notes');
+        warning.querySelector('[data-check-previous]').onclick = () => {
+            document.getElementById('tab-notes').click();
+            previous.open = true;
+            previous.querySelector('summary').focus();
+        };
+        form.addEventListener('submit', event => {
+            if (['shared', 'published'].includes(form.elements.decision.value) && !approval.checked) {
+                event.preventDefault();
+                warning.classList.add('error');
+                approval.focus();
+            }
+        });
+    }
 }
 
 // Search all readable revisions. The list holds only the first matches.

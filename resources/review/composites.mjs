@@ -30,6 +30,21 @@ export class CompositeAdapter {
             : [anchor.composite, anchor.layer]);
     }
 
+    suggest(old) {
+        const matches = [];
+        for (const slot of this.targets.values()) {
+            const anchor = JSON.parse(slot.dataset.compositeTarget);
+            if (anchor.quote !== old.quote) continue;
+            if ('composite' in old && !old.composite.startsWith('index:') && old.composite !== anchor.composite) continue;
+            matches.push(anchor);
+        }
+        if (matches.length === 1) return {anchor: matches[0]};
+    }
+
+    revealDraft(anchor) {
+        this.show(anchor);
+    }
+
     place() {
         for (const add of this.buttons) add.disabled = !this.notes.canSelect;
     }

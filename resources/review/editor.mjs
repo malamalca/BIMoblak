@@ -14,6 +14,9 @@ export function createEditor(state, panel, controls) {
     const error = editor.querySelector('[role=alert]');
     const empty = tools.querySelector('.note-empty');
     const quote = editor.querySelector('[data-quote]');
+    const placement = editor.querySelector('[data-placement-status]');
+    const previous = tools.querySelector('.previous-notes');
+    let carryButton;
     const workspace = surface.closest('[data-review-workspace]');
     const prompt = document.createElement('div');
     prompt.className = 'pin-prompt';
@@ -84,11 +87,13 @@ export function createEditor(state, panel, controls) {
     }
     function close() {
         place(false);
+        carryButton = null;
+        if (placement) placement.hidden = true;
         draft = target = null;
         form.reset();
         editor.hidden = error.hidden = true;
         tools.querySelector('.note-tools').hidden = false;
-        empty.hidden = !!list.children.length;
+        empty.hidden = !!list.children.length || !!previous;
         submit.disabled = true;
         filterNotes(filter.value);
     }
@@ -111,8 +116,29 @@ export function createEditor(state, panel, controls) {
         start(null);
         if (anchor) edit(anchor);
     };
+    // Reuse the normal draft and capture a fresh snapshot only on the current revision.
+    tools.addEventListener('click', async event => {
+        const button = event.target.closest('[data-place-note]');
+        if (!button || !editor.hidden || !state.viewer) return;
+        carryButton = button;
+        start(null, button);
+        text.value = button.dataset.text;
+        text.readOnly = true;
+        const old = JSON.parse(button.dataset.placeNote);
+        let proposal;
+        try {
+            if (old) proposal = await state.viewer.suggest?.(old);
+        } catch { /* Missing geometry or a failed page render requires manual placement. */ }
+        if (carryButton !== button || draft || !placing) return;
+        if (proposal) {
+            edit(proposal.anchor, proposal.x, proposal.y);
+            state.viewer.revealDraft?.(proposal.anchor);
+        }
+        placement.hidden = false;
+        placement.textContent = proposal ? placement.dataset.found : placement.dataset.missing;
+    });
     cancel.onclick = () => {
-        const focus = target ? trigger : mark;
+        const focus = carryButton || (target ? trigger : mark);
         close();
         focus.focus();
     };
@@ -141,6 +167,7 @@ export function createEditor(state, panel, controls) {
         if (target) operation.value = 'move';
         prompt.hidden = true;
         draft = {number: number.textContent, anchor};
+        if (placement) placement.hidden = true;
         if (quote) {
             quote.textContent = anchor.quote;
             quote.hidden = false;
@@ -162,6 +189,12 @@ export function createEditor(state, panel, controls) {
     form.onsubmit = async event => {
         event.preventDefault();
         if (submit.disabled) return;
+        if (carryButton) {
+            const destination = carryButton.form;
+            destination.elements.annotation.value = form.elements.annotation.value;
+            destination.requestSubmit(destination.querySelector('button[hidden][name=operation]'));
+            return;
+        }
         const removing = operation.value === 'remove';
         const delta = removing ? -1 : target ? 0 : 1;
         place(false);
@@ -208,6 +241,7 @@ export function createEditor(state, panel, controls) {
     return {
         enable() {
             mark.disabled = menu.querySelector('[data-operation=move]').disabled = move.disabled = false;
+            for (const button of tools.querySelectorAll('[data-place-note]')) button.disabled = false;
         },
         edit,
         annotate(anchor) {

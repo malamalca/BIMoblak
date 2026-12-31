@@ -8,6 +8,14 @@ use App\Lib\Issue;
 <div id="review-decision">
     <p><strong><?= h(__('Purpose')) ?></strong> · <?= h(Issue::purpose($revision)) ?></p>
     <?php if ($canDecide) : ?>
+        <?php if ($carry['pending']) : ?>
+            <div class="message" data-review-warning>
+                <p><?= h(__('Unchecked annotations from earlier revisions ({0})', count($carry['pending']))) ?></p>
+                <button type="button" class="outline" data-check-previous><?= h(__('Review annotations')) ?></button>
+                <label><input type="checkbox" data-approve-anyway>
+                    <?= h(__('Continue approval without checking all earlier annotations')) ?></label>
+            </div>
+        <?php endif; ?>
         <?= $this->Form->create(null, ['url' => $decide, 'data-review-form' => 'decide']) ?>
         <?= $this->Form->hidden('review_version', $version) ?>
         <?= $this->Form->control('decision', [

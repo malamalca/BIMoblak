@@ -49,6 +49,7 @@ function connect(tools) {
     }
     function readNotes() {
         notes.clear();
+        if (state.viewer) editing?.enable();
         for (const item of list.querySelectorAll('[data-anchor]')) {
             const number = item.dataset.number;
             const card = item.closest('.note-card');

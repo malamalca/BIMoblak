@@ -100,6 +100,9 @@ $emptyHint = match ($mode) {
                 <button type="button" data-move-pin hidden><?= h($move) ?></button>
             </div>
             <div class="note-hint" data-hint role="status"><?= h($hint) ?></div>
+            <div class="note-hint" data-placement-status role="status" hidden
+                data-found="<?= h(__('Check the proposed location before saving or choose a new one.')) ?>"
+                data-missing="<?= h(__('No reliable match. Select a location in this revision.')) ?>"></div>
             <?php if ($mode === AnnotationMode::Text || $linked) : ?>
                 <div class="note-quote" data-quote hidden></div>
             <?php endif; ?>
@@ -122,8 +125,9 @@ $emptyHint = match ($mode) {
             <?= $this->Form->end() ?>
         </div>
     <?php endif; ?>
+    <?= $this->element('previous_notes', compact('canMark', 'version')) ?>
     <p class="note-filter-empty" role="status" hidden><?= h(__('No matching annotations.')) ?></p>
-    <div class="note-empty"<?= $threads ? ' hidden' : '' ?>>
+    <div class="note-empty"<?= $threads || $carry['pending'] ? ' hidden' : '' ?>>
         <svg viewBox="0 0 48 48" aria-hidden="true">
             <path d="M26 8H10a3 3 0 0 0-3 3v27a3 3 0 0 0 3 3h26a3 3 0 0 0 3-3v-9M14 16h8m-8 7h8m-8 7h14"/>
             <path d="M43 13c0 6-8 14-8 14s-8-8-8-14a8 8 0 1 1 16 0Z"/><circle cx="35" cy="13" r="2.5"/>
@@ -182,7 +186,10 @@ $emptyHint = match ($mode) {
                         </svg>
                     </button>
                 <?php endif; ?>
-                <?= $this->element('discussion', compact('note', 'canDiscuss', 'version')) ?>
+                <?= $this->element('note_lineage', compact('note', 'canMark', 'version')) ?>
+                <?= $this->element('discussion', compact('note', 'version') + [
+                    'canDiscuss' => $canDiscuss && !array_key_exists($note->id, $carry['forward']),
+                ]) ?>
             </div>
         <?php endforeach; ?>
     </div>

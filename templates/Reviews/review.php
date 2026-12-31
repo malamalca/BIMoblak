@@ -18,7 +18,7 @@ $filename = basename($revision->storage_path);
 $decide = ['controller' => 'Reviews', 'action' => 'decide', $id, $revision->id];
 $version = ['value' => $revision->review_version];
 $mode = $viewer instanceof AnnotatableInterface ? $viewer->mode() : null;
-$annotate = $threads || ($internal && $mode !== null && ReviewWorkflow::pending($revision));
+$annotate = $threads || $carry['pending'] || ($internal && $mode !== null && ReviewWorkflow::pending($revision));
 $tabs = [];
 if ($annotate) {
     $tabs['notes'] = __('Annotations');
@@ -72,6 +72,11 @@ $milestones = ['author' => 'Submitted', 'shared' => 'Shared', 'published' => 'Pu
                             <?= h($label) ?>
                             <?php if ($tab === 'notes') : ?>
                                 <span data-count><?= count($threads) ?></span>
+                                <?php if ($carry['pending']) : ?>
+                                    <span title="<?= h(__('Review annotations')) ?>">
+                                        +<?= count($carry['pending']) ?>
+                                    </span>
+                                <?php endif; ?>
                             <?php endif; ?>
                         </button>
                     <?php endforeach; ?>
@@ -191,7 +196,15 @@ $milestones = ['author' => 'Submitted', 'shared' => 'Shared', 'published' => 'Pu
                     <h2><?= h(__('Review history')) ?></h2>
                     <?php foreach ($events as $event) : ?>
                         <div class="review-event">
-                            <strong><?= h($actions[$event->action]) ?></strong>
+                            <?php $carried = $event->action === 'comment' && $event->source_annotation_id; ?>
+                            <strong><?= h($actions[$carried ? 'note_carried' : $event->action]) ?></strong>
+                            <?php $origin = $carry['earlier'][$event->source_annotation_id ?? 0] ?? null; ?>
+                            <?php if ($origin) : ?>
+                                <?= $this->Html->link(sprintf('R%02d', $carry['sources'][$origin->revision_id]->number)
+                                    . ' · ' . mb_substr($origin->comment, 0, 100), [
+                                    'action' => 'review', $id, $origin->revision_id, '?' => ['note' => $origin->id],
+                                ]) ?>
+                            <?php endif; ?>
                             <?php if ($event->reviewer_id) : ?>
                                 · <?= h($names[$event->reviewer_id] ?? $event->reviewer_id) ?>
                             <?php endif; ?>

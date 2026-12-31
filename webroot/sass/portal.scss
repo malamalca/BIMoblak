@@ -1052,6 +1052,36 @@ main:has(.pdf-reader, .image-reader, .review-grid :is(.markdown-reader, .no-prev
 }
 .review-notes {
     padding: 14px;
+    .previous-notes, .carry-history {
+        display: block;
+        margin: 10px 0;
+        padding: 10px 12px;
+        border-radius: 8px;
+        font-size: 13px;
+        background: var(--accent-faint);
+        overflow-wrap: anywhere;
+        summary { font-size: 13px; font-weight: 600; line-height: 1.4; }
+    }
+    .carry-history { margin: 0 8px 8px; }
+    .carry-card {
+        margin-top: 10px;
+        padding: 10px;
+        border: 1px solid var(--accent-line);
+        border-radius: 8px;
+        background: white;
+    }
+    .carry-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 8px 0 0;
+        details { margin: 0; }
+        details[open] { flex-basis: 100%; }
+        textarea { margin: 6px 0; font-size: 13px; }
+    }
+    .note-editor:not([hidden]) ~ .previous-notes,
+    .note-editor:not([hidden]) ~ .note-list .carry-actions { display: none; }
     .note-tools, .note-actions, .note-heading, .note-saved {
         display: flex;
         align-items: center;

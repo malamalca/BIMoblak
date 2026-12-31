@@ -922,6 +922,9 @@ msgstr "Pomanjšaj"
 msgid "Fit width"
 msgstr "Prilagodi širini"
 
+msgid "Fit page"
+msgstr "Prilagodi stran"
+
 msgid "Zoom in"
 msgstr "Povečaj"
 
@@ -1765,3 +1768,60 @@ msgstr "Presek"
 
 msgid "Filter by model or element"
 msgstr "Iskanje po modelu ali elementu"
+
+msgid "Annotation carried forward"
+msgstr "Pripomba prenesena"
+
+msgid "Correction verified"
+msgstr "Popravek potrjen"
+
+msgid "Annotation dismissed"
+msgstr "Pripomba opuščena"
+
+msgid "Set location"
+msgstr "Določi mesto"
+
+msgid "Place and carry"
+msgstr "Umesti in prenesi"
+
+msgid "Carry all"
+msgstr "Prenesi vse"
+
+msgid "Carry without location"
+msgstr "Prenesi brez oznake"
+
+msgid "Carry forward"
+msgstr "Prenesi"
+
+msgid "Corrected"
+msgstr "Odpravljeno"
+
+msgid "Dismiss"
+msgstr "Opusti"
+
+msgid "Reason (optional)"
+msgstr "Razlog (neobvezno)"
+
+msgid "Unchecked annotations from earlier revisions ({0})"
+msgstr "Nepreverjene pripombe iz prejšnjih revizij ({0})"
+
+msgid "Bulk carry leaves marked locations for individual confirmation."
+msgstr "Po skupinskem prenosu potrdite mesto vsake oznake posebej."
+
+msgid "Carried from {0}"
+msgstr "Preneseno iz {0}"
+
+msgid "Location needs confirmation."
+msgstr "Mesto oznake je treba potrditi."
+
+msgid "Review annotations"
+msgstr "Preglej pripombe"
+
+msgid "Continue approval without checking all earlier annotations"
+msgstr "Nadaljuj odobritev brez pregleda vseh prejšnjih pripomb"
+
+msgid "Check the proposed location before saving or choose a new one."
+msgstr "Pred shranjevanjem preverite predlagano mesto ali izberite drugo."
+
+msgid "No reliable match. Select a location in this revision."
+msgstr "Mesta ni mogoče zanesljivo določiti. Izberite ga v tej reviziji."

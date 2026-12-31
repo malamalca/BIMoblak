@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
+import {CompositeAdapter} from '../resources/review/composites.mjs';
 
 // Exercise the deferred bundle with just the review panel's DOM and a simulated viewer.
 const script = readFileSync(new URL('../webroot/js/annotations.js', import.meta.url), 'utf8');
@@ -53,7 +54,7 @@ function panel({preview = true, writable = true, composites} = {}) {
     });
     const editor = element({
         hidden: true, form, label: element(), '[data-next-pin]': element(), '[role=alert]': element(),
-        '[data-hint]': element(),
+        '[data-hint]': element(), '[data-placement-status]': element({dataset: {found: 'check', missing: 'select'}}),
         '.note-warning': element(),
     });
     const tools = element({
@@ -67,7 +68,7 @@ function panel({preview = true, writable = true, composites} = {}) {
         getElementById: () => tab, createElement: () => element({closest: () => composites?.details}),
     });
     runInNewContext(script, {document, window: element()});
-    return {surface, notes: surface.reviewNotes, mark, form, item, count, editor, card, list, options};
+    return {surface, notes: surface.reviewNotes, mark, form, item, count, editor, card, list, options, tools};
 }
 
 test('Plain discussions still filter comments when there is no viewer', () => {
@@ -114,6 +115,31 @@ test('Sheet controls wait for rendering and preserve page coordinates while movi
     assert.equal(editor.hidden, true);
 });
 
+test('Carry previews the same page, allows moving, and sends only the confirmed location', async () => {
+    const {surface, notes, form, tools, editor} = panel();
+    const sheet = notes.sheet(anchor => { if (anchor.page <= 2) sheet.page(anchor.page); });
+    sheet.page(1);
+    const submitted = [];
+    const button = element({
+        dataset: {text: 'Height', placeNote: '{"page":2,"x":0.1,"y":0.4}'},
+        form: element({elements: {annotation: element()}, requestSubmit() { submitted.push(this.elements.annotation.value); }}),
+    });
+    const begin = () => tools.events.click({target: {closest: () => button}});
+    await begin();
+    assert.equal(form.elements.comment.readOnly, true);
+    assert.equal(editor['[data-placement-status]'].textContent, 'check');
+    assert.equal(form.elements.annotation.value, button.dataset.placeNote);
+    assert.equal(submitted.length, 0);
+    surface.events.click({clientX: 35, clientY: 120});
+    await form.onsubmit({preventDefault() {}});
+    assert.deepEqual(submitted, ['{"page":2,"x":0.25,"y":0.5}']);
+    form['[data-cancel]'].onclick();
+    button.dataset.placeNote = '{"page":3,"x":0.1,"y":0.4}';
+    await begin();
+    assert.equal(editor['[data-placement-status]'].textContent, 'select');
+    assert.equal(form['[type=submit]'].disabled, true);
+});
+
 test('A read-only model projects pins and restores a viewpoint on selection', () => {
     const {notes, surface} = panel({writable: false});
     let shown = 0;
@@ -148,6 +174,17 @@ function construction() {
     }));
     return {slots, details, count};
 }
+
+test('Linked suggestions require a unique match even when a row has moved', () => {
+    const rows = [1, 2].map(item => element({
+        dataset: {compositeTarget: JSON.stringify({chapter: 1, item, quote: 'Row ' + item})},
+    }));
+    const viewer = new CompositeAdapter(element({'[data-composite-target]': rows}), {});
+    const old = {chapter: 1, item: 1, quote: 'Row 2'};
+    assert.equal(viewer.suggest(old).anchor.item, 2);
+    rows[0].dataset.compositeTarget = JSON.stringify(old);
+    assert.equal(viewer.suggest(old), undefined);
+});
 
 test('Construction and layer buttons start distinct drafts and preserve text on retargeting', () => {
     const composites = construction();
