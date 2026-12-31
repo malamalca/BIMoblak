@@ -665,4 +665,29 @@ class ReviewsTest extends CdeTestCase
         $this->get($index . 'archive&discipline=STR');
         $this->assertResponseNotContains('A101.pdf');
     }
+
+    public function testReviewPanelStaysBesideFilesWithoutPreview(): void
+    {
+        $this->link();
+        Configure::write('Cde.extensions', ['pdf', 'dwg']);
+        $this->tree[self::ROOT . '/ARC']['Detail.dwg'] = 4;
+        $path = ['path' => 'ARC/Detail.dwg'];
+        $this->get('/previews/preview/' . self::PROJECT . '/PZI?path=ARC%2FDetail.dwg');
+        $this->assertResponseOk();
+        $this->assertResponseContains('class="no-preview"');
+        $this->post('/projects/export-folder/' . self::PROJECT . '/PZI', ['path' => 'ARC', 'enabled' => '1']);
+        $this->scan(1000);
+        $this->scan(1060);
+        $entry = $this->fetchTable('Entries')->find()->where($path)->firstOrFail();
+        $this->post('/revisions/submit/' . self::PROJECT . '/' . $entry->id, [
+            'purpose' => 'review', 'checksum' => $entry->checksum,
+        ]);
+        $revision = $this->fetchTable('Revisions')->find()->firstOrFail();
+        $this->get('/reviews/review/' . self::PROJECT . '/' . $revision->id);
+        $this->assertResponseOk();
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $this->assertNotNull($page->querySelector('.review-grid > .review-preview + .review-panel'));
+        $this->assertNotNull($page->querySelector('.review-preview > .no-preview a[href*="/snapshot/"]'));
+        $this->assertCount(1, $page->querySelectorAll('.review-preview a[href*="/snapshot/"]'));
+    }
 }

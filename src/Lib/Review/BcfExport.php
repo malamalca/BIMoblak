@@ -25,7 +25,7 @@ final class BcfExport
      */
     public static function archive(EntityInterface $revision, iterable $events, array $names): Stream
     {
-        $viewer = ViewerRegistry::resolve($revision->storage_path);
+        $viewer = ViewerRegistry::resolve($revision);
         if (!$viewer instanceof AnnotatableInterface) {
             throw new StorageException(__('Invalid review action.'));
         }

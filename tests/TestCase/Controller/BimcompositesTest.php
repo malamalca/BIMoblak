@@ -11,6 +11,7 @@ use Cake\Console\ConsoleIo;
 use Cake\Core\Configure;
 use Cake\Http\TestSuite\HttpClientTrait;
 use Cake\I18n\DateTime;
+use Dom\HTMLDocument;
 
 class BimcompositesTest extends CdeTestCase
 {
@@ -73,6 +74,7 @@ class BimcompositesTest extends CdeTestCase
     {
         $this->mockClientGet(self::URL_BASE . '/' . self::FIRST, $this->newClientResponse(200, [], json_encode([
             'revision' => self::FIRST, 'link' => self::LINK, 'composites' => [[
+                'id' => '33333333-aaaa-4444-8111-eeeeeeeeeeee',
                 'code' => 'Z01', 'name' => 'Zunanja stena', 'changed' => 1, 'thickness' => '08,0',
                 'layers' => [
                     ['heading' => 'Konstrukcija'],
@@ -94,6 +96,90 @@ class BimcompositesTest extends CdeTestCase
         $this->assertResponseOk();
         $this->assertResponseContains('BIMCOMPOSITES_URL');
         $this->assertResponseNotContains('name="token"');
+    }
+
+    public function testConstructionAndLayerAnnotations(): void
+    {
+        $this->attach();
+        $revision = $this->fetchTable('Revisions')->find()->firstOrFail();
+        $key = self::PROJECT . '/' . $revision->id;
+        $this->mockContent();
+        $this->get('/previews/preview-revision/' . $key);
+        $this->assertResponseNotContains('data-composite-target');
+        $this->get('/reviews/review/' . $key);
+        $this->assertResponseOk();
+        $this->assertResponseContains('data-add-composite-note');
+        $this->assertResponseContains('data-review-form="mark"');
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $slots = $page->querySelectorAll('[data-composite-target]');
+        $this->assertCount(5, $slots);
+        $targets = [];
+        foreach ($slots as $slot) {
+            $targets[] = json_decode($slot->getAttribute('data-composite-target'), true);
+        }
+        $this->assertNull($targets[0]['layer']);
+        $this->assertSame('33333333-aaaa-4444-8111-eeeeeeeeeeee', $targets[0]['composite']);
+        $this->assertSame('Z01 · Zunanja stena', $targets[0]['quote']);
+        $this->assertSame(1, $targets[1]['layer']);
+        $this->assertSame('Z01 · Zunanja stena · Sloj 1 · S1 Beton <test>', $targets[1]['quote']);
+        $this->assertSame(2, $targets[2]['layer']);
+        $this->assertNotSame($targets[1]['composite'], $targets[4]['composite']);
+
+        $ajax = ['headers' => ['X-Requested-With' => 'XMLHttpRequest']];
+        $note = ['decision' => 'comment', 'comment' => 'Preverite debelino'];
+        foreach ([$targets[0], $targets[1]] as $version => $target) {
+            $this->configRequest($ajax);
+            $this->post('/reviews/decide/' . $key, $note + [
+                'review_version' => (string)$version, 'annotation' => json_encode($target),
+            ]);
+            $this->assertResponseCode(204);
+        }
+        $this->get('/reviews/review/' . $key);
+        $this->assertResponseOk();
+        $this->assertResponseContains('S1 Beton &lt;test&gt;');
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $cards = $page->querySelectorAll('[data-anchor]');
+        $this->assertCount(2, $cards);
+        $this->assertSame($targets[1], json_decode($cards[0]->getAttribute('data-anchor'), true));
+        $this->assertSame($targets[0], json_decode($cards[1]->getAttribute('data-anchor'), true));
+        $this->configRequest($ajax);
+        $this->post('/reviews/decide/' . $key, $note + [
+            'review_version' => '2', 'annotation_id' => $cards[0]->getAttribute('data-id'),
+            'annotation_action' => 'move', 'annotation' => json_encode($targets[4]),
+        ]);
+        $this->assertResponseCode(204);
+        $files = $this->bcfFiles('/reviews/bcf/' . $key);
+        $archive = implode('', $files);
+        $this->assertStringContainsString($targets[0]['quote'], $archive);
+        $this->assertStringContainsString($targets[4]['quote'], $archive);
+        $this->assertStringNotContainsString('S1 Beton', $archive);
+
+        $this->cleanupMockResponses();
+        $this->mockClientGet(self::URL_BASE . '/' . self::FIRST, $this->newClientResponse(503));
+        $this->get('/reviews/review/' . $key);
+        $this->assertResponseOk();
+        $this->assertResponseContains('Izdaje trenutno ni mogoče odpreti');
+        $this->assertResponseContains($targets[4]['quote']);
+        $this->assertResponseNotContains('data-review-form="mark"');
+    }
+
+    public function testRejectInvalidConstructionAndLayerTargets(): void
+    {
+        $this->attach();
+        $revision = $this->fetchTable('Revisions')->find()->firstOrFail();
+        $target = [
+            'composite' => '33333333-aaaa-4444-8111-eeeeeeeeeeee',
+            'layer' => null, 'quote' => 'Z01 · Zunanja stena',
+        ];
+        $this->mockContent();
+        foreach ([['layer' => 3], ['composite' => 'unknown'], ['quote' => 'Druga sestava']] as $invalid) {
+            $this->configRequest(['headers' => ['X-Requested-With' => 'XMLHttpRequest']]);
+            $this->post('/reviews/decide/' . self::PROJECT . '/' . $revision->id, [
+                'decision' => 'comment', 'comment' => 'Napaka', 'annotation' => json_encode($invalid + $target),
+            ]);
+            $this->assertResponseCode(422);
+        }
+        $this->assertSame(0, $this->fetchTable('Revisions')->get($revision->id)->review_version);
     }
 
     public function testLinkFollowsArchiveInRegisterNavigation(): void

@@ -6,6 +6,7 @@ namespace App\Lib\Review;
 use App\Lib\StorageException;
 use App\Lib\Viewer\AnnotatableInterface;
 use App\Lib\Viewer\ViewerRegistry;
+use Cake\Datasource\EntityInterface;
 
 final readonly class ReviewAnnotation
 {
@@ -20,9 +21,9 @@ final readonly class ReviewAnnotation
     /**
      * The protected revision determines the allowed payload, independently of client input.
      */
-    public static function parse(string $path, mixed $input): self
+    public static function parse(string|EntityInterface $file, mixed $input): self
     {
-        $viewer = ViewerRegistry::resolve($path);
+        $viewer = ViewerRegistry::resolve($file);
         if (!$viewer instanceof AnnotatableInterface || !is_string($input) || strlen($input) > 1500000) {
             throw new StorageException(__('Select a point on the submitted document.'));
         }

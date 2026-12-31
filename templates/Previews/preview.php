@@ -43,6 +43,8 @@ if (is_string($search) && $search !== '') {
             'primary' => $path . ' · ' . ($trash ? __('Moved to Trash') : __('Working copy')),
             'filename' => $filename, 'viewerPath' => $path,
         ]) ?>
+    <?php else : ?>
+        <?= $this->element('no_preview', compact('filename')) ?>
     <?php endif; ?>
     <div class="preview-footer">
         <?= $this->element('file_download') ?>

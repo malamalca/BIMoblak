@@ -9,4 +9,5 @@ enum AnnotationMode
     case Page;
     case Model;
     case Text;
+    case Composite;
 }

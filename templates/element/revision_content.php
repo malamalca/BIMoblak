@@ -7,12 +7,14 @@ use App\Lib\Workflow;
 $unshared = array_any($events, fn($event) => $event->action === 'unshared');
 ?>
 <?php if ($revision->source_revision) : ?>
-    <?= $this->element($revision->document->source_type === 'BIMquants' ? 'bimquants' : 'bimcomposites') ?>
+    <?= $this->element($viewer?->element() ?? 'bimquants', ['annotate' => $annotate ?? false]) ?>
 <?php elseif ($viewer) : ?>
     <?= $this->element($viewer->element(), [
         'primary' => Workflow::destination($doc) . sprintf(' · R%02d', $revision->number),
         'filename' => $filename,
     ]) ?>
+<?php else : ?>
+    <?= $this->element('no_preview', compact('filename')) ?>
 <?php endif; ?>
 <?php if (array_any($events, fn($event) => $event->action === 'revoked')) : ?>
     <p class="message error" role="alert">

@@ -1,5 +1,6 @@
 import {discussion} from './discussion.mjs';
 import {createEditor} from './editor.mjs';
+import {CompositeAdapter} from './composites.mjs';
 import {SheetAdapter, ModelAdapter} from '../viewer/pins.mjs';
 
 function connect(tools) {
@@ -95,6 +96,9 @@ function connect(tools) {
         get placing() { return editing?.placing; },
         cancel: () => editing?.cancel(),
     };
+    if (surface.dataset.composites !== undefined) {
+        surface.reviewNotes.ready(new CompositeAdapter(surface, surface.reviewNotes));
+    }
 }
 
 connect(document.querySelector('.review-notes'));

@@ -36,9 +36,9 @@ $milestones = ['author' => 'Submitted', 'shared' => 'Shared', 'published' => 'Pu
     <?= $this->Html->script('annotations', ['defer' => true, 'timestamp' => 'force']) ?>
 <?php endif; ?>
 <section class="document-card file-preview">
-    <div class="<?= $viewer || $revision->source_revision ? 'review-grid' : 'review-only' ?>">
+    <div class="review-grid">
         <div class="review-preview">
-            <?= $this->element('revision_content', compact('filename', 'states')) ?>
+            <?= $this->element('revision_content', compact('filename', 'states', 'annotate')) ?>
             <div class="preview-footer">
                 <?= $this->element('file_download') ?>
                 <p>

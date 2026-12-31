@@ -64,7 +64,7 @@ final class ReviewDiscussion
                 $annotationId = (int)$id;
             }
             if ($action === 'comment' || $action === 'note_moved') {
-                $annotation = ReviewAnnotation::parse($revision->storage_path, $data['annotation']);
+                $annotation = ReviewAnnotation::parse($revision, $data['annotation']);
             }
         }
 

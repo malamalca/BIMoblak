@@ -78,7 +78,7 @@ class PreviewsController extends PortalController
             'download' => ['controller' => 'Files', 'action' => 'snapshot', $id, $revisionId],
         ]);
         $this->linkedContent($revision);
-        $this->prepareViewer($stage, $revision->source_revision ? null : $revision->storage_path, $revision->checksum);
+        $this->prepareViewer($stage, $revision);
     }
 
     /**

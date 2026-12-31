@@ -27,6 +27,7 @@ $accent: #2e62f0;
     --accent-soft-hover: #dce8ff;
     --accent-faint: #edf4ff;
     --accent-head: #f6f8fb;
+    --accent-row: #f9fbff; // Always lighter than the table header.
     --accent-line: #c5d6fa;
     --accent-line-strong: #a3bbed;
     --accent-tile: #f0f4fc;
@@ -55,6 +56,7 @@ $schemes: (
         --accent-soft-hover: #{color.mix($base, white, 19%)};
         --accent-faint: #{color.mix($base, white, 9%)};
         --accent-head: #{color.mix($base, white, 7.5%)};
+        --accent-row: #{color.mix($base, white, 3.5%)};
         --accent-line: #{color.mix($base, white, 32%)};
         --accent-line-strong: #{color.mix($base, white, 48%)};
         --accent-tile: #{color.mix($base, white, 10%)};
@@ -183,6 +185,8 @@ nav a { color: #535b68; white-space: nowrap; }
     a:hover { background: var(--accent-soft-hover); text-decoration: none; }
     [aria-current], [aria-current]:hover { background: var(--accent); color: white; }
 }
+// The colored menu takes the place of the line below the header.
+[data-scheme] main:has(> .primary) > .switches { margin-bottom: 0; border-bottom: 0; }
 .views {
     gap: 4px;
     font-size: 13px;
@@ -432,8 +436,8 @@ small { color: #6a6e78; margin-left: 6px; font-size: 11px; }
         cursor: pointer;
         -webkit-touch-callout: none;
         &:hover, &:focus-within, &.selected {
-            background: var(--accent-faint);
-            td { background: var(--accent-faint); }
+            background: var(--accent-row);
+            td { background: var(--accent-row); }
         }
     }
 }
@@ -914,7 +918,7 @@ small { color: #6a6e78; margin-left: 6px; font-size: 11px; }
     h2 { font-size: 15px; }
     td { padding: 12px 0; }
 }
-main:has(.pdf-reader, .image-reader, .review-grid .markdown-reader) { max-width: 1540px; }
+main:has(.pdf-reader, .image-reader, .review-grid :is(.markdown-reader, .no-preview)) { max-width: 1540px; }
 .image-reader {
     display: grid;
     place-items: center;
@@ -957,9 +961,22 @@ main:has(.pdf-reader, .image-reader, .review-grid .markdown-reader) { max-width:
         &:has(> .pdf-reader, > .image-reader, > .markdown-reader) { position: sticky; top: 8px; }
     }
 }
-.review-only {
-    max-width: 620px;
-    .review-preview { margin-bottom: 12px; }
+.no-preview {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 6px;
+    min-height: min(420px, 50dvh);
+    padding: 24px;
+    border: 1px solid #dfe4eb;
+    border-radius: 12px;
+    background: #f6f7f9;
+    color: #535b68;
+    text-align: center;
+    overflow-wrap: anywhere;
+    svg { width: 44px; height: 44px; margin-bottom: 6px; color: #8a93a1; }
+    strong { color: #202124; font-weight: 600; }
+    .btn { margin-top: 10px; }
 }
 .review-panel {
     min-width: 0;
@@ -1431,6 +1448,7 @@ main:has(.pdf-reader, .image-reader, .review-grid .markdown-reader) { max-width:
 }
 @media (max-width: 840px) {
     .review-grid { grid-template-columns: minmax(0, 1fr); }
+    .no-preview { min-height: 180px; }
     .pdf-window { height: 58vh; }
     .review-preview .markdown-window { max-height: 58dvh; }
     .pdf-tools { gap: 4px; padding: 6px 2px; }

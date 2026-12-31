@@ -5,19 +5,21 @@ namespace App\Controller;
 
 use App\Lib\Viewer\IfcViewer;
 use App\Lib\Viewer\ViewerRegistry;
+use Cake\Datasource\EntityInterface;
 
 trait ViewerTrait
 {
     /**
      * The primary file can be a draft. Additional coordination layers are current, readable releases.
      */
-    private function prepareViewer(string $stage, ?string $filename, ?string $primaryChecksum = null): void
+    private function prepareViewer(string $stage, string|EntityInterface $file): void
     {
-        $viewer = $filename !== null ? ViewerRegistry::resolve($filename) : null;
+        $viewer = ViewerRegistry::resolve($file);
         $this->set('viewer', $viewer);
         if (!$viewer instanceof IfcViewer) {
             return;
         }
+        $primaryChecksum = is_string($file) ? null : $file->checksum;
         $layers = [];
         $query = $this->fetchTable('Revisions')->find()->contain(['Documents'])
             ->where([

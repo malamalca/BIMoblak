@@ -23,7 +23,13 @@ Ob izdaji BIMcomposites pošlje podpisano obvestilo s seznamom izdaj. BIMoblak s
 
 BIMoblak hrani identifikatorje, datum, opis, ime avtorja in podatke o pregledu. Kot lokalni oddajatelj je evidentiran uporabnik, ki je povezal dokument. Njegove pravice se preverjajo pri vsakem uvozu. Če jih izgubi, naj drugi vodja ponovno poveže isti dokument. Pri neodvisnem pregledu mora odločitev sprejeti drug uporabnik.
 
-Ob odprtju BIMoblak preveri pravice bralca in pridobi vsebino natanko izbrane izdaje. Povezava nazaj v izvorno aplikacijo zahteva njeno prijavo. Objave in skupna raba veljajo v portalu. Privzeti namen je pregled. Nova izdaja ne zamenja prejšnje objave, dokler je vodja ne objavi. Pripombe veljajo za celotno revizijo.
+Ob odprtju BIMoblak preveri pravice bralca in pridobi vsebino natanko izbrane izdaje. Povezava nazaj v izvorno aplikacijo zahteva njeno prijavo. Objave in skupna raba veljajo v portalu. Privzeti namen je pregled. Nova izdaja ne zamenja prejšnje objave, dokler je vodja ne objavi.
+
+## Pripombe na sestave in sloje
+
+V **Pregledu** izbrane revizije razprite sestavo. Če ste pristojni za pregled, izberite **Pripomba na sestavo** pod njenim naslovom ali ikono oblačka s plusom v vrstici sloja. Na zavihku **Pripombe** preverite izbrano mesto, vpišite besedilo in kliknite **Shrani pripombo**. Splošno pripombo na celotno revizijo lahko še vedno dodate na zavihku **Odločitev**.
+
+Klik na pripombo razpre sestavo in označi izbrano mesto. Klik na oštevilčeno oznako odpre pogovor. Številke slojev sledijo prikazanim vrsticam in preskočijo naslove skupin. Pripombe ostanejo v BIMoblaku pri pregledani reviziji. Izvoz BCF vključuje oznako in ime sestave ter pri pripombah na sloje tudi številko in opis sloja.
 
 ## Motnje in preklic
 

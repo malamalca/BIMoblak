@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 $composites = $sourceContent;
+$review = $annotate && $composites;
 $layerCount = static function (int $count): string {
     return $count . ' ' . match ($count % 100) {
         1 => 'sloj',
@@ -19,8 +20,18 @@ $thickness = static function (string $display): string {
     return str_replace('-', '–', (string)preg_replace('/(?:^|(?<=-))0+(?=\d)/', '', $display));
 };
 ?>
-<section class="composites-view">
+<section class="composites-view"<?= $review ? ' data-review-workspace data-review-surface data-composites' : '' ?>>
     <?= $this->element('source_heading') ?>
+    <?php if ($review && $canDecide) : ?>
+        <template data-add-composite-note>
+            <button type="button" class="composite-add">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 18H3V4h18v14h-9l-5 4v-4Z M12 7v8M8 11h8"/>
+                </svg>
+                <span>Pripomba na sestavo</span>
+            </button>
+        </template>
+    <?php endif; ?>
     <?php if ($composites === null) : ?>
         <p class="message error" role="alert">Izdaje trenutno ni mogoče odpreti.
             Preverite povezavo z BIMcomposites ali poskusite pozneje.</p>
@@ -34,7 +45,10 @@ $thickness = static function (string $display): string {
             </div>
         <?php endif; ?>
         <?php foreach ($composites as $index => $item) : ?>
-            <?php $count = count(array_filter($item['layers'], static fn($layer) => !isset($layer['heading']))); ?>
+            <?php
+            $targets = $review ? $viewer->targets($item, $index) : [];
+            $count = count(array_filter($item['layers'], static fn($layer) => !isset($layer['heading'])));
+            ?>
             <details class="composite-card"<?= $index === 0 ? ' open' : '' ?>>
                 <summary>
                     <span class="composite-code"><?= h($item['code']) ?></span>
@@ -42,6 +56,9 @@ $thickness = static function (string $display): string {
                     <span class="composite-info">
                         <span><?= h($layerCount($count)) ?></span>
                         <span>Zadnja sprememba <?= sprintf('R%02d', $item['changed']) ?></span>
+                        <?php if ($review) : ?>
+                            <span data-composite-count hidden></span>
+                        <?php endif; ?>
                     </span>
                     <span class="composite-total">
                         <small>Skupaj</small>
@@ -49,6 +66,9 @@ $thickness = static function (string $display): string {
                     </span>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                 </summary>
+                <?php if ($review) : ?>
+                    <div data-composite-target="<?= h(json_encode($targets[0], JSON_THROW_ON_ERROR)) ?>"></div>
+                <?php endif; ?>
                 <?php if ($count) : ?>
                     <table aria-label="<?= h('Sloji konstrukcije ' . $item['code']) ?>">
                         <thead>
@@ -63,6 +83,11 @@ $thickness = static function (string $display): string {
                                 <tr>
                                     <td><?= $position ?></td>
                                     <td>
+                                        <?php if ($review) : ?>
+                                            <span data-composite-target="<?=
+                                                h(json_encode($targets[$position], JSON_THROW_ON_ERROR))
+                                            ?>"></span>
+                                        <?php endif; ?>
                                         <?php if ($layer['code'] !== '') : ?>
                                             <strong><?= h($layer['code']) ?></strong>
                                         <?php endif; ?>

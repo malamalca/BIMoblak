@@ -22,7 +22,7 @@ function element(fields = {}) {
     };
 }
 
-function panel({preview = true, writable = true} = {}) {
+function panel({preview = true, writable = true, composites} = {}) {
     const count = element();
     const tab = element({'[data-count]': count});
     const card = element();
@@ -37,6 +37,14 @@ function panel({preview = true, writable = true} = {}) {
         after(layer) { this.layer = layer; },
         getBoundingClientRect: () => ({left: 10, top: 20, width: 100, height: 200}),
     });
+    if (composites) {
+        surface.dataset.composites = '';
+        surface['[data-composite-target]'] = composites.slots;
+        surface['[data-composite-count]'] = [composites.count];
+        surface['[data-add-composite-note]'] = writable
+            ? {content: {firstElementChild: {cloneNode: () => element()}}} : null;
+        item.dataset.anchor = composites.slots[1].dataset.compositeTarget;
+    }
     const mark = element({disabled: true});
     const options = element({hidePopover() {}});
     const form = element({
@@ -56,7 +64,7 @@ function panel({preview = true, writable = true} = {}) {
     const document = element({
         '.review-notes': tools, '.review-tabs': element(), '.review-history': element(),
         '.review-preview [data-review-surface]': preview ? surface : null,
-        getElementById: () => tab, createElement: () => element(),
+        getElementById: () => tab, createElement: () => element({closest: () => composites?.details}),
     });
     runInNewContext(script, {document, window: element()});
     return {surface, notes: surface.reviewNotes, mark, form, item, count, editor, card, list, options};
@@ -129,4 +137,55 @@ test('A text viewer finishes placement on selection without creating a snapshot'
     assert.equal(notes.placing, false);
     assert.deepEqual(rendered, anchor);
     assert.deepEqual(JSON.parse(form.elements.annotation.value), anchor);
+});
+
+function construction() {
+    const count = element();
+    const details = element({open: false, '[data-composite-count]': count});
+    const slots = [null, 1, 2].map(layer => element({
+        dataset: {compositeTarget: JSON.stringify({composite: 'Z01', layer, quote: 'Stena ' + layer})},
+        closest: () => details,
+    }));
+    return {slots, details, count};
+}
+
+test('Construction and layer buttons start distinct drafts and preserve text on retargeting', () => {
+    const composites = construction();
+    const {form, editor, notes, mark} = panel({composites});
+    const [whole, first, second] = composites.slots;
+    whole.children[0].onclick();
+    assert.equal(editor.hidden, false);
+    assert.equal(notes.placing, false);
+    assert.equal(second.children[0].disabled, true);
+    assert.equal(JSON.parse(form.elements.annotation.value).layer, null);
+    form.elements.comment.value = 'Debelina';
+    form['[data-move-pin]'].onclick();
+    assert.equal(second.children[0].disabled, false);
+    second.children[0].onclick();
+    assert.equal(JSON.parse(form.elements.annotation.value).layer, 2);
+    assert.equal(form.elements.comment.value, 'Debelina');
+    form['[data-cancel]'].onclick();
+    assert.equal(whole.children[0].disabled, false);
+    mark.onclick();
+    first.children[0].onclick();
+    assert.equal(JSON.parse(form.elements.annotation.value).layer, 1);
+});
+
+test('Read-only construction notes open the matching row and respect the discussion filter', () => {
+    const composites = construction();
+    const {item, card, options} = panel({composites, writable: false});
+    const [whole, first, second] = composites.slots;
+    assert.equal(whole.children.length + second.children.length, 0);
+    const pin = first.children[0];
+    assert.equal(pin.textContent, '#1');
+    assert.equal(composites.count.hidden, false);
+    item.onclick();
+    assert.equal(composites.details.open, true);
+    assert.equal(pin['aria-pressed'], 'true');
+    pin.onclick();
+    assert.equal(item['aria-pressed'], 'false');
+    card.matches = () => false;
+    options.onclick({target: {closest: () => ({dataset: {status: 'resolved'}})}});
+    assert.equal(pin.hidden, true);
+    assert.equal(composites.count.hidden, true);
 });

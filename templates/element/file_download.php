@@ -1,17 +1,11 @@
 <?php
 declare(strict_types=1);
 
-if (!empty($revision->source_revision)) {
+// Without a viewer, the no_preview element shows the download button.
+if (!$viewer || !empty($revision->source_revision)) {
     return;
 }
 
 /** @var \App\View\AppView $this */
 ?>
-<?php if ($viewer) : ?>
-    <p><?= $this->Html->link(__('Download file'), $download) ?></p>
-<?php else : ?>
-    <p class="message">
-        <?= h(__('Preview is not available for this file type.')) ?>
-        <?= $this->Html->link(__('Download file'), $download, ['class' => 'btn', 'role' => 'button']) ?>
-    </p>
-<?php endif; ?>
+<p><?= $this->Html->link(__('Download file'), $download) ?></p>

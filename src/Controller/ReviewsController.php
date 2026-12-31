@@ -90,7 +90,7 @@ class ReviewsController extends PortalController
             'qr' => $this->revisionQr($revision),
         ]);
         $this->linkedContent($revision);
-        $this->prepareViewer($stage, $revision->source_revision ? null : $revision->storage_path, $revision->checksum);
+        $this->prepareViewer($stage, $revision);
     }
 
     /**
