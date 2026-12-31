@@ -17,6 +17,15 @@ use App\Lib\Workflow;
                 data-area="<?= h(__('Pick corners in order. Click the first point to finish. Esc exits.')) ?>"
                 data-invalid="<?= h(__('Use points on one plane and avoid crossing edges.')) ?>"></div>
             <p role="status"></p>
+            <div class="clash-focus" hidden>
+                <button type="button" data-previous-hit aria-label="<?= h(__('Previous clash')) ?>">‹</button>
+                <strong data-hit-number></strong>
+                <button type="button" data-next-hit aria-label="<?= h(__('Next clash')) ?>">›</button>
+                <span data-hit-a></span>
+                <span data-hit-b></span>
+                <span data-hit-volume></span>
+                <button type="button" data-clash-reset aria-label="<?= h(__('Default view')) ?>">×</button>
+            </div>
             <div class="walk-pad" hidden>
                 <?php
                 $moves = [
@@ -128,8 +137,8 @@ use App\Lib\Workflow;
         )) ?>
     </div>
     <div class="ifc-info">
-        <div>
-            <strong><?= h(__('Models')) ?></strong>
+        <div class="ifc-models">
+            <h2><?= h(__('Models')) ?> <span data-model-count></span></h2>
             <label><input type="checkbox" checked data-src="<?= $this->Url->build($download) ?>"
                 data-name="<?= h($primary) ?>" data-zip="<?= (int)str_ends_with(strtolower($filename), '.ifczip') ?>">
                 <?= h($primary) ?></label>
@@ -156,10 +165,60 @@ use App\Lib\Workflow;
                 </label>
             <?php endforeach; ?>
         </div>
-        <div>
-            <strong><?= h(__('Element properties')) ?></strong>
+        <div class="ifc-properties">
+            <h2><?= h(__('Element properties')) ?></h2>
             <div data-properties><?= h(__('Select a model element to inspect it.')) ?></div>
         </div>
+        <section class="ifc-clashes"
+            data-running="<?= h(__('Checking geometry…')) ?>"
+            data-error="<?= h(__('Could not complete the clash check.')) ?>"
+            data-empty="<?= h(__('No clashes found.')) ?>"
+            data-count="<?= h(__('Clashes found')) ?>"
+            data-none="<?= h(__('No physical elements to check.')) ?>"
+            data-skipped="<?= h(__('Elements with unchecked geometry')) ?>"
+            data-failed="<?= h(__('Unchecked pairs')) ?>"
+            data-limit="<?= h(__('Result limit reached. The check is incomplete.')) ?>">
+            <div class="clash-title">
+                <h2><?= h(__('Clash detection')) ?></h2>
+                <button type="button" data-clash-export class="outline" hidden><?= h(__('Export CSV')) ?></button>
+            </div>
+            <div class="clash-settings">
+                <label><?= h(__('Scope')) ?>
+                    <select data-scope>
+                        <option value="within"><?= h(__('Within each model')) ?></option>
+                        <option value="between"><?= h(__('Between models')) ?></option>
+                        <option value="all"><?= h(__('All visible elements')) ?></option>
+                    </select>
+                </label>
+                <label><?= h(__('Minimum overlap')) ?> (cm³)
+                    <input type="number" min="0" step="any" value="1" required data-min-volume>
+                </label>
+                <button type="button" data-check-clashes disabled><?= h(__('Check clashes')) ?></button>
+                <button type="button" data-cancel-check class="outline" hidden><?= h(__('Cancel')) ?></button>
+            </div>
+            <div class="clash-summary">
+                <output data-check-status aria-live="polite"></output>
+                <input type="search" data-clash-filter hidden
+                    placeholder="<?= h(__('Filter by model or element')) ?>"
+                    aria-label="<?= h(__('Filter by model or element')) ?>">
+            </div>
+            <details data-clash-warning hidden>
+                <summary></summary>
+                <div></div>
+            </details>
+            <div class="clash-heading" hidden>
+                <span>#</span>
+                <span><?= h(__('Element A')) ?></span>
+                <span><?= h(__('Element B')) ?></span>
+                <span><?= h(__('Overlap')) ?> ↓</span>
+            </div>
+            <div data-clash-list></div>
+            <div class="clash-pages" hidden>
+                <button type="button" class="outline" data-clash-prev><?= h(__('Previous page')) ?></button>
+                <span></span>
+                <button type="button" class="outline" data-clash-next><?= h(__('Next page')) ?></button>
+            </div>
+        </section>
     </div>
     <?= $this->Form->create(null, [
         'url' => ['controller' => 'Previews', 'action' => 'capture', $project->id],

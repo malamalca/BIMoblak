@@ -1,20 +1,21 @@
 <?php
 declare(strict_types=1);
 
-namespace App\Lib;
+namespace App\Lib\Storage;
 
+use App\Lib\Location;
+use App\Lib\StorageException;
 use Cake\Core\Configure;
 use Cake\Log\Log;
-use Psr\Http\Message\UploadedFileInterface;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
- * One short-lived File Station session per operation. Keep credentials and session IDs out of URLs.
+ * Synology File Station. Use one short-lived session per operation. Keep credentials and session IDs out of URLs.
  */
-final class FileStation
+final class SynologyStorage implements StorageInterface
 {
     private HttpClientInterface $http;
     private string $url;
@@ -26,27 +27,18 @@ final class FileStation
     public function __construct(?HttpClientInterface $http = null)
     {
         $this->http = $http ?? Configure::read('Cde.http') ?? HttpClient::create();
-        $this->url = self::baseUrl();
-        if (
-            !filter_var($this->url, FILTER_VALIDATE_URL) || !str_starts_with($this->url, 'https://') ||
-            array_intersect(['user', 'pass', 'query', 'fragment'], array_keys((array)parse_url($this->url))) ||
-            !Configure::read('Cde.account') || !Configure::read('Cde.password')
-        ) {
+        $this->url = self::server();
+        if (!ServerConfig::valid()) {
             throw new StorageException(__('Check the File Station HTTPS URL and service account.'));
         }
     }
 
     /**
-     * Accept a bare NAS hostname with an optional port. Never downgrade to HTTP.
+     * File Station paths are the same for every account, so the address alone identifies the server.
      */
-    public static function baseUrl(): string
+    public static function server(): string
     {
-        $url = rtrim(trim((string)Configure::read('Cde.url')), '/');
-        if (preg_match('/^[a-z0-9.-]+(?::[0-9]+)?$/iD', $url)) {
-            return 'https://' . $url;
-        }
-
-        return $url;
+        return ServerConfig::url();
     }
 
     /**
@@ -149,14 +141,14 @@ final class FileStation
                 throw new StorageException($message, $code);
             }
             if ($api === 'SYNO.FileStation.List' && $code === 408) {
-                throw new StorageException(__('File Station could not find the path (408).'), $code);
+                throw new PathNotFoundException(__('File Station could not find the path (408).'), $code);
             }
             if (
                 ($api === 'SYNO.FileStation.CopyMove' && in_array($code, [414, 1003], true)) ||
                 ($api === 'SYNO.FileStation.Upload' && in_array($code, [414, 1805], true))
             ) {
-                // Each API reports an existing name differently. Callers recognize only the common code.
-                throw new StorageException(__('A file already exists at the destination.'), 414);
+                // Each API reports an existing name differently. Callers recognize only the common exception.
+                throw new FileExistsException(__('A file already exists at the destination.'), 414);
             }
             throw new StorageException(__('File Station failed ({0}).', $code));
         }
@@ -171,9 +163,9 @@ final class FileStation
     /**
      * Refuse partial listings so an interrupted crawl cannot look like mass deletion.
      *
-     * @return iterable<array>
+     * @return iterable<\App\Lib\Storage\StorageItem>
      */
-    public function listing(string $folder, bool $directoriesOnly = false): iterable
+    public function listing(string $folder, bool $foldersOnly = false): iterable
     {
         $seen = [];
         $offset = 0;
@@ -203,81 +195,39 @@ final class FileStation
                 }
                 $seen[$name] = true;
                 $offset++;
-                if (Location::validName($name) && (!$directoriesOnly || $item['isdir'])) {
-                    yield $item;
+                if (Location::validName($name) && (!$foldersOnly || $item['isdir'])) {
+                    $size = $item['additional']['size'] ?? null;
+                    $mtime = $item['additional']['time']['mtime'] ?? null;
+                    yield new StorageItem(
+                        $name,
+                        $item['path'],
+                        $item['isdir'],
+                        is_int($size) ? $size : null,
+                        is_int($mtime) ? $mtime : null,
+                    );
                 }
             }
         } while ($offset < $total);
     }
 
     /**
-     * A new project must never reuse a pre-existing directory or create a missing company root.
+     * @inheritDoc
      */
-    public function createProjectFolder(string $root, string $name): void
+    public function createFolder(string $parent, string $name): void
     {
         $this->call('SYNO.FileStation.CreateFolder', 'create', [
-            'folder_path' => json_encode([$root], JSON_THROW_ON_ERROR),
+            'folder_path' => json_encode([$parent], JSON_THROW_ON_ERROR),
             'name' => json_encode([$name], JSON_THROW_ON_ERROR),
             'force_parent' => 'false',
         ]);
     }
 
     /**
-     * Parents precede children so a newly created subtree needs no additional NAS lookups.
-     *
-     * @return list<string>
+     * Send several folders in one request. DSM creates them in the given order.
      */
-    private function stagePaths(array $stage): array
+    public function createFolders(array $paths): void
     {
-        $folder = $stage['folder'];
-        $paths = [$folder, $folder . '/01_WIP', $folder . '/02_SHARED', $folder . '/03_PUBLISHED'];
-        foreach ($stage['disciplines'] as $discipline) {
-            $paths[] = $folder . '/01_WIP/' . $discipline;
-            $paths[] = $folder . '/02_SHARED/' . $discipline;
-        }
-
-        return $paths;
-    }
-
-    /**
-     * Only request missing directories. Remember which standard paths CDE can later clean up.
-     */
-    public function provision(string $project, array $stages, ?array $existing = null): array
-    {
-        $common = ['00_PROJECT', '04_CONSTRUCTION', '06_HANDOVER', '_CDE_STORAGE'];
-        $candidates = $existing === null ? array_fill_keys($common, null) : [];
-        foreach ($stages as $code => $stage) {
-            $paths = $this->stagePaths($stage);
-            $previous = isset($existing[$code]) ? $this->stagePaths($existing[$code]) : [];
-            $stages[$code]['managed'] = array_values(array_intersect($existing[$code]['managed'] ?? [], $paths));
-            foreach (array_diff($paths, $previous) as $path) {
-                $candidates[$path] = $code;
-            }
-        }
-        $listings = $missing = [];
-        foreach ($candidates as $path => $code) {
-            $full = $project . '/' . $path;
-            $parent = dirname($full);
-            if (!isset($listings[$parent])) {
-                $listings[$parent] = [];
-                foreach ($this->listing($parent) as $entry) {
-                    $listings[$parent][mb_strtolower($entry['name'])] = $entry;
-                }
-            }
-            $entry = $listings[$parent][mb_strtolower(basename($full))] ?? null;
-            if ($entry !== null) {
-                if (!$entry['isdir'] || $entry['path'] !== $full) {
-                    throw new StorageException(__('Unexpected File Station entry.'));
-                }
-                continue;
-            }
-            $listings[$full] = [];
-            $missing[] = $full;
-            if ($code !== null) {
-                $stages[$code]['managed'][] = $path;
-            }
-        }
-        foreach (array_chunk($missing, 30) as $batch) {
+        foreach (array_chunk($paths, 30) as $batch) {
             $parents = $names = [];
             foreach ($batch as $path) {
                 $parents[] = dirname($path);
@@ -289,44 +239,21 @@ final class FileStation
                 'force_parent' => 'true',
             ]);
         }
-
-        return $stages;
-    }
-
-    /**
-     * Visit only previously configured directories, children first. Never enumerate arbitrary
-     * subtrees for removal or touch project-wide folders.
-     */
-    public function removeUnusedFolders(string $project, array $previous, array $stages): void
-    {
-        foreach ($previous as $code => $old) {
-            $known = array_intersect($this->stagePaths($old), $old['managed'] ?? []);
-            $keep = isset($stages[$code]) ? $this->stagePaths($stages[$code]) : [];
-            $removed = array_diff($known, $keep);
-            usort($removed, static fn($a, $b) => substr_count($b, '/') <=> substr_count($a, '/'));
-            foreach ($removed as $path) {
-                $this->removeEmptyFolder($project . '/' . $path);
-            }
-        }
     }
 
     /**
      * Use the unfiltered listing including hidden and temporary files. File Station must also
      * reject deletion if a file appears between the listing and the delete request.
      */
-    private function removeEmptyFolder(string $path): void
+    public function removeEmptyFolder(string $path): void
     {
         try {
             $listing = $this->call('SYNO.FileStation.List', 'list', [
                 'folder_path' => json_encode($path, JSON_THROW_ON_ERROR),
                 'offset' => 0, 'limit' => 1,
             ]);
-        } catch (StorageException $e) {
-            if ($e->getCode() === 408) {
-                return;
-            }
-
-            throw $e;
+        } catch (PathNotFoundException) {
+            return;
         }
         if (($listing['total'] ?? null) !== 0 || ($listing['files'] ?? null) !== []) {
             return;
@@ -346,19 +273,12 @@ final class FileStation
         $this->checkFile($source, $size, $mtime);
         try {
             foreach ($this->listing($destination) as $entry) {
-                if ($entry['name'] === basename($source)) {
-                    throw new StorageException(__('A file already exists at the destination.'), 414);
+                if ($entry->name === basename($source)) {
+                    throw new FileExistsException(__('A file already exists at the destination.'), 414);
                 }
             }
-        } catch (StorageException $e) {
-            if ($e->getCode() !== 408) {
-                throw $e;
-            }
-            $this->call('SYNO.FileStation.CreateFolder', 'create', [
-                'folder_path' => json_encode([dirname($destination)], JSON_THROW_ON_ERROR),
-                'name' => json_encode([basename($destination)], JSON_THROW_ON_ERROR),
-                'force_parent' => 'true',
-            ]);
+        } catch (PathNotFoundException) {
+            $this->createFolders([$destination]);
         }
         $task = $this->call('SYNO.FileStation.CopyMove', 'start', [
             'path' => json_encode([$source], JSON_THROW_ON_ERROR),
@@ -390,7 +310,7 @@ final class FileStation
     public function discardStaged(string $path): void
     {
         $folder = dirname($path);
-        if (!preg_match('~/_CDE_STORAGE/_STAGING/[a-f0-9]{32}$~D', $folder)) {
+        if (!preg_match(self::STAGING, $folder)) {
             throw new StorageException(__('Invalid revision path.'));
         }
         $listing = $this->call('SYNO.FileStation.List', 'list', [
@@ -403,39 +323,6 @@ final class FileStation
             ]);
         }
         $this->removeEmptyFolder($folder);
-    }
-
-    /**
-     * Check the same file restrictions for uploads and previews of an MCP upload.
-     */
-    public static function validateUpload(UploadedFileInterface $file): void
-    {
-        $name = (string)$file->getClientFilename();
-        if (
-            $file->getError() !== UPLOAD_ERR_OK || !Location::validName($name) ||
-            !$file->getSize() || $file->getSize() > Configure::read('Cde.maxUploadBytes') ||
-            !in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), (array)Configure::read('Cde.extensions'), true)
-        ) {
-            throw new StorageException(__('Check the file name, type and upload size.'));
-        }
-    }
-
-    /**
-     * Send a validated file as the final part of a multipart upload.
-     */
-    public function upload(string $folder, UploadedFileInterface $file): void
-    {
-        self::validateUpload($file);
-        $name = (string)$file->getClientFilename();
-        $stream = $file->getStream()->detach();
-        if (!is_resource($stream)) {
-            throw new StorageException(__('Could not open the uploaded file.'));
-        }
-        try {
-            $this->uploadStream($folder, $name, $stream);
-        } finally {
-            fclose($stream);
-        }
     }
 
     /**
@@ -481,7 +368,7 @@ final class FileStation
     /**
      * Refuse a stale selection or an edit during a transfer.
      */
-    public function checkFile(string $path, int $size, int $mtime): void
+    private function checkFile(string $path, int $size, int $mtime): void
     {
         if ($this->metadata($path) !== [$size, $mtime]) {
             throw new StorageException(__('The working file changed. Refresh and try again.'));
@@ -501,37 +388,11 @@ final class FileStation
         $response = $this->call('SYNO.FileStation.Download', 'download', [
             'path' => json_encode([$path], JSON_THROW_ON_ERROR), 'mode' => '"download"',
         ]);
-        $stream = tmpfile();
-        if (!$stream) {
-            throw new StorageException(__('File Station could not return the file.'));
-        }
-        foreach ($this->http->stream($response) as $chunk) {
-            $bytes = $chunk->getContent();
-            if (fwrite($stream, $bytes) !== strlen($bytes) || ftell($stream) > $size) {
-                throw new StorageException(__('Download interrupted.'));
-            }
-        }
-        if (ftell($stream) !== $size) {
-            throw new StorageException(__('Download interrupted.'));
-        }
+        $stream = FileTransfer::receive($this->http, $response, $size);
         if ($mtime !== null) {
             $this->checkFile($path, $size, $mtime);
         }
-        rewind($stream);
 
         return $stream;
-    }
-
-    /**
-     * @param resource $stream
-     */
-    public static function checksum($stream, int $size): string
-    {
-        $hash = hash_init('sha256');
-        if (hash_update_stream($hash, $stream) !== $size || !rewind($stream)) {
-            throw new StorageException(__('Download interrupted.'));
-        }
-
-        return hash_final($hash);
     }
 }

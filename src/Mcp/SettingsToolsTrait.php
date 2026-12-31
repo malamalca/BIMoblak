@@ -4,10 +4,11 @@ declare(strict_types=1);
 namespace App\Mcp;
 
 use App\Lib\CdeRole;
-use App\Lib\FileStation;
 use App\Lib\Location;
 use App\Lib\Register;
 use App\Lib\StageLayout;
+use App\Lib\Storage\StorageInterface;
+use App\Lib\Storage\StorageProvider;
 use App\Lib\StorageException;
 use App\Mcp\Exception\ToolException;
 use App\Policy\ProjectPolicy;
@@ -30,7 +31,7 @@ trait SettingsToolsTrait
             $folders = [];
             if (!$space) {
                 $location = new Location($this->project->owner_id);
-                $folders = (new FileStation())->run(fn($fs) => (new Register($fs, $location))->choices());
+                $folders = StorageProvider::run(fn($fs) => (new Register($fs, $location))->choices());
             }
 
             return [
@@ -51,7 +52,7 @@ trait SettingsToolsTrait
             }
             $location = new Location($this->project->owner_id);
             if (!$this->preview) {
-                (new FileStation())->run(fn($fs) => (new Register($fs, $location))->create($this->project));
+                StorageProvider::run(fn($fs) => (new Register($fs, $location))->create($this->project));
             }
 
             return ['folder' => Location::projectSlug($this->project->no, $this->project->title)];
@@ -147,7 +148,7 @@ trait SettingsToolsTrait
         }
         if (!$this->preview) {
             $location = new Location($this->project->owner_id);
-            (new FileStation())->run(function (FileStation $fs) use (
+            StorageProvider::run(function (StorageInterface $fs) use (
                 $location,
                 $space,
                 $args,

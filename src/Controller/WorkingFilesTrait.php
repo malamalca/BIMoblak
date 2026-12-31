@@ -4,9 +4,11 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Lib\CdeRole;
-use App\Lib\FileStation;
 use App\Lib\Location;
 use App\Lib\Register;
+use App\Lib\Storage\PathNotFoundException;
+use App\Lib\Storage\StorageInterface;
+use App\Lib\Storage\StorageProvider;
 use App\Lib\StorageException;
 use Cake\Http\Exception\ForbiddenException;
 
@@ -40,7 +42,7 @@ trait WorkingFilesTrait
         try {
             $location = new Location($this->project->owner_id);
             $root = $this->fileRoot($stage, $tab === 'trash');
-            [$folder, $visible] = (new FileStation())->run(function (FileStation $fs) use (
+            [$folder, $visible] = StorageProvider::run(function (StorageInterface $fs) use (
                 $location,
                 $root,
                 $stage,
@@ -67,7 +69,7 @@ trait WorkingFilesTrait
             }
         } catch (StorageException $e) {
             // The protected mirror is created on the first move to Trash.
-            if ($tab !== 'trash' || $e->getCode() !== 408) {
+            if ($tab !== 'trash' || !$e instanceof PathNotFoundException) {
                 $this->Flash->error($e->getMessage());
             }
         }

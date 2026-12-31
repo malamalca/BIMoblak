@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Lib;
 
+use App\Lib\Storage\StorageProvider;
 use Cake\Core\Configure;
 use Cake\Datasource\EntityInterface;
 use Cake\ORM\Locator\LocatorAwareTrait;
@@ -68,6 +69,9 @@ final class SyncPlan
      */
     public function company(string $company): array
     {
+        if (!StorageProvider::supportsSmb()) {
+            throw new StorageException(__('SMB permission sync works only with Synology.'));
+        }
         $location = new Location($company);
         $spaces = $this->fetchTable('Spaces')->find()->contain(['Projects'])
             ->where(['Projects.owner_id' => $company])->orderByAsc('Spaces.project_id');

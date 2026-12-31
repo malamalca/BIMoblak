@@ -14,7 +14,11 @@ final class ViewerRegistry
     public static function resolve(string|EntityInterface $file): ?ViewerInterface
     {
         if ($file instanceof EntityInterface && $file->source_revision) {
-            return $file->document->source_type === LinkedDocuments::COMPOSITES ? new CompositeViewer($file) : null;
+            return match ($file->document->source_type) {
+                LinkedDocuments::COMPOSITES => new CompositeViewer($file),
+                LinkedDocuments::QUANTS => new QuantsViewer($file),
+                default => null,
+            };
         }
         $path = is_string($file) ? $file : $file->storage_path;
         static $viewers = [new PdfViewer(), new ImageViewer(), new IfcViewer(), new MarkdownViewer()];

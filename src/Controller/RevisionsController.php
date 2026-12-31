@@ -3,8 +3,9 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Lib\FileStation;
 use App\Lib\Register;
+use App\Lib\Storage\StorageInterface;
+use App\Lib\Storage\StorageProvider;
 use App\Lib\StorageException;
 use App\Lib\Workflow;
 use Cake\Http\Exception\ForbiddenException;
@@ -37,7 +38,7 @@ class RevisionsController extends PortalController
             $purpose = $this->request->getData('purpose');
             $reviewer = $this->reviewer($entry->stage, false, $this->request->getData('reviewer_id'));
             $reissue = $this->request->getData('reissue');
-            $revision = (new FileStation())->run(fn(FileStation $fs) => (new Workflow($fs, $root))->submit(
+            $revision = StorageProvider::run(fn(StorageInterface $fs) => (new Workflow($fs, $root))->submit(
                 $entry,
                 $this->stages[$entry->stage],
                 is_string($purpose) ? trim($purpose) : '',
@@ -78,7 +79,7 @@ class RevisionsController extends PortalController
             $folder = $this->stage($stage);
             $root = dirname($this->stageRoot($folder));
             $reviewer = $this->reviewer($stage, false, $this->request->getData('reviewer_id'));
-            $revision = (new FileStation())->run(fn(FileStation $fs) => (new Workflow($fs, $root))->submit(
+            $revision = StorageProvider::run(fn(StorageInterface $fs) => (new Workflow($fs, $root))->submit(
                 $entry,
                 $this->stages[$stage],
                 is_string($data['purpose'] ?? null) ? trim($data['purpose']) : '',
@@ -146,7 +147,7 @@ class RevisionsController extends PortalController
                 $this->Flash->success($state === 'shared'
                     ? __('Withdrawn from Shared') : __('Publication revoked'));
             } else {
-                $this->Flash->error(__('Withdrawn in CDE. Check the copy in File Station immediately.'));
+                $this->Flash->error(__('Withdrawn in CDE. Check the copy in project storage immediately.'));
             }
         } catch (StorageException $e) {
             $this->Flash->error($e->getMessage());

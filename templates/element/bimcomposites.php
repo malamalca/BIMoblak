@@ -2,7 +2,6 @@
 declare(strict_types=1);
 
 $composites = $sourceContent;
-$review = $annotate && $composites;
 $layerCount = static function (int $count): string {
     return $count . ' ' . match ($count % 100) {
         1 => 'sloj',
@@ -21,17 +20,7 @@ $thickness = static function (string $display): string {
 };
 ?>
 <section class="composites-view"<?= $review ? ' data-review-workspace data-review-surface data-composites' : '' ?>>
-    <?= $this->element('source_heading') ?>
-    <?php if ($review && $canDecide) : ?>
-        <template data-add-composite-note>
-            <button type="button" class="composite-add">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M5 18H3V4h18v14h-9l-5 4v-4Z M12 7v8M8 11h8"/>
-                </svg>
-                <span>Pripomba na sestavo</span>
-            </button>
-        </template>
-    <?php endif; ?>
+    <?= $this->element('source_heading', compact('review')) ?>
     <?php if ($composites === null) : ?>
         <p class="message error" role="alert">Izdaje trenutno ni mogoče odpreti.
             Preverite povezavo z BIMcomposites ali poskusite pozneje.</p>

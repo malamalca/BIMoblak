@@ -1,5 +1,6 @@
 <?php
 use App\Lib\CdeRole;
+use App\Lib\Storage\StorageProvider;
 
 $this->assign('title', $project->title);
 $cde = ['controller' => 'Documents', $project->id];
@@ -19,7 +20,9 @@ $cde = ['controller' => 'Documents', $project->id];
         <?php if ($manage && $project->active) : ?>
             <?= $this->Html->link('Faze in discipline', ['action' => 'setup', $project->id]) ?>
             <?= $this->Html->link('Shramba in sinhronizacija', ['action' => 'storage', $project->id]) ?>
-            <?= $this->Html->link('Pravice NAS', ['action' => 'permissions', $project->id]) ?>
+            <?php if (StorageProvider::supportsSmb()) : ?>
+                <?= $this->Html->link('Pravice NAS', ['action' => 'permissions', $project->id]) ?>
+            <?php endif; ?>
         <?php endif; ?>
     <?php elseif ($manage && $project->active) : ?>
         <?= $this->Form->postLink('Ustvari mapo CDE', ['action' => 'create', $project->id], [

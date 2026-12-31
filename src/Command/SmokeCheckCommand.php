@@ -3,9 +3,9 @@ declare(strict_types=1);
 
 namespace App\Command;
 
-use App\Lib\FileStation;
 use App\Lib\LinkedDocuments;
 use App\Lib\Location;
+use App\Lib\Storage\StorageProvider;
 use App\Lib\StorageException;
 use App\Service\OAuthService;
 use Cake\Command\Command;
@@ -202,10 +202,11 @@ class SmokeCheckCommand extends Command
         $ids = array_column($owners, 'owner_id');
         $roots = (array)Configure::read('Cde.roots');
         try {
-            new FileStation();
-            $this->result($io, true, 'Synology File Station (nastavitve)');
+            StorageProvider::create();
+            $this->result($io, true, 'Shramba projektov (nastavitve)');
         } catch (StorageException) {
-            $this->result($io, false, 'Synology File Station', 'Preverite Cde.url, account in password.', !$ids);
+            $hint = 'Preverite Cde.provider, url, account in password, za SharePoint tudi tenant.';
+            $this->result($io, false, 'Shramba projektov', $hint, !$ids);
         }
         $companies = $db->execute('SELECT id FROM companies WHERE active = 1')->fetchAll('assoc');
         $active = array_column($companies, 'id');

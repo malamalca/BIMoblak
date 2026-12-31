@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 use App\Lib\DocumentMetadata;
 use App\Lib\Issue;
+use App\Lib\LinkedDocuments;
 use App\Lib\Review\ReviewWorkflow;
 
 /** @var \App\View\AppView $this */
@@ -71,6 +72,24 @@ $register = in_array($tab, ['catalog', 'activity', 'archive'], true);
             </td>
             <td>
                 <?= $this->element('states', ['id' => $id, 'versions' => $row['states']]) ?>
+                <?php $source = $linked ? ($compositeLinks[$row['doc']->source_link] ?? null) : null; ?>
+                <?php if ($source && !$readOnly) : ?>
+                    <?php if ($source->active) : ?>
+                        <?= $this->Form->postButton('Osveži izdaje', [
+                            'controller' => 'Bimcomposites', 'action' => 'manage', $id, $stage,
+                            '?' => ['from' => 'catalog'],
+                        ], [
+                            'data' => ['link' => $source->id, 'operation' => 'refresh'],
+                            'form' => [
+                                'class' => 'source-refresh',
+                                'data-check-revision' => LinkedDocuments::needsRefresh($source)
+                                    ? (string)$row['doc']->latest : null,
+                            ],
+                        ]) ?>
+                    <?php else : ?>
+                        <small>Uvoz je ustavljen</small>
+                    <?php endif; ?>
+                <?php endif; ?>
                 <?php if ($tab !== 'catalog') : ?>
                     <small title="<?= h(__('Submitted')) ?>"><?= h($revision->created) ?></small>
                 <?php endif; ?>

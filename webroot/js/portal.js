@@ -202,6 +202,45 @@ if (actions) {
     });
 }
 
+// A local register may not be reachable by the BIMcomposites webhook.
+async function checkCompositeRevisions() {
+    const forms = document.querySelectorAll('form[data-check-revision]');
+    if (!forms.length) return;
+    let edited = false;
+    document.addEventListener('input', () => { edited = true; }, {once: true});
+    for (const form of forms) {
+        const button = form.querySelector('button');
+        button.disabled = true;
+        button.setAttribute('aria-busy', 'true');
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST', mode: 'same-origin', redirect: 'error', body: new FormData(form),
+                headers: {'X-Requested-With': 'XMLHttpRequest'},
+            });
+            if (!response.ok) throw new Error();
+            const {latest} = await response.json();
+            if (latest > Number(form.dataset.checkRevision)) {
+                if (!edited && !actions?.matches(':popover-open')) {
+                    location.reload();
+                    return;
+                }
+                const link = document.createElement('a');
+                link.href = location.href;
+                link.textContent = 'Prikaži novo izdajo';
+                form.replaceWith(link);
+            }
+        } catch {
+            const notice = document.createElement('small');
+            notice.textContent = 'Osvežitev izdaj ni uspela.';
+            form.append(notice);
+        } finally {
+            button.disabled = false;
+            button.removeAttribute('aria-busy');
+        }
+    }
+}
+checkCompositeRevisions();
+
 function bindDropzone(upload) {
     const zone = upload.querySelector('.dropzone');
     const status = upload.querySelector('output');

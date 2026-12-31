@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Lib;
 
+use App\Lib\Storage\StorageProvider;
 use Cake\Cache\Cache;
 use Cake\Core\Configure;
 use DirectoryIterator;
@@ -100,7 +101,7 @@ final class FileCache
         if ($this->limit <= 0) {
             return null;
         }
-        $key = 'wip_' . hash('sha256', serialize([FileStation::baseUrl(), $path, $size, $mtime]));
+        $key = 'wip_' . hash('sha256', serialize([StorageProvider::server(), $path, $size, $mtime]));
         if ($checksum !== null) {
             Cache::write($key, $checksum, 'cde_index');
 

@@ -1,4 +1,4 @@
-// Each printed layer belongs to one construction in this revision. Group headings have no target.
+// Both linked viewers place notes on a section or on one of its rows in the selected issue.
 export class CompositeAdapter {
     finishOnPick = true;
     targets = new Map();
@@ -24,8 +24,10 @@ export class CompositeAdapter {
         }
     }
 
-    key({composite, layer}) {
-        return JSON.stringify([composite, layer]);
+    key(anchor) {
+        return JSON.stringify('chapter' in anchor
+            ? [anchor.chapter, anchor.item]
+            : [anchor.composite, anchor.layer]);
     }
 
     place() {
@@ -60,8 +62,9 @@ export class CompositeAdapter {
             const note = items.get(number);
             pin.hidden = note.card.hidden || !!(draft && note === target);
             if (pin.hidden) continue;
-            const count = pin.closest('details').querySelector('[data-composite-count]');
-            totals.set(count, (totals.get(count) || 0) + 1);
+            // Chapters with only subchapters have a standalone heading and always-visible pins.
+            const count = pin.closest('details')?.querySelector('[data-composite-count]');
+            if (count) totals.set(count, (totals.get(count) || 0) + 1);
         }
         for (const count of this.counts) {
             count.hidden = !totals.has(count);
@@ -84,7 +87,8 @@ export class CompositeAdapter {
     show(anchor, number, fromPin) {
         const slot = this.targets.get(this.key(anchor));
         if (!slot || fromPin) return;
-        slot.closest('details').open = true;
+        const details = slot.closest('details');
+        if (details) details.open = true;
         slot.scrollIntoView({block: 'center'});
     }
 }

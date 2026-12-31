@@ -53,9 +53,13 @@ if (Configure::read('debug')) {
 }
 
 Configure::write('Cde', (array)Configure::read('Cde') + [
+    // The storage server for project files: synology, nextcloud or sharepoint.
+    'provider' => 'synology',
     'url' => env('CDE_URL'),
     'account' => env('CDE_ACCOUNT'),
     'password' => env('CDE_PASSWORD'),
+    // Microsoft Entra tenant ID or domain, only for SharePoint.
+    'tenant' => env('CDE_TENANT'),
     'roots' => [],
     'stableSeconds' => 60,
     'maxUploadBytes' => 256 * 1024 * 1024,

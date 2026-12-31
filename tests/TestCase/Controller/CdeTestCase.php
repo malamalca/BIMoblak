@@ -4,9 +4,9 @@ declare(strict_types=1);
 namespace App\Test\TestCase\Controller;
 
 use App\Command\VerifyCommand;
-use App\Lib\FileStation;
 use App\Lib\Location;
 use App\Lib\Register;
+use App\Lib\Storage\StorageProvider;
 use App\Mcp\Exception\ToolException;
 use App\Mcp\McpContext;
 use App\Mcp\ToolRegistry;
@@ -27,6 +27,8 @@ abstract class CdeTestCase extends TestCase
 {
     use EmailTrait;
     use IntegrationTestTrait;
+    use NextcloudServerTrait;
+    use SharePointServerTrait;
 
     protected const PROJECT = '4dd53305-9715-4be4-b169-20defe113d2b';
     protected const OTHER = '4dd53305-9715-4be4-b169-20defe113d2a';
@@ -48,6 +50,7 @@ abstract class CdeTestCase extends TestCase
     protected int $mtime = 500;
     protected array $modified = [];
     protected string $multipart = '';
+    protected string $provider = 'synology';
 
     /**
      * @inheritDoc
@@ -58,10 +61,11 @@ abstract class CdeTestCase extends TestCase
         Cache::clear('cde_index');
         $this->config = (array)Configure::read('Cde');
         Configure::write('Cde', [
+            'provider' => $this->provider,
             'url' => 'https://nas.example.test:5001', 'account' => 'test', 'password' => 'test',
             'roots' => [COMPANY_FIRST => '/Projects'], 'stableSeconds' => 60,
             'extensions' => ['pdf'], 'maxUploadBytes' => 1024,
-            'http' => new MockHttpClient($this->respond(...)),
+            'tenant' => 'tenant-id', 'http' => new MockHttpClient($this->responder($this->provider)),
         ]);
         $this->tree = [
             '/Projects' => ['Building' => null, 'README.pdf' => 10],
@@ -94,6 +98,18 @@ abstract class CdeTestCase extends TestCase
         $this->fetchTable('Spaces')->deleteAll(['project_id IN' => [self::PROJECT, self::OTHER]]);
         Configure::write('Cde', $this->config);
         parent::tearDown();
+    }
+
+    /**
+     * The simulated servers share one file tree.
+     */
+    protected function responder(string $provider): callable
+    {
+        return match ($provider) {
+            'nextcloud' => $this->respondDav(...),
+            'sharepoint' => $this->respondGraph(...),
+            default => $this->respond(...),
+        };
     }
 
     /**
@@ -142,7 +158,7 @@ abstract class CdeTestCase extends TestCase
                         $this->tree[$folder . '/' . json_decode($params['name'])[$i]] = [];
                     }
                     $this->created[] = $folder . '/' . json_decode($params['name'])[$i];
-                    if (str_contains($folder, '/_CDE_STORAGE')) {
+                    if (preg_match('~/_CDE_(STORAGE|CHECK_)~', $folder)) {
                         $name = json_decode($params['name'])[$i];
                         $this->tree[$folder][$name] = null;
                         $this->tree[$folder . '/' . $name] ??= [];
@@ -267,7 +283,7 @@ abstract class CdeTestCase extends TestCase
     {
         $space = $this->fetchTable('Spaces')->get(self::PROJECT);
 
-        return (new FileStation())->run(fn($fs) => (new Register($fs, new Location(COMPANY_FIRST)))->scan($space, $now));
+        return StorageProvider::run(fn($fs) => (new Register($fs, new Location(COMPANY_FIRST)))->scan($space, $now));
     }
 
     /**

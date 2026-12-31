@@ -33,7 +33,13 @@ msgstr ""
 msgid "Check the File Station HTTPS URL and service account."
 msgstr ""
 
+msgid "Check the Nextcloud HTTPS URL, account and app password."
+msgstr ""
+
 msgid "Check the project folder configuration."
+msgstr ""
+
+msgid "Check the SharePoint site URL, tenant, application ID and secret."
 msgstr ""
 
 msgid "Choose an available folder and at least one stage."
@@ -42,7 +48,7 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-msgid "Configure a File Station shared folder for this company."
+msgid "Configure a storage folder for this company."
 msgstr ""
 
 msgid "Could not open the uploaded file."
@@ -81,13 +87,19 @@ msgstr ""
 msgid "Incomplete File Station listing. Retry the scan."
 msgstr ""
 
+msgid "Incomplete Nextcloud listing. Try again."
+msgstr ""
+
+msgid "Incomplete SharePoint listing. Try again."
+msgstr ""
+
 msgid "Invalid stage directory."
 msgstr ""
 
 msgid "Last scan · {0}"
 msgstr ""
 
-msgid "Link a project folder in Synology File Station"
+msgid "Link a project folder in storage"
 msgstr ""
 
 msgid "Link and create folders"
@@ -97,6 +109,9 @@ msgid "Link project folder"
 msgstr ""
 
 msgid "Manage project members"
+msgstr ""
+
+msgid "Missing file size or modification time."
 msgstr ""
 
 msgid "Missing File Station metadata."
@@ -109,6 +124,21 @@ msgid "Modified"
 msgstr ""
 
 msgid "Name, discipline or folder"
+msgstr ""
+
+msgid "Nextcloud could not find the path ({0})."
+msgstr ""
+
+msgid "Nextcloud failed ({0})."
+msgstr ""
+
+msgid "Nextcloud has no free space for this file."
+msgstr ""
+
+msgid "Nextcloud is unavailable. Try again later."
+msgstr ""
+
+msgid "Nextcloud refused access. Check the service account and folder permissions."
 msgstr ""
 
 msgid "No available project folders."
@@ -127,6 +157,39 @@ msgid "Project documents"
 msgstr ""
 
 msgid "Project settings"
+msgstr ""
+
+msgid "SharePoint cannot move files between libraries."
+msgstr ""
+
+msgid "SharePoint changes Word and Excel files, so they cannot become revisions. Submit a PDF instead."
+msgstr ""
+
+msgid "SharePoint could not find the library {0}."
+msgstr ""
+
+msgid "SharePoint could not find the path ({0})."
+msgstr ""
+
+msgid "SharePoint could not find the site. Check Cde.url."
+msgstr ""
+
+msgid "SharePoint failed ({0})."
+msgstr ""
+
+msgid "SharePoint has no free space for this file."
+msgstr ""
+
+msgid "SharePoint is unavailable. Try again later."
+msgstr ""
+
+msgid "SharePoint refused access. Check the permissions of the application for this site."
+msgstr ""
+
+msgid "SharePoint sign-in failed. Check the tenant, application ID and secret."
+msgstr ""
+
+msgid "SMB permission sync works only with Synology."
 msgstr ""
 
 msgid "Switch project"
@@ -171,19 +234,37 @@ msgstr ""
 msgid "Team"
 msgstr ""
 
+msgid "The file is locked in Nextcloud. Try again later."
+msgstr ""
+
+msgid "The file is locked in SharePoint. Try again later."
+msgstr ""
+
 msgid "The WIP folder exceeds the scan limit."
 msgstr ""
 
 msgid "The working file changed. Wait for the next scan."
 msgstr ""
 
-msgid "This project has no linked File Station folder."
+msgid "This project has no linked storage folder."
 msgstr ""
 
 msgid "Toggle folders"
 msgstr ""
 
 msgid "Unexpected File Station entry."
+msgstr ""
+
+msgid "Unexpected Nextcloud entry."
+msgstr ""
+
+msgid "Unexpected SharePoint entry."
+msgstr ""
+
+msgid "Unexpected storage entry."
+msgstr ""
+
+msgid "Unknown storage provider. Check Cde.provider."
 msgstr ""
 
 msgid "Upload"
@@ -199,6 +280,12 @@ msgid "WIP and Shared disciplines"
 msgstr ""
 
 msgid "WIP folder"
+msgstr ""
+
+msgid "Withdrawal from storage not confirmed"
+msgstr ""
+
+msgid "Withdrawn in CDE. Check the copy in project storage immediately."
 msgstr ""
 
 msgid "You have no assigned stage in this project."
@@ -1263,12 +1350,6 @@ msgstr ""
 msgid "This ends sharing. Publication stays unchanged. Recipients will be notified."
 msgstr ""
 
-msgid "File Station withdrawal not confirmed"
-msgstr ""
-
-msgid "Withdrawn in CDE. Check the copy in File Station immediately."
-msgstr ""
-
 msgid "View image"
 msgstr ""
 
@@ -1568,4 +1649,70 @@ msgid "Select text in the document. Esc cancels all changes."
 msgstr ""
 
 msgid "Select text in the document and choose “Add annotation”."
+msgstr ""
+
+msgid "Checking geometry…"
+msgstr ""
+
+msgid "Could not complete the clash check."
+msgstr ""
+
+msgid "No clashes found."
+msgstr ""
+
+msgid "Clashes found"
+msgstr ""
+
+msgid "No physical elements to check."
+msgstr ""
+
+msgid "Elements with unchecked geometry"
+msgstr ""
+
+msgid "Unchecked pairs"
+msgstr ""
+
+msgid "Result limit reached. The check is incomplete."
+msgstr ""
+
+msgid "Clash detection"
+msgstr ""
+
+msgid "Within each model"
+msgstr ""
+
+msgid "Between models"
+msgstr ""
+
+msgid "All visible elements"
+msgstr ""
+
+msgid "Minimum overlap"
+msgstr ""
+
+msgid "Check clashes"
+msgstr ""
+
+msgid "Export CSV"
+msgstr ""
+
+msgid "Scope"
+msgstr ""
+
+msgid "Previous clash"
+msgstr ""
+
+msgid "Next clash"
+msgstr ""
+
+msgid "Element A"
+msgstr ""
+
+msgid "Element B"
+msgstr ""
+
+msgid "Overlap"
+msgstr ""
+
+msgid "Filter by model or element"
 msgstr ""

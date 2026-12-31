@@ -3,9 +3,10 @@ declare(strict_types=1);
 
 namespace App\Command;
 
-use App\Lib\FileStation;
 use App\Lib\Location;
 use App\Lib\StageLayout;
+use App\Lib\Storage\StorageInterface;
+use App\Lib\Storage\StorageProvider;
 use App\Lib\StorageException;
 use App\Lib\Workflow;
 use Cake\Command\Command;
@@ -62,13 +63,13 @@ class RelocateCommand extends Command
             $location = new Location($space->project->owner_id);
             $key = $location->key($folder);
             $root = $location->root . '/' . $folder;
-            $io->out('Destination: ' . FileStation::baseUrl() . $root);
+            $io->out('Destination: ' . StorageProvider::server() . $root);
             [$linked, $parents] = $spaces->reservedLocations($location);
             $first = explode('/', $folder, 2)[0];
             if (isset($linked[$key]) || isset($parents[$key]) || isset($linked[$location->key($first)])) {
                 throw new StorageException('Destination already linked.');
             }
-            (new FileStation())->run(function (FileStation $fs) use ($space, $root): void {
+            StorageProvider::run(function (StorageInterface $fs) use ($space, $root): void {
                 $required = [$root . '/_CDE_STORAGE'];
                 foreach (StageLayout::read($space->stages) as $layout) {
                     $required[] = $root . '/' . $layout['folder'] . '/01_WIP';

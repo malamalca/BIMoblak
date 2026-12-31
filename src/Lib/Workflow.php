@@ -6,6 +6,10 @@ namespace App\Lib;
 use App\Lib\Review\ReviewHistory;
 use App\Lib\Review\ReviewService;
 use App\Lib\Review\ReviewWorkflow;
+use App\Lib\Storage\FileExistsException;
+use App\Lib\Storage\FileTransfer;
+use App\Lib\Storage\StorageInterface;
+use App\Lib\Storage\StorageProvider;
 use Cake\Datasource\EntityInterface;
 use Cake\I18n\DateTime;
 use Cake\Log\Log;
@@ -23,7 +27,7 @@ final class Workflow
     /**
      * All storage paths are relative to the linked project, never a browser-supplied NAS root.
      */
-    public function __construct(private FileStation $station, private string $projectRoot)
+    public function __construct(private StorageInterface $station, private string $projectRoot)
     {
     }
 
@@ -80,7 +84,7 @@ final class Workflow
         $stream = $this->content($revision);
         try {
             $this->station->uploadStream(dirname($target), basename($target), $stream);
-            $this->verifyCopy($target, $revision->size, $revision->checksum);
+            $this->verifyUpload($target, $revision->size, $revision->checksum);
         } finally {
             fclose($stream);
         }
@@ -151,7 +155,7 @@ final class Workflow
         $staged = null;
         $stream = $this->station->download($source, $entry->size, $entry->mtime);
         try {
-            $checksum = FileStation::checksum($stream, $entry->size);
+            $checksum = FileTransfer::checksum($stream, $entry->size);
             if ($direct) {
                 $entry->checksum = $checksum;
             } elseif ($checksum !== $entry->checksum) {
@@ -164,7 +168,7 @@ final class Workflow
             $staged = $this->projectRoot . '/_CDE_STORAGE/_STAGING/' . str_replace('-', '', Text::uuid()) . '/' .
                 basename($known ? self::destination($known, $stage) : $entry->path);
             $this->station->uploadStream(dirname($staged), basename($staged), $stream, true);
-            $this->verifyCopy($staged, $entry->size, $entry->checksum);
+            $this->verifyUpload($staged, $entry->size, $entry->checksum);
             [, $stagedTime] = $this->station->metadata($staged);
 
             return $documents->getConnection()->transactional(function () use (
@@ -281,8 +285,32 @@ final class Workflow
     {
         $copy = $this->station->download($path, $size, null);
         try {
-            if (FileStation::checksum($copy, $size) !== $checksum) {
+            if (FileTransfer::checksum($copy, $size) !== $checksum) {
                 throw new StorageException(__('The saved revision failed verification.'));
+            }
+        } finally {
+            fclose($copy);
+        }
+    }
+
+    /**
+     * Verify a new copy. Explain the refusal when the server itself changed the file.
+     */
+    private function verifyUpload(string $path, int $size, string $checksum): void
+    {
+        if (!StorageProvider::rewritesOffice($path)) {
+            $this->verifyCopy($path, $size, $checksum);
+
+            return;
+        }
+        // Use the stored size, so that a changed file is not taken for an interrupted download.
+        [$stored] = $this->station->metadata($path);
+        $copy = $this->station->download($path, $stored, null);
+        try {
+            if ($stored !== $size || FileTransfer::checksum($copy, $stored) !== $checksum) {
+                throw new StorageException(__(
+                    'SharePoint changes Word and Excel files, so they cannot become revisions. Submit a PDF instead.',
+                ));
             }
         } finally {
             fclose($copy);
@@ -292,7 +320,7 @@ final class Workflow
     /**
      * Adopt a leftover copy after rollback only if size and checksum match.
      *
-     * @param callable(): void $write Refuses to replace an existing file with the code 414.
+     * @param callable(): void $write Refuses to replace an existing file with FileExistsException.
      */
     private function place(string $target, EntityInterface $revision, callable $write): void
     {
@@ -300,10 +328,8 @@ final class Workflow
             $write();
 
             return;
-        } catch (StorageException $e) {
-            if ($e->getCode() !== 414) {
-                throw $e;
-            }
+        } catch (FileExistsException) {
+            // Check the existing copy below.
         }
         try {
             $this->verifyCopy($target, $revision->size, $revision->checksum);
@@ -330,7 +356,7 @@ final class Workflow
             throw new StorageException(__('Invalid revision path.'));
         }
         $stream = $this->station->download($this->projectRoot . '/' . $path, $revision->size, null);
-        if (FileStation::checksum($stream, $revision->size) !== $revision->checksum) {
+        if (FileTransfer::checksum($stream, $revision->size) !== $revision->checksum) {
             fclose($stream);
             throw new StorageException(__('The saved revision failed verification.'));
         }

@@ -1,6 +1,7 @@
 // End-to-end parser and geometry test without a browser or NAS.
 import assert from 'node:assert/strict';
 import {IfcAPI} from 'web-ifc';
+import initManifold from 'manifold-3d';
 import {zipSync} from 'fflate';
 import {
     Box3, BoxGeometry, BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial,
@@ -9,6 +10,8 @@ import {
 import {featureEdges} from '../resources/ifc/edges.mjs';
 import {createPicker, polygonArea} from '../resources/ifc/measure.mjs';
 import {geometry, unpack} from '../resources/ifc/geometry.mjs';
+import {clashElements, clashCsv} from '../resources/ifc/clashes.mjs';
+import {intersections} from '../resources/ifc/intersections.mjs';
 import {createDisplay, sectionPlane} from '../resources/ifc/display.mjs';
 import {step} from '../resources/ifc/walk.mjs';
 import {createGround} from '../resources/ifc/ground.mjs';
@@ -93,6 +96,66 @@ END-ISO-10303-21;`);
 const api = new IfcAPI();
 await api.Init();
 const zip = zipSync({'wall.ifc':bytes});
+// Use the actual interleaved IFC buffers and placement matrices, including
+// two different models that reuse the same local ExpressID.
+const kernel = await initManifold();
+kernel.setup();
+const addWall = new TextDecoder().decode(bytes).replace('#17=IFCCOLOURRGB', `
+#21=IFCWALL('1tgJRl41L0U8eS1VbHHTbJ',$,'Second wall',$,$,#9,#13,$,.STANDARD.);
+#17=IFCCOLOURRGB`);
+const modelIds = [new TextEncoder().encode(addWall), unpack(zip)].map(data =>
+    api.OpenModel(data, {COORDINATE_TO_ORIGIN: false}));
+const models = modelIds.map(id => geometry(api, id));
+models[1].position.x = 1;
+function check(groups, scope = 'all', minimum = 1, limit) {
+    const elements = clashElements(api, groups);
+    return intersections(kernel, {elements, scope, minimum}, undefined, limit);
+}
+assert.equal(check(models, 'within').hits.length, 1);
+const between = check(models, 'between');
+assert.equal(between.hits.length, 2);
+assert.ok(between.hits.some(hit => hit.a[1] === hit.b[1]));
+assert.ok(between.hits.every(hit => Math.abs(hit.volume - 1800000) < 0.1));
+assert.ok(between.hits[0].surface.positions.length > 0);
+assert.equal(check(models, 'all', 2000000).hits.length, 1);
+assert.equal(check(models, 'all', 1, 2).truncated, true);
+models[1].position.x = 4;
+assert.equal(check(models, 'between', 0).hits.length, 0); // Touching faces.
+models[1].position.x = 5;
+assert.equal(check(models, 'between').hits.length, 0);
+
+function part(express, x, y, z, width, height, depth) {
+    const mesh = new Mesh(new BoxGeometry(width, height, depth));
+    mesh.userData = {id: modelIds[0], express};
+    mesh.position.set(x, y, z);
+    return mesh;
+}
+const nested = new Group();
+const outer = part(14, 0, 0, 0, 4, 4, 4), inner = part(21, 0, 0, 0, 1, 1, 1);
+inner.scale.x = -1;
+nested.add(outer, inner, inner.clone(), part(8, 0, 0, 0, 2, 2, 2)); // #8 is an IfcProject.
+const contained = check([nested]);
+assert.equal(contained.hits.length, 1);
+assert.equal(contained.hits[0].volume, 1000000); // No double counting duplicate parts.
+const bars = new Group();
+const bar = part(14, 0, 0, 0, 5, 0.1, 0.1);
+bar.rotation.z = Math.PI / 4;
+const parallel = bar.clone();
+parallel.userData.express = 21;
+parallel.position.y = 0.4;
+bars.add(bar, parallel);
+assert.ok(new Box3().setFromObject(bar).intersectsBox(new Box3().setFromObject(parallel)));
+assert.equal(check([bars]).hits.length, 0); // Overlapping bounds, disjoint solids.
+parallel.rotation.z = -Math.PI / 4;
+assert.equal(check([bars]).hits.length, 1); // Cross without any contained corner.
+parallel.geometry = parallel.geometry.clone();
+parallel.geometry.setIndex([0, 1, 2]);
+assert.deepEqual(check([bars]).skipped, [[modelIds[0], 21]]); // An open triangle is not a solid.
+for (const id of modelIds) api.CloseModel(id);
+const csvItem = {model: 'A,"B"', express: 14, guid: 'abc', type: 'IfcWall', name: '=2+2'};
+const csv = clashCsv([{a: csvItem, b: csvItem, volume: 5, point: [1, -2, 3]}]);
+assert.ok(csv.includes('"A,""B"""') && csv.includes("'=2+2") && csv.endsWith('5,1,-2,3'));
+
 assert.throws(() => unpack(zipSync({'wall.ifc':bytes, 'other.ifc':bytes})));
 for (const data of [bytes,unpack(zip)]) {
     const id = api.OpenModel(data, {COORDINATE_TO_ORIGIN:false});
@@ -272,4 +335,4 @@ const camera = new Vector3(0, 2, 0);
 inside.land(camera);
 inside.follow(camera, new Vector3(0, 3, 0));
 assert.ok(camera.y < 2.35);
-console.log('IFC and IFCZIP: measurements, snapping, display, clipping, navigation and properties verified.');
+console.log('IFC and IFCZIP: clashes, CSV, measurements, snapping, display, clipping, navigation and properties verified.');

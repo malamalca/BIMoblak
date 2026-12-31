@@ -17,9 +17,10 @@ foreach ($chapters as $chapter) {
     $cards += (int)(bool)$chapter['items'];
 }
 $first = true;
+$surface = $review ? ' data-review-workspace data-review-surface data-composites' : '';
 ?>
-<section class="composites-view quants-view">
-    <?= $this->element('source_heading') ?>
+<section class="composites-view quants-view"<?= $surface ?>>
+    <?= $this->element('source_heading', compact('review')) ?>
     <?php if ($sourceContent === null) : ?>
         <p class="message error" role="alert">Izdaje trenutno ni mogoče odpreti.
             Preverite povezavo z BIMquants ali poskusite pozneje.</p>
@@ -35,7 +36,12 @@ $first = true;
                 <button type="button" hidden data-toggle-composites>Razpri vse</button>
             <?php endif; ?>
         </div>
-        <?php foreach ($chapters as $chapter) : ?>
+        <?php foreach ($chapters as $index => $chapter) : ?>
+            <?php
+            if ($review) {
+                $target = h(json_encode($viewer->target($chapter, $index + 1), JSON_THROW_ON_ERROR));
+            }
+            ?>
             <?php if (!$chapter['items']) : ?>
                 <h3 class="quants-group">
                     <?= h(trim($chapter['no'] . ' ' . $chapter['title'])) ?>
@@ -45,6 +51,9 @@ $first = true;
                 </h3>
                 <?php if (!empty($chapter['descript'])) : ?>
                     <p><?= nl2br(h($chapter['descript'])) ?></p>
+                <?php endif; ?>
+                <?php if ($review) : ?>
+                    <div data-composite-target="<?= $target ?>"></div>
                 <?php endif; ?>
                 <?php continue; ?>
             <?php endif; ?>
@@ -56,6 +65,9 @@ $first = true;
                     <span class="composite-info">
                         <span>Postavke · <?= count($chapter['items']) ?></span>
                         <span>Zadnja sprememba <?= sprintf('R%02d', $chapter['revision_no']) ?></span>
+                        <?php if ($review) : ?>
+                            <span data-composite-count hidden></span>
+                        <?php endif; ?>
                     </span>
                     <?php if ($priced) : ?>
                         <span class="composite-total">
@@ -65,12 +77,21 @@ $first = true;
                     <?php endif; ?>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                 </summary>
+                <?php if ($review) : ?>
+                    <div data-composite-target="<?= $target ?>"></div>
+                <?php endif; ?>
                 <?php if (!empty($chapter['descript'])) : ?>
                     <p class="composite-empty"><?= nl2br(h($chapter['descript'])) ?></p>
                 <?php endif; ?>
-                <?php foreach ($chapter['items'] as $item) : ?>
+                <?php foreach ($chapter['items'] as $position => $item) : ?>
                     <div class="quants-item">
                         <div>
+                            <?php if ($review) : ?>
+                                <?php $anchor = $viewer->target($chapter, $index + 1, $position + 1); ?>
+                                <span data-composite-target="<?=
+                                    h(json_encode($anchor, JSON_THROW_ON_ERROR))
+                                ?>"></span>
+                            <?php endif; ?>
                             <strong><?= h($item['no']) ?></strong>
                             <?= nl2br(h((string)$item['title'])) ?>
                             <?php if (!empty($item['descript'])) : ?>

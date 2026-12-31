@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Lib;
 
+use App\Lib\Storage\StorageProvider;
 use Cake\Core\Configure;
 use Cake\Datasource\EntityInterface;
 use Cake\Utility\Text;
@@ -33,7 +34,7 @@ final readonly class Location
             !self::validPath($path) || str_contains($path, '{{year}}') ||
             !is_string($template) || substr_count($template, '{{year}}') !== 1 || !self::validName($template)
         ) {
-            throw new StorageException(__('Configure a File Station shared folder for this company.'));
+            throw new StorageException(__('Configure a storage folder for this company.'));
         }
         // A shared or nested root would reveal another company's folders during discovery.
         $current = mb_strtolower($path) . '/';
@@ -112,7 +113,7 @@ final readonly class Location
      */
     public function key(string $folder): string
     {
-        $server = FileStation::baseUrl();
+        $server = StorageProvider::server();
 
         return hash('sha256', mb_strtolower($server . $this->root . '/' . $folder));
     }

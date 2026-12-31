@@ -11,6 +11,12 @@ Vsako glavno poglavje popisa lahko v BIMoblaku dobi svoj dokument, stroko, oznak
 
 Za **predračun s cenami** v BIMquants ustvarite ločen ključ. V BIMoblaku pri povezavi označite možnost za prikaz cen. Predračun je drug dokument in cene vidijo vsi njegovi bralci. Običajen ključ izključi polja s cenami in zneski že v BIMquants. Naslovi, opisi in opombe ob izdaji so vidni v obeh različicah, zato vanje ne vpisujte zaupnih podatkov.
 
+## Pripombe na poglavja in postavke
+
+V **Pregledu** izbrane revizije lahko pristojni pregledovalec izbere **Pripomba na poglavje** pod naslovom poglavja ali podpoglavja. Pri poglavju s postavkami najprej razprite seznam. Za pripombo na posamezno postavko kliknite oblaček s plusom ob njenem opisu. Na zavihku **Pripombe** preverite izbiro, vpišite besedilo in kliknite **Shrani pripombo**.
+
+Klik na pripombo odpre ustrezno poglavje in označi izbrano mesto. Klik na oštevilčeno oznako odpre pogovor. Pripombe ostanejo v BIMoblaku pri izbrani reviziji in so ločene za popis brez cen in predračun. Izvoz BCF vključuje številko in naslov izbranega poglavja ter pri pripombah na postavke še številko in naslov postavke.
+
 ## Delovanje
 
 BIMoblak lokalno hrani identifikatorje, šifriran ključ, podatke o izdaji in pregledu. Ob vsakem odprtju prebere izbrano izdajo iz BIMquants. Popis vključuje poglavja, postavke, opise, količine in enote. Interne opombe, formule in delovne spremembe ostanejo v BIMquants. Excel in kopije na NAS se ne ustvarijo.

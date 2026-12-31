@@ -4,8 +4,8 @@ declare(strict_types=1);
 use App\Lib\Viewer\AnnotationMode;
 
 /** @var \App\View\AppView $this */
-$composite = $mode === AnnotationMode::Composite;
-$canMark = $canDecide && $mode !== null && (!$composite || !empty($sourceContent));
+$linked = in_array($mode, [AnnotationMode::Composite, AnnotationMode::Quants], true);
+$canMark = $canDecide && $mode !== null && (!$linked || !empty($sourceContent));
 $canDiscuss = $internal && !$readOnly;
 $selected = $this->getRequest()->getQuery('note');
 $states = [
@@ -14,14 +14,16 @@ $states = [
     'all' => __('All annotations'),
 ];
 uasort($threads, static fn($a, $b) => $b->last_event <=> $a->last_event);
-$move = $mode === AnnotationMode::Text || $composite ? __('Change selection') : __('Move pin');
+$move = $mode === AnnotationMode::Text || $linked ? __('Change selection') : __('Move pin');
 $hint = match ($mode) {
+    AnnotationMode::Quants => __('Izberite gumb za pripombo pri poglavju ali postavki. Esc prekliče spremembe.'),
     AnnotationMode::Composite => __('Izberite gumb za pripombo pri sestavi ali sloju. Esc prekliče spremembe.'),
     AnnotationMode::Text => __('Select text in the document. Esc cancels all changes.'),
     AnnotationMode::Model => __('Select a model surface. Click again to move the pin. Esc cancels all changes.'),
     default => __('Select a point on the document. Click again to move the pin. Esc cancels all changes.'),
 };
 $emptyHint = match ($mode) {
+    AnnotationMode::Quants => __('Dodajte pripombo pod naslovom poglavja ali ob posamezni postavki.'),
     AnnotationMode::Composite => __('Dodajte pripombo pod naslovom sestave ali ob posameznem sloju.'),
     AnnotationMode::Text => __('Select text in the document and choose “Add annotation”.'),
     default => __('Start a new annotation, select a point and add your comment.'),
@@ -98,7 +100,7 @@ $emptyHint = match ($mode) {
                 <button type="button" data-move-pin hidden><?= h($move) ?></button>
             </div>
             <div class="note-hint" data-hint role="status"><?= h($hint) ?></div>
-            <?php if ($mode === AnnotationMode::Text || $composite) : ?>
+            <?php if ($mode === AnnotationMode::Text || $linked) : ?>
                 <div class="note-quote" data-quote hidden></div>
             <?php endif; ?>
             <div class="note-warning" hidden>

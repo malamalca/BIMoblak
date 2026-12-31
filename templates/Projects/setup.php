@@ -19,7 +19,7 @@ foreach ($folders as $path) {
 ?>
 <h1>
     <?= h($space
-        ? __('Stages and disciplines') : __('Link a project folder in Synology File Station')) ?>
+        ? __('Stages and disciplines') : __('Link a project folder in storage')) ?>
 </h1>
 <?php if ($setupError !== null) : ?>
     <p class="message error" role="alert"><?= h($setupError) ?></p>

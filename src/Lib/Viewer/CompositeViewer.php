@@ -3,28 +3,11 @@ declare(strict_types=1);
 
 namespace App\Lib\Viewer;
 
-use App\Lib\LinkedDocuments;
 use App\Lib\Review\ReviewAnnotation;
 use App\Lib\StorageException;
-use Cake\Datasource\EntityInterface;
 
-final readonly class CompositeViewer implements AnnotatableInterface
+final readonly class CompositeViewer extends LinkedViewer
 {
-    /**
-     * The registry supplies an authorized linked revision, never a file path.
-     */
-    public function __construct(private EntityInterface $revision)
-    {
-    }
-
-    /**
-     * @inheritDoc
-     */
-    public function supports(string $path): bool
-    {
-        return false;
-    }
-
     /**
      * @inheritDoc
      */
@@ -76,8 +59,7 @@ final readonly class CompositeViewer implements AnnotatableInterface
         ) {
             throw $error;
         }
-        $items = (new LinkedDocuments(LinkedDocuments::COMPOSITES))->content($this->revision);
-        foreach ($items as $index => $item) {
+        foreach ($this->content() as $index => $item) {
             $target = $this->targets($item, $index)[$layer ?? 0] ?? null;
             if ($target && $target['composite'] === $data['composite'] && $target['quote'] === $data['quote']) {
                 return new ReviewAnnotation($target);
@@ -85,13 +67,5 @@ final readonly class CompositeViewer implements AnnotatableInterface
         }
 
         throw $error;
-    }
-
-    /**
-     * @inheritDoc
-     */
-    public function annotationLabel(array $anchor): string
-    {
-        return $anchor['quote'];
     }
 }

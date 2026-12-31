@@ -10,4 +10,5 @@ enum AnnotationMode
     case Model;
     case Text;
     case Composite;
+    case Quants;
 }

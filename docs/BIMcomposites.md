@@ -15,7 +15,9 @@ Ena povezava predstavlja seznam konstrukcij enega projekta in ene faze v BIMcomp
 1. V BIMcomposites lastnik projekta ali skrbnik s potrjenim računom izbere **Orodja → BIMoblak**. Izbere fazo in klikne **Ustvari nov ključ**. Ključ se prikaže samo ob nastanku. Omogoča branje vseh izdaj te faze, vključno s skritimi sloji. Prenesite ga neposredno v BIMoblak.
 2. V BIMoblaku vodja ali skrbnik odpre projekt z urejenim CDE in aktivno fazo. V **Registru → BIMcomposites** izbere disciplino, vpiše oznako dokumenta, prilepi ključ in izbere **Poveži in osveži**.
 3. Preverite najnovejšo izdajo v registru. Povezavo lahko vzpostavite že pred prvo izdajo. Fazi se morata ujemati. Izvorna IZP je dovoljena tudi v DPP. Ključ »Brez faze« bere samo izdaje brez faze.
-4. V BIMcomposites izdajte naslednjo revizijo. BIMcomposites takoj obvesti BIMoblak. Že odprti register se ne osvežuje samodejno. Za prikaz novih izdaj ga osvežite s tipko F5.
+4. V BIMcomposites izdajte naslednjo revizijo. BIMcomposites takoj obvesti BIMoblak. Že odprti register osvežite s tipko F5.
+
+Če obvestilo ne prispe (na primer pri delu na localhostu), register ob odprtju za vodjo ali skrbnika v ozadju preveri prikazane aktivne povezave BIMcomposites, pri katerih je od zadnje uspešne osvežitve minilo vsaj 30 sekund. Ob novi izdaji se stran ponovno naloži. Za takojšen uvoz v vrstici dokumenta izberite **Osveži izdaje**. Prva uvožena izdaja je označena kot **R01 · V pregledu**.
 
 ## Kaj se prenese
 

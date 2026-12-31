@@ -74,12 +74,15 @@ abstract class SourceController extends PortalController
         }
         $disciplines = $this->stages[$stage]['disciplines'];
         $table = $this->fetchTable('SourceLinks');
-        $documents = $this->fetchTable('Documents')->find()->where([
+        $query = $this->fetchTable('Documents')->find()->where([
             'project_id' => $id, 'stage' => $stage, 'source_type' => static::PROVIDER,
-        ])->all()->indexBy('source_link')->toArray();
+        ]);
         if ($this->request->is('post')) {
             $service = new LinkedDocuments(static::PROVIDER);
             $key = $this->field('link');
+            $catalog = $key !== '' && $this->field('operation') === 'refresh' &&
+                $this->request->getQuery('from') === 'catalog';
+            $background = $catalog && $this->request->is('ajax');
             try {
                 if ($key === '') {
                     $discipline = $this->field('discipline');
@@ -96,24 +99,44 @@ abstract class SourceController extends PortalController
                         $this->field('with_prices') === '1',
                     );
                     $this->Flash->success(__('Povezava z {0} je vzpostavljena.', static::PROVIDER));
-                } elseif (isset($documents[$key])) {
+                } elseif ($query->where(['source_link' => $key])->count()) {
                     $link = $table->get($key);
                     if ($this->field('operation') === 'pause') {
                         $table->updateAll(['active' => false], ['id' => $key]);
                         $this->Flash->success(__('Samodejni uvoz je ustavljen. Izdaje ostanejo dostopne.'));
+                    } elseif (!$link->active) {
+                        throw new StorageException(__('Samodejni uvoz je ustavljen.'));
                     } else {
-                        $service->synchronize($link);
+                        if (!$background || LinkedDocuments::needsRefresh($link)) {
+                            $service->synchronize($link);
+                        }
+                        if ($background) {
+                            // A webhook or another tab may already have refreshed this document.
+                            $latest = $query->select(['latest'])->firstOrFail()->latest;
+
+                            return $this->response->withType('json')->withStringBody(json_encode(compact('latest')));
+                        }
                         $this->Flash->success(__('Izdaje so osvežene.'));
                     }
                 } else {
                     throw new ForbiddenException();
                 }
             } catch (StorageException $e) {
+                if ($background) {
+                    return $this->response->withStatus(409);
+                }
                 $this->Flash->error($e->getMessage());
+            }
+
+            if ($catalog) {
+                return $this->redirect([
+                    'controller' => 'Documents', 'action' => 'index', $id, '?' => ['tab' => 'catalog', 'stage' => $stage],
+                ]);
             }
 
             return $this->redirect(['action' => 'manage', $id, $stage]);
         }
+        $documents = $query->all()->indexBy('source_link')->toArray();
         $links = $documents ? $table->find()->where(['id IN' => array_keys($documents)])->all() : [];
         $this->viewBuilder()->setTemplatePath('Source');
         $this->set('service', new LinkedDocuments(static::PROVIDER));

@@ -374,7 +374,7 @@ final class Workspace
             case 'withdraw_cde_revision':
                 $removed = $this->withdrawRevision($r, $args['state'], $args, $this->preview);
                 if (!$removed) {
-                    $result['warning'] = 'Withdrawn in CDE. Check the copy in File Station immediately.';
+                    $result['warning'] = 'Withdrawn in CDE. Check the copy in project storage immediately.';
                 }
                 $result['state'] = $args['state'];
                 break;

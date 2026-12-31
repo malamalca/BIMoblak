@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use App\Lib\StageLayout;
+use App\Lib\Storage\StorageProvider;
 
 /** @var \App\View\AppView $this */
 $report = $space->integrity_report;
@@ -36,19 +37,21 @@ $errors = [
             <p><?= h($errors[$type]) ?> · <code><?= h($path) ?></code></p>
         <?php endforeach; ?>
     <?php endif; ?>
-    <h2><?= h(__('Protected folder permissions')) ?></h2>
-    <p><?= h(__('DSM checks folder rules. Verify effective SMB access and child overrides separately.')) ?></p>
-    <?php if (isset($space->smb_report['time'])) : ?>
-        <small><?= h(date('d.m.Y H:i', $space->smb_report['time'])) ?></small>
+    <?php if (StorageProvider::supportsSmb()) : ?>
+        <h2><?= h(__('Protected folder permissions')) ?></h2>
+        <p><?= h(__('DSM checks folder rules. Verify effective SMB access and child overrides separately.')) ?></p>
+        <?php if (isset($space->smb_report['time'])) : ?>
+            <small><?= h(date('d.m.Y H:i', $space->smb_report['time'])) ?></small>
+        <?php endif; ?>
+        <?php foreach ($areas as $area) : ?>
+            <?php $status = $space->smb_report['protected'][$area] ?? 'unknown'; ?>
+            <p class="acl-status <?= h($status) ?>"><code><?= h($area) ?></code>
+                <?= h(match ($status) {
+                    'risk' => __('Review permissions'),
+                    'clear' => __('No conflicting rule detected'),
+                    default => __('Unverified'),
+                }) ?>
+            </p>
+        <?php endforeach; ?>
     <?php endif; ?>
-    <?php foreach ($areas as $area) : ?>
-        <?php $status = $space->smb_report['protected'][$area] ?? 'unknown'; ?>
-        <p class="acl-status <?= h($status) ?>"><code><?= h($area) ?></code>
-            <?= h(match ($status) {
-                'risk' => __('Review permissions'),
-                'clear' => __('No conflicting rule detected'),
-                default => __('Unverified'),
-            }) ?>
-        </p>
-    <?php endforeach; ?>
 </section>

@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
-use App\Lib\FileStation;
+use App\Lib\Storage\SynologyStorage;
 use App\Lib\StorageException;
 use App\Model\Entity\User;
 use Cake\Core\Configure;
@@ -61,7 +61,7 @@ class SynologyAccountsTable extends Table
      */
     private function serverKey(): string
     {
-        return hash('sha256', mb_strtolower(FileStation::baseUrl()));
+        return hash('sha256', mb_strtolower(SynologyStorage::server()));
     }
 
     /**

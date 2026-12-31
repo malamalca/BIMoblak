@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace App\Lib;
 
+use App\Lib\Storage\FileTransfer;
+use App\Lib\Storage\StorageInterface;
+use App\Lib\Storage\StorageProvider;
 use Cake\Datasource\EntityInterface;
 use Cake\ORM\Locator\LocatorAwareTrait;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
@@ -43,7 +46,7 @@ final class Integrity
     /**
      * Detect files without corresponding DB records, including interrupted writes.
      */
-    private function inventory(FileStation $fs, string $root, string $path, array &$expected, int $depth = 0): void
+    private function inventory(StorageInterface $fs, string $root, string $path, array &$expected, int $depth = 0): void
     {
         if ($depth > 32) {
             $this->problem('incomplete', $path);
@@ -52,18 +55,18 @@ final class Integrity
         }
         try {
             foreach ($fs->listing($root . '/' . $path) as $entry) {
-                $name = $path . '/' . $entry['name'];
-                if ($entry['isdir'] && in_array($name, ['_CDE_STORAGE/_TRASH', '_CDE_STORAGE/_WITHDRAWN'], true)) {
+                $name = $path . '/' . $entry->name;
+                if ($entry->isFolder && in_array($name, ['_CDE_STORAGE/_TRASH', '_CDE_STORAGE/_WITHDRAWN'], true)) {
                     continue;
                 }
                 if (
-                    !$entry['isdir'] && str_starts_with($name, '_CDE_STORAGE/_STAGING/') &&
-                    ($entry['additional']['time']['mtime'] ?? 0) > time() - 86400
+                    !$entry->isFolder && str_starts_with($name, '_CDE_STORAGE/_STAGING/') &&
+                    ($entry->mtime ?? 0) > time() - 86400
                 ) {
                     // A submission may still be using this copy.
                     continue;
                 }
-                if ($entry['isdir']) {
+                if ($entry->isFolder) {
                     $this->inventory($fs, $root, $name, $expected, $depth + 1);
                 } elseif (!isset($expected[$name])) {
                     $this->problem('unregistered', $name);
@@ -85,7 +88,7 @@ final class Integrity
     /**
      * Reconcile every historical snapshot and both independent current release pointers.
      */
-    private function inspect(FileStation $fs, EntityInterface $space, string $root): void
+    private function inspect(StorageInterface $fs, EntityInterface $space, string $root): void
     {
         $stages = StageLayout::read($space->stages);
         $expected = [];
@@ -148,7 +151,7 @@ final class Integrity
             try {
                 $stream = $fs->download($root . '/' . $path, $revision->size, null);
                 try {
-                    $actual = FileStation::checksum($stream, $revision->size);
+                    $actual = FileTransfer::checksum($stream, $revision->size);
                     if ($actual !== $revision->checksum) {
                         $this->problem('checksum', $path);
                     } else {
@@ -180,7 +183,7 @@ final class Integrity
         $this->checked = $this->count = $this->httpFailures = 0;
         try {
             $root = (new Location($space->project->owner_id))->project($space);
-            (new FileStation())->run(fn(FileStation $fs) => $this->inspect($fs, $space, $root));
+            StorageProvider::run(fn(StorageInterface $fs) => $this->inspect($fs, $space, $root));
         } catch (StorageException) {
             $this->problem('incomplete', $space->folder);
         }

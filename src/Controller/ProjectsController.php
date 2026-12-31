@@ -4,10 +4,11 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Lib\CdeRole;
-use App\Lib\FileStation;
 use App\Lib\Location;
 use App\Lib\Register;
 use App\Lib\StageLayout;
+use App\Lib\Storage\StorageInterface;
+use App\Lib\Storage\StorageProvider;
 use App\Lib\StorageException;
 use App\Model\Entity\Project;
 use App\Model\Table\ProjectsTable;
@@ -192,7 +193,7 @@ class ProjectsController extends PortalController
         }
         try {
             $location = new Location($this->project->owner_id);
-            (new FileStation())->run(function (FileStation $station) use ($location): void {
+            StorageProvider::run(function (StorageInterface $station) use ($location): void {
                 (new Register($station, $location))->create($this->project);
             });
             $this->Flash->success(__('CDE created. Select the stages and disciplines.'));
@@ -226,7 +227,7 @@ class ProjectsController extends PortalController
                 if ($space && $version !== $this->request->getData('version')) {
                     throw new StorageException(__('Project settings changed. Reload and try again.'));
                 }
-                (new FileStation())->run(function (FileStation $station) use ($location, $id, $space): void {
+                StorageProvider::run(function (StorageInterface $station) use ($location, $id, $space): void {
                     $register = new Register($station, $location);
                     $codes = (array)$this->request->getData('stages');
                     $selection = $this->request->getData('disciplines');
@@ -254,8 +255,8 @@ class ProjectsController extends PortalController
                 return $this->redirect(['controller' => 'Documents', 'action' => 'index', $id]);
             }
             if (!$space) {
-                $folders = (new FileStation())->run(
-                    fn(FileStation $fs) => (new Register($fs, $location))->choices(),
+                $folders = StorageProvider::run(
+                    fn(StorageInterface $fs) => (new Register($fs, $location))->choices(),
                 );
             }
         } catch (StorageException $e) {
@@ -349,7 +350,7 @@ class ProjectsController extends PortalController
         }
         try {
             $location = new Location($this->project->owner_id);
-            (new FileStation())->run(fn(FileStation $fs) => (new Register($fs, $location))
+            StorageProvider::run(fn(StorageInterface $fs) => (new Register($fs, $location))
                 ->setExportFolder($this->linkedSpace(), $code, $path, $enabled === '1'));
             $this->Flash->success($enabled === '1'
                 ? __('Export folder added. Stable files will appear in the register.')

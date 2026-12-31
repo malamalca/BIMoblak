@@ -3,11 +3,11 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Lib\FileStation;
 use App\Lib\ImagePreview;
 use App\Lib\Register;
 use App\Lib\Review\ReviewWorkflow;
 use App\Lib\StageLayout;
+use App\Lib\Storage\StorageProvider;
 use App\Lib\StorageException;
 use Cake\Cache\Cache;
 use Cake\Http\Exception\ForbiddenException;
@@ -128,7 +128,7 @@ class PreviewsController extends PortalController
             ->where(['Revisions.document_id' => $doc->id, 'Revisions.number' => $doc->latest])->firstOrFail() : null;
         if (!isset($query['size'], $query['mtime'])) {
             $source = $this->fileRoot($stage, false) . '/' . $path;
-            [$query['size'], $query['mtime']] = (new FileStation())->run(fn($fs) => $fs->metadata($source));
+            [$query['size'], $query['mtime']] = StorageProvider::run(fn($fs) => $fs->metadata($source));
         }
         $size = (int)$query['size'];
         $mtime = (int)$query['mtime'];

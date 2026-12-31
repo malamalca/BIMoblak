@@ -6,6 +6,7 @@ import {createDisplay, sectionPlane} from './display.mjs';
 import {createWalk} from './walk.mjs';
 import {createGround, walkable} from './ground.mjs';
 import {createMeasurements} from './measurements.mjs';
+import {createClashPanel} from './clash-panel.mjs';
 import {toIfc, fromIfc, cutPercent, projectPin} from './annotations.mjs';
 
 const root = document.querySelector('.ifc-reader');
@@ -65,7 +66,7 @@ async function start() {
         camera.updateMatrixWorld();
         ray.setFromCamera(new THREE.Vector2(x, y), camera);
         return ray.intersectObjects(visibleModels(), true)
-            .find(h => h.distance >= camera.near && (!skipOpenings || !h.object.userData.passable) &&
+            .find(h => h.object.visible && h.distance >= camera.near && (!skipOpenings || !h.object.userData.passable) &&
                 renderer.clippingPlanes.every(p => p.distanceToPoint(h.point) >= 0));
     }
     function orbitTarget() {
@@ -74,7 +75,7 @@ async function start() {
     }
     const walk = createWalk(root, camera, controls, draw,
         () => createGround(visibleModels(), -origin.y, () => renderer.clippingPlanes), orbitTarget,
-        () => { canvas.reviewNotes?.cancel(); measurements.stop(); });
+        () => { canvas.reviewNotes?.cancel(); measurements.stop(); if (focused) clear(); });
     const measurements = createMeasurements(root, camera, controls, walk, visibleModels, () => renderer.clippingPlanes);
     controls.addEventListener('change', draw);
     const resize = () => {
@@ -107,7 +108,7 @@ async function start() {
             ? [sectionPlane(box, axis, cut.valueAsNumber, flip.checked)] : [];
         draw();
     }
-    function fit() {
+    function fit(bounds = box) {
         walk.stop();
         resize();
         box.makeEmpty();
@@ -115,13 +116,13 @@ async function start() {
         get('[data-walk]').disabled = box.isEmpty();
         if (!box.isEmpty()) {
             camera.fov = defaultFov;
-            const radius = Math.max(0.1, box.getSize(new THREE.Vector3()).length() / 2);
+            const radius = Math.max(0.1, bounds.getSize(new THREE.Vector3()).length() / 2);
             const half = THREE.MathUtils.degToRad(camera.fov / 2);
             const distance = radius * 1.08 / Math.sin(Math.atan(Math.tan(half) * Math.min(camera.aspect, 1)));
             camera.near = radius / 10000;
-            camera.far = distance * 100;
+            camera.far = Math.max(distance * 100, box.getSize(new THREE.Vector3()).length() * 2);
             camera.updateProjectionMatrix();
-            controls.target.copy(box.getCenter(new THREE.Vector3()));
+            controls.target.copy(bounds.getCenter(new THREE.Vector3()));
             camera.position.set(1, 0.78, 1.35).normalize().multiplyScalar(distance).add(controls.target);
             controls.update();
         }
@@ -129,7 +130,8 @@ async function start() {
     }
     axes.onchange = flip.onchange = section;
     cut.oninput = section;
-    get('[data-fit]').onclick = fit;
+    let focused = false;
+    get('[data-fit]').onclick = () => { if (focused) clear(); fit(); };
     const toggles = [...root.querySelectorAll('[data-src]')];
     for (const toggle of toggles) toggle.disabled = true;
     await api.Init(name => new URL(name.split('/').pop(), import.meta.url).href, true);
@@ -137,11 +139,64 @@ async function start() {
     const hint = props.textContent;
     let selected = [], token = 0;
     const highlight = new THREE.MeshLambertMaterial({color:0x168eed, side:THREE.DoubleSide});
+    const clashMaterials = [0xd52e49, 0x1265d6].map(color => new THREE.MeshLambertMaterial({
+        color, side: THREE.DoubleSide, transparent: true, opacity: 0.48, depthWrite: false,
+    }));
+    const overlap = new THREE.MeshBasicMaterial({
+        color: 0xff9a13, transparent: true, opacity: 0.84, depthTest: false, depthWrite: false,
+    });
+    let marker;
+    const clashes = createClashPanel(root, api, visibleModels, origin, showClash, () => { clear(); fit(); });
     function clear() {
         token++;
+        if (focused) {
+            for (const model of visibleModels()) for (const part of model.children) part.visible = true;
+            scene.remove(marker);
+            marker.geometry.dispose();
+            if (marker.material !== overlap) marker.material.dispose();
+            marker = null;
+            focused = false;
+            clashes.deselect();
+        }
         for (const [part, material] of selected) part.material = material;
         selected = [];
         props.textContent = hint;
+    }
+    function showClash({a, b, min, max, point, surface}) {
+        canvas.reviewNotes?.cancel();
+        walk.stop();
+        measurements.stop();
+        clear();
+        axes.querySelector('input[value=""]').checked = true;
+        const bounds = new THREE.Box3(new THREE.Vector3(...min), new THREE.Vector3(...max));
+        if (surface) {
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute('position', new THREE.BufferAttribute(surface.positions, 3));
+            geometry.setIndex(new THREE.BufferAttribute(surface.indices, 1));
+            marker = new THREE.Mesh(geometry, overlap);
+        } else {
+            marker = new THREE.Box3Helper(bounds, overlap.color);
+        }
+        marker.renderOrder = 2;
+        scene.add(marker);
+        focused = true;
+        const pair = [a, b];
+        for (const model of visibleModels()) {
+            for (const part of model.children) {
+                const {id, express} = part.userData;
+                const index = pair.findIndex(item => item.id === id && item.express === express);
+                part.visible = index >= 0;
+                if (!part.visible) continue;
+                selected.push([part, part.material]);
+                part.material = clashMaterials[index];
+            }
+        }
+        props.textContent = 'IFC (m) · ' + point.map(value => value.toFixed(3)).join(', ');
+        for (const item of [a, b]) {
+            property(item.model, item.type + ' #' + item.express);
+            property('GlobalId', item.guid);
+        }
+        fit(bounds.clone().expandByScalar(0.15));
     }
     async function toggleLayer(toggle) {
         canvas.reviewNotes?.cancel();
@@ -151,10 +206,12 @@ async function start() {
             model.visible = toggle.checked;
             if (model.visible) display(displayOptions());
             measurements.layersChanged();
+            clashes.layersChanged();
             fit();
             return;
         }
         status(root.dataset.loading);
+        clashes.layersChanged(true);
         for (const item of toggles) item.disabled = true;
         let id = -1;
         try {
@@ -212,6 +269,7 @@ async function start() {
             status(root.dataset.failed);
         } finally {
             for (const item of toggles) item.disabled = false;
+            clashes.layersChanged();
         }
     }
     // Coordination overlays may belong to other disciplines. Never include them in a review snapshot.
@@ -224,6 +282,7 @@ async function start() {
             for (const [toggle, {model}] of layers) model.visible = toggle.checked = toggle === toggles[0];
             primary.display(displayOptions());
             measurements.layersChanged();
+            clashes.layersChanged();
             fit();
         }
         draw();
@@ -243,7 +302,10 @@ async function start() {
         section();
     }
     for (const button of root.querySelectorAll('[data-measure], [data-orbit]')) {
-        button.addEventListener('click', () => canvas.reviewNotes?.cancel());
+        button.addEventListener('click', () => {
+            canvas.reviewNotes?.cancel();
+            if (focused && button.hasAttribute('data-measure')) { clear(); draw(); }
+        });
     }
     function property(key, value) {
         if (value === undefined || value === null || typeof value === 'object') return;

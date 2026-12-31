@@ -24,6 +24,14 @@ final class LinkedDocuments
     public const QUANTS = 'BIMquants';
 
     /**
+     * Limit automatic register checks across tabs and users. Manual refresh is always available.
+     */
+    public static function needsRefresh(EntityInterface $link): bool
+    {
+        return $link->active && (!$link->synced || $link->synced <= DateTime::now()->subSeconds(30));
+    }
+
+    /**
      * The provider comes from the route or a previously registered document.
      */
     public function __construct(public readonly string $provider)

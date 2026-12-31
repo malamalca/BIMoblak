@@ -102,7 +102,7 @@ export function createWalk(root, camera, orbit, draw, getGround, orbitTarget, on
     document.addEventListener('keydown', event => {
         if (event.code !== 'KeyR' || event.repeat || event.defaultPrevented || event.isComposing ||
             event.ctrlKey || event.altKey || event.metaKey || toggle.disabled) return;
-        if (event.target.isContentEditable || event.target.closest('textarea, select, [role="textbox"]') ||
+        if (event.target.isContentEditable || event.target.closest('textarea, select, [role="textbox"], .ifc-clashes') ||
             (event.target.matches('input') && !root.contains(event.target))) return;
         event.preventDefault();
         if (active) land();

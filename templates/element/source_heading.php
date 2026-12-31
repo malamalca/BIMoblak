@@ -32,3 +32,13 @@ $issued = new Date($source['date']);
 <?php if ($source['description'] !== '') : ?>
     <p class="composites-description"><?= nl2br(h($source['description'])) ?></p>
 <?php endif; ?>
+<?php if ($review && $canDecide) : ?>
+    <template data-add-composite-note>
+        <button type="button" class="composite-add">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 18H3V4h18v14h-9l-5 4v-4Z M12 7v8M8 11h8"/>
+            </svg>
+            <span><?= $provider === 'BIMquants' ? 'Pripomba na poglavje' : 'Pripomba na sestavo' ?></span>
+        </button>
+    </template>
+<?php endif; ?>

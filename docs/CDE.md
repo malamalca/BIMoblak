@@ -1,6 +1,6 @@
 # BIMoblak CDE
 
-BIMoblak provides live WIP browsing, export indexing and formal revisions to Projects. Files remain on the Synology. The portal uses the [Synology File Station API](https://global.download.synology.com/download/Document/Software/DeveloperGuide/Package/FileStation/All/enu/Synology_File_Station_API_Guide.pdf) through the PHP server. Browsers receive application URLs and never receive the NAS login or session ID.
+BIMoblak provides live WIP browsing, export indexing and formal revisions to Projects. Files remain on the Synology, in [Nextcloud](#nextcloud) or in [SharePoint](#sharepoint). With Synology, the portal uses the [Synology File Station API](https://global.download.synology.com/download/Document/Software/DeveloperGuide/Package/FileStation/All/enu/Synology_File_Station_API_Guide.pdf) through the PHP server. Browsers receive application URLs and never receive the NAS login or session ID.
 
 ## Moving a linked project
 
@@ -44,6 +44,62 @@ Add this top-level key inside the array returned by `config/app_local.php`. This
 - The root is a File Station path starting at a shared folder. The company UUID is the project's `owner_id`. For `/Projects`, the folder picker offers direct projects and groups projects one level down under four-digit years, such as `2025/Building` and `2026/Building`. Year folders are group headings.
 - To include folders like `_p2026`, set the company's value in `Cde.roots` to `'/Projects/_p{{year}}'` or `['path' => '/Projects', 'template' => '_p{{year}}']`. The template matches the entire folder name and `{{year}}` matches four digits. Plain years remain available. The base path, existing links and automatic creation of new projects stay unchanged. Update the [DSM agent](../nas/README.md) before using nested paths with SMB sync.
 - Use separate, non-overlapping roots for each company. The dedicated account needs list, read, folder creation and upload permissions. Only the application should write to `_CDE_STORAGE`, `02_SHARED` and `03_PUBLISHED`. Restrict `_CDE_STORAGE` to the service account and trusted administrators. Grant eligible SMB users read-only access to the release folders. Verify inherited access separately. The WIP sync task does not configure these protected ACLs. Keep it separate from NAS administration. The optional [DSM task](../nas/README.md) manages dedicated CDE groups and folder ACLs. Use a test project to verify the permissions before inviting collaborators.
+
+### Storage provider
+
+`Cde.provider` selects the storage server for all companies. The default is `synology`. The others are [`nextcloud`](#nextcloud) and [`sharepoint`](#sharepoint). The application reaches files through `App\Lib\Storage\StorageInterface`. To add a server, implement this interface and register the class in `StorageProvider`. The value of `server()` is part of every stored project location, so keep it unchanged for linked projects. SMB permission sync and account links work only with Synology.
+
+### Check the storage server
+
+Create an empty test folder that the service account can write to, outside linked projects. Then run this as the web server user:
+
+```sh
+bin/cake cde check_storage /Test
+```
+
+The command creates one `_CDE_CHECK_…` folder there and tries every storage operation with random content: names with special characters, upload, download, replacement, moves, refusal to overwrite and a Word document that must stay unchanged. Then it removes the folder. It does not read or change the database or other files. It stops at the first failure and exits with an error. If it cannot remove its folder, it prints the path.
+
+Add `--size 256` to check the largest upload that the portal accepts by default. This also checks the limits and timeouts of a reverse proxy. The check works with every provider. For SharePoint, start the path with the library, for example `/Documents/Test`. It does not check folder permissions of other people.
+
+### Nextcloud
+
+BIMoblak uses the [Nextcloud WebDAV API](https://docs.nextcloud.com/server/stable/developer_manual/client_apis/WebDAV/basic.html). The automated tests use a simulated server. [Check the storage server](#check-the-storage-server) and try a test project before you use it for real projects.
+
+1. In Nextcloud, create a service account and share the project folders with it. Allow it to read, create, change and delete. Create an app password for it.
+2. Set `Cde.provider` to `nextcloud` in `config/app_local.php`. Set `CDE_URL` to the HTTPS address, including a subfolder such as `https://cloud.example.com/nextcloud`. Set `CDE_ACCOUNT` to the user ID, not the display name or email, and `CDE_PASSWORD` to the app password.
+3. Set `Cde.roots` to paths in the files of this account, for example `/Projects`. The top folder must already exist. The portal does not create it, so a revoked share cannot start a second, empty tree.
+4. Allow request bodies of at least 256 MiB on the reverse proxy in front of Nextcloud.
+5. Set folder permissions in Nextcloud yourself. Portal roles do not change them. Give people direct access only to the WIP folders they need and nobody except the service account write access to `02_SHARED`, `03_PUBLISHED` and `_CDE_STORAGE`.
+
+Keep the Nextcloud trash enabled. WebDAV deletes a folder together with its content. The portal checks that a folder is empty right before removing it, but a file added at that moment goes to the trash of the service account.
+
+The address and the account are part of the project location. After changing either, [relocate the projects](#move-projects-to-another-server).
+
+### SharePoint
+
+BIMoblak uses [Microsoft Graph](https://learn.microsoft.com/en-us/graph/api/resources/driveitem?view=graph-rest-1.0) and signs in as an application, without a user. The automated tests use a simulated server. [Check the storage server](#check-the-storage-server) and try a test project before you use it for real projects.
+
+**Word and Excel files cannot become revisions.** SharePoint Online writes its own properties into Office files when it stores them, and [this cannot be turned off](https://learn.microsoft.com/en-us/answers/questions/513739/sharepoint-modifying-internal-file-structure-of-wo). The portal requires protected copies with an unchanged checksum, so it refuses to submit a file that SharePoint changed and asks for a PDF. The storage check reports this in its Word step. These files still work in WIP. Submit a PDF instead.
+
+1. In Microsoft Entra, register an application and create a client secret. Note when the secret expires, because the portal loses access to the files on that day.
+2. Give the application the Microsoft Graph application permission `Sites.Selected` and grant admin consent. This permission alone gives no access.
+3. A SharePoint administrator then [grants the application](https://learn.microsoft.com/en-us/graph/permissions-selected-overview) the `write` role on the one site that holds the projects. If the storage check reports refused access although the grant exists, the tenant may need a wider role for the site.
+4. Set `Cde.provider` to `sharepoint` in `config/app_local.php` and add `'tenant' => env('CDE_TENANT')`. Set `CDE_TENANT` to the tenant ID, `CDE_URL` to the address of the site such as `https://example.sharepoint.com/sites/Projects`, `CDE_ACCOUNT` to the application (client) ID and `CDE_PASSWORD` to the value of the secret.
+5. Set `Cde.roots` to paths that start with the displayed name of a library, for example `/Documents/Projects`. The name depends on the language of the site. The library must already exist. Keep a project in one library and do not rename the library.
+6. Allow the server to connect to `login.microsoftonline.com`, `graph.microsoft.com` and `*.sharepoint.com`.
+7. Set permissions in SharePoint yourself. Portal roles do not change them. Give people direct access only to the WIP folders they need and nobody except the application write access to `02_SHARED`, `03_PUBLISHED` and `_CDE_STORAGE`.
+
+Do not turn on required check-out, content approval or required columns for the library. Notebooks and shortcuts to other sites are not shown. Microsoft limits the number of requests. The portal waits for short pauses and otherwise reports that SharePoint is unavailable. Deleted empty folders go to the recycle bin of the site.
+
+### Move projects to another server
+
+After a change of the storage server, projects stay closed until you relocate them:
+
+1. Stop the scheduled scan and the DSM permission task. Withdraw SMB access on the old NAS if people must no longer use it.
+2. Copy the complete project folders, including `_CDE_STORAGE`, and keep the modification times.
+3. Change the settings and [check the server](#check-the-storage-server). Then run `bin/cake cde relocate PROJECT_UUID https://nas.example.com:5001/Projects/Building` with the old address and folder. Run it again with `--apply` after it succeeds.
+
+The command verifies every revision. A project with Word or Excel revisions can fail this check on SharePoint, because SharePoint changes these files during the copy. Try the preview before you move people to the new server.
 
 ## Link and scan
 

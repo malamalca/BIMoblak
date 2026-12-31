@@ -64,7 +64,7 @@ $activeDisciplines = $stage === null ? [] : $stages[$stage]['disciplines'];
     <?= $this->Html->link('← ' . $tabs['published'], $url(['tab' => 'published'])) ?>
 <?php endif; ?>
 <?php if (!$space) : ?>
-    <p><?= h(__('This project has no linked File Station folder.')) ?></p>
+    <p><?= h(__('This project has no linked storage folder.')) ?></p>
     <?php if ($admin && $project->active) : ?>
         <?= $this->Form->postButton(__('Create CDE'), [
             'controller' => 'Projects', 'action' => 'create', $id,

@@ -4,11 +4,12 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Lib\FileCache;
-use App\Lib\FileStation;
 use App\Lib\Journal;
 use App\Lib\Location;
 use App\Lib\RateLimit;
 use App\Lib\StageLayout;
+use App\Lib\Storage\StorageInterface;
+use App\Lib\Storage\StorageProvider;
 use App\Lib\StorageException;
 use App\Lib\Workflow;
 use App\Model\Table\DocumentsTable;
@@ -106,8 +107,8 @@ class LinksController extends PortalController
             $stream = (new FileCache())->remember(
                 $revision->checksum,
                 $revision->size,
-                fn() => (new FileStation())->run(
-                    fn(FileStation $fs) => (new Workflow($fs, $root))->content($revision),
+                fn() => StorageProvider::run(
+                    fn(StorageInterface $fs) => (new Workflow($fs, $root))->content($revision),
                 ),
             );
         } catch (StorageException) {

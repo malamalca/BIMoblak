@@ -34,8 +34,14 @@ msgstr "Preverite ime, vrsto in velikost datoteke."
 msgid "Check the File Station HTTPS URL and service account."
 msgstr "Preverite naslov HTTPS in storitveni račun za File Station."
 
+msgid "Check the Nextcloud HTTPS URL, account and app password."
+msgstr "Preverite naslov HTTPS, račun in geslo aplikacije za Nextcloud."
+
 msgid "Check the project folder configuration."
 msgstr "Preverite nastavitve projektne mape."
+
+msgid "Check the SharePoint site URL, tenant, application ID and secret."
+msgstr "Preverite naslov mesta SharePoint, najemnika, ID aplikacije in skrivnost."
 
 msgid "Choose an available folder and at least one stage."
 msgstr "Izberite razpoložljivo mapo in vsaj eno fazo."
@@ -43,8 +49,8 @@ msgstr "Izberite razpoložljivo mapo in vsaj eno fazo."
 msgid "Close"
 msgstr "Zapri"
 
-msgid "Configure a File Station shared folder for this company."
-msgstr "Nastavite skupno mapo File Station za to podjetje."
+msgid "Configure a storage folder for this company."
+msgstr "Nastavite mapo v shrambi za to podjetje."
 
 msgid "Could not open the uploaded file."
 msgstr "Naložene datoteke ni mogoče odpreti."
@@ -82,14 +88,20 @@ msgstr "Prijava v File Station ni uspela."
 msgid "Incomplete File Station listing. Retry the scan."
 msgstr "Nepopoln seznam datotek. Ponovite pregled."
 
+msgid "Incomplete Nextcloud listing. Try again."
+msgstr "Nepopoln seznam datotek iz Nextclouda. Poskusite znova."
+
+msgid "Incomplete SharePoint listing. Try again."
+msgstr "Nepopoln seznam datotek iz SharePointa. Poskusite znova."
+
 msgid "Invalid stage directory."
 msgstr "Neveljavna mapa faze."
 
 msgid "Last scan · {0}"
 msgstr "Zadnji pregled · {0}"
 
-msgid "Link a project folder in Synology File Station"
-msgstr "Povežite projektno mapo v storitvi Synology File Station"
+msgid "Link a project folder in storage"
+msgstr "Povežite projektno mapo v shrambi"
 
 msgid "Link and create folders"
 msgstr "Poveži in ustvari mape"
@@ -99,6 +111,9 @@ msgstr "Poveži projektno mapo"
 
 msgid "Manage project members"
 msgstr "Upravljaj člane projekta"
+
+msgid "Missing file size or modification time."
+msgstr "Manjkata velikost ali čas spremembe datoteke."
 
 msgid "Missing File Station metadata."
 msgstr "Manjkajo metapodatki storitve File Station."
@@ -111,6 +126,21 @@ msgstr "Spremenjeno"
 
 msgid "Name, discipline or folder"
 msgstr "Ime, stroka ali mapa"
+
+msgid "Nextcloud could not find the path ({0})."
+msgstr "Nextcloud ne najde poti ({0})."
+
+msgid "Nextcloud failed ({0})."
+msgstr "Napaka storitve Nextcloud ({0})."
+
+msgid "Nextcloud has no free space for this file."
+msgstr "V Nextcloudu ni prostora za to datoteko."
+
+msgid "Nextcloud is unavailable. Try again later."
+msgstr "Nextcloud ni dosegljiv. Poskusite pozneje."
+
+msgid "Nextcloud refused access. Check the service account and folder permissions."
+msgstr "Nextcloud je zavrnil dostop. Preverite storitveni račun in pravice map."
 
 msgid "No available project folders."
 msgstr "Ni razpoložljivih projektnih map."
@@ -129,6 +159,39 @@ msgstr "Projektni dokumenti"
 
 msgid "Project settings"
 msgstr "Nastavitve projekta"
+
+msgid "SharePoint cannot move files between libraries."
+msgstr "SharePoint ne more premikati datotek med knjižnicami."
+
+msgid "SharePoint changes Word and Excel files, so they cannot become revisions. Submit a PDF instead."
+msgstr "SharePoint spreminja datoteke Word in Excel, zato ne morejo postati revizije. Oddajte PDF."
+
+msgid "SharePoint could not find the library {0}."
+msgstr "SharePoint ne najde knjižnice {0}."
+
+msgid "SharePoint could not find the path ({0})."
+msgstr "SharePoint ne najde poti ({0})."
+
+msgid "SharePoint could not find the site. Check Cde.url."
+msgstr "SharePoint ne najde mesta. Preverite Cde.url."
+
+msgid "SharePoint failed ({0})."
+msgstr "Napaka storitve SharePoint ({0})."
+
+msgid "SharePoint has no free space for this file."
+msgstr "V SharePointu ni prostora za to datoteko."
+
+msgid "SharePoint is unavailable. Try again later."
+msgstr "SharePoint ni dosegljiv. Poskusite pozneje."
+
+msgid "SharePoint refused access. Check the permissions of the application for this site."
+msgstr "SharePoint je zavrnil dostop. Preverite pravice aplikacije za to mesto."
+
+msgid "SharePoint sign-in failed. Check the tenant, application ID and secret."
+msgstr "Prijava v SharePoint ni uspela. Preverite najemnika, ID aplikacije in skrivnost."
+
+msgid "SMB permission sync works only with Synology."
+msgstr "Sinhronizacija pravic SMB deluje samo s Synologyjem."
 
 msgid "Switch project"
 msgstr "Zamenjaj projekt"
@@ -172,20 +235,38 @@ msgstr "Stanje"
 msgid "Team"
 msgstr "Ekipa"
 
+msgid "The file is locked in Nextcloud. Try again later."
+msgstr "Datoteka je v Nextcloudu zaklenjena. Poskusite pozneje."
+
+msgid "The file is locked in SharePoint. Try again later."
+msgstr "Datoteka je v SharePointu zaklenjena. Poskusite pozneje."
+
 msgid "The WIP folder exceeds the scan limit."
 msgstr "Mapa WIP presega omejitev pregleda."
 
 msgid "The working file changed. Wait for the next scan."
 msgstr "Delovna datoteka se je spremenila. Počakajte na naslednji pregled."
 
-msgid "This project has no linked File Station folder."
-msgstr "Projekt še nima povezane mape v storitvi File Station."
+msgid "This project has no linked storage folder."
+msgstr "Projekt še nima povezane mape v shrambi."
 
 msgid "Toggle folders"
 msgstr "Preklopi prikaz map"
 
 msgid "Unexpected File Station entry."
 msgstr "Nepričakovan vnos v storitvi File Station."
+
+msgid "Unexpected Nextcloud entry."
+msgstr "Nepričakovan vnos v Nextcloudu."
+
+msgid "Unexpected SharePoint entry."
+msgstr "Nepričakovan vnos v SharePointu."
+
+msgid "Unexpected storage entry."
+msgstr "Nepričakovan vnos v shrambi."
+
+msgid "Unknown storage provider. Check Cde.provider."
+msgstr "Neznan ponudnik shrambe. Preverite Cde.provider."
 
 msgid "Upload"
 msgstr "Naloži"
@@ -201,6 +282,12 @@ msgstr "Stroke v mapah WIP in Shared"
 
 msgid "WIP folder"
 msgstr "Mapa WIP"
+
+msgid "Withdrawal from storage not confirmed"
+msgstr "Umik kopije iz shrambe ni potrjen"
+
+msgid "Withdrawn in CDE. Check the copy in project storage immediately."
+msgstr "Umik v CDE je uspel. Takoj preverite kopijo v projektni shrambi."
 
 msgid "You have no assigned stage in this project."
 msgstr "Na tem projektu vam ni dodeljena nobena faza."
@@ -1267,12 +1354,6 @@ msgstr "Revizija ne bo več objavljena ali dostopna na gradbišču. Skupna raba 
 msgid "This ends sharing. Publication stays unchanged. Recipients will be notified."
 msgstr "Revizija ne bo več v skupni rabi. Objava ostane nespremenjena. Prejemniki bodo obveščeni."
 
-msgid "File Station withdrawal not confirmed"
-msgstr "Umik kopije na File Stationu ni potrjen"
-
-msgid "Withdrawn in CDE. Check the copy in File Station immediately."
-msgstr "Umik v CDE je uspel. Takoj preverite kopijo na File Stationu."
-
 msgid "View image"
 msgstr "Odpri sliko"
 
@@ -1573,3 +1654,69 @@ msgstr "Označite besedilo v dokumentu. Esc prekliče vse spremembe."
 
 msgid "Select text in the document and choose “Add annotation”."
 msgstr "V dokumentu označite besedilo in izberite »Dodaj pripombo«."
+
+msgid "Checking geometry…"
+msgstr "Preverjam geometrijo …"
+
+msgid "Could not complete the clash check."
+msgstr "Preverjanja kolizij ni bilo mogoče dokončati."
+
+msgid "No clashes found."
+msgstr "Ni najdenih kolizij."
+
+msgid "Clashes found"
+msgstr "Število kolizij"
+
+msgid "No physical elements to check."
+msgstr "V izbranih modelih ni fizičnih elementov za preverjanje."
+
+msgid "Elements with unchecked geometry"
+msgstr "Elementi z nepreverjeno geometrijo"
+
+msgid "Unchecked pairs"
+msgstr "Nepreverjeni pari"
+
+msgid "Result limit reached. The check is incomplete."
+msgstr "Dosežena je omejitev števila zadetkov. Pregled je nepopoln."
+
+msgid "Clash detection"
+msgstr "Preverjanje kolizij"
+
+msgid "Within each model"
+msgstr "Znotraj vsakega modela"
+
+msgid "Between models"
+msgstr "Med modeli"
+
+msgid "All visible elements"
+msgstr "Vsi vidni elementi"
+
+msgid "Minimum overlap"
+msgstr "Najmanjši presek"
+
+msgid "Check clashes"
+msgstr "Preveri kolizije"
+
+msgid "Export CSV"
+msgstr "Izvozi CSV"
+
+msgid "Scope"
+msgstr "Obseg preverjanja"
+
+msgid "Previous clash"
+msgstr "Prejšnja kolizija"
+
+msgid "Next clash"
+msgstr "Naslednja kolizija"
+
+msgid "Element A"
+msgstr "Element A"
+
+msgid "Element B"
+msgstr "Element B"
+
+msgid "Overlap"
+msgstr "Presek"
+
+msgid "Filter by model or element"
+msgstr "Iskanje po modelu ali elementu"

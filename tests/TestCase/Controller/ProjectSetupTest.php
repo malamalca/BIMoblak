@@ -4,10 +4,10 @@ declare(strict_types=1);
 namespace App\Test\TestCase\Controller;
 
 use App\Command\RelocateCommand;
-use App\Lib\FileStation;
 use App\Lib\Location;
 use App\Lib\Register;
 use App\Lib\StageLayout;
+use App\Lib\Storage\StorageProvider;
 use App\Lib\StorageException;
 use App\Lib\SyncPlan;
 use Cake\Console\Arguments;
@@ -139,7 +139,7 @@ class ProjectSetupTest extends CdeTestCase
     {
         Configure::write('Cde.url', 'nas.example.test:5001');
         Configure::write('Cde.roots.' . COMPANY_FIRST, 'Projects/Absent/');
-        $this->assertSame('https://nas.example.test:5001', FileStation::baseUrl());
+        $this->assertSame('https://nas.example.test:5001', StorageProvider::server());
         $this->login(USER_ADMIN);
         $this->get('/projects/setup/' . self::PROJECT);
         $this->assertResponseOk();
@@ -697,7 +697,7 @@ class ProjectSetupTest extends CdeTestCase
         $spaces->updateAll(['stages' => $layout], ['project_id' => self::PROJECT]);
         $selection = array_column($layout, 'disciplines');
         $disciplines = array_combine(array_keys($layout), $selection);
-        (new FileStation())->run(function ($fs) use ($spaces, $disciplines, $layout): void {
+        StorageProvider::run(function ($fs) use ($spaces, $disciplines, $layout): void {
             $register = new Register($fs, new Location(COMPANY_FIRST));
             $register->updateStages($spaces->get(self::PROJECT), ['PZI' => '0'], $disciplines);
             $this->assertArrayNotHasKey('PZI', $spaces->get(self::PROJECT)->stages);
@@ -723,7 +723,7 @@ class ProjectSetupTest extends CdeTestCase
             'path' => 'ARC/Plan.pdf', 'size' => 4, 'mtime' => 500, 'purpose' => 'review',
         ]);
         $revision = $this->fetchTable('Revisions')->find()->firstOrFail();
-        $old = FileStation::baseUrl() . '/Projects/Building';
+        $old = StorageProvider::server() . '/Projects/Building';
         $spaces = $this->fetchTable('Spaces');
         $key = $spaces->get(self::PROJECT)->location_key;
         Configure::write('Cde.roots.' . COMPANY_FIRST, '/New');

@@ -3,10 +3,11 @@ declare(strict_types=1);
 
 namespace App\Command;
 
-use App\Lib\FileStation;
 use App\Lib\LinkedDocuments;
 use App\Lib\Location;
 use App\Lib\Register;
+use App\Lib\Storage\StorageInterface;
+use App\Lib\Storage\StorageProvider;
 use App\Lib\StorageException;
 use Cake\Command\Command;
 use Cake\Console\Arguments;
@@ -74,8 +75,8 @@ class ScanCommand extends Command
             try {
                 $location = new Location($space->project->owner_id);
                 $full = (bool)$space->scan_requested;
-                $count = (new FileStation())->run(
-                    fn(FileStation $fs): int => (new Register($fs, $location))->scan($space, time(), $full),
+                $count = StorageProvider::run(
+                    fn(StorageInterface $fs): int => (new Register($fs, $location))->scan($space, time(), $full),
                 );
                 $io->out($space->project_id . ': ' . $count . ' stable exports');
             } catch (Throwable $e) {

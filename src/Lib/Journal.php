@@ -43,7 +43,7 @@ final class Journal
             'copied' => __('Copied to WIP'),
             'linked' => __('Stage reference added'),
             'acknowledged' => __('Receipt acknowledged'),
-            'mirror_failed' => __('File Station withdrawal not confirmed'),
+            'mirror_failed' => __('Withdrawal from storage not confirmed'),
         ] + ReviewHistory::labels();
     }
 

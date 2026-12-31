@@ -5,12 +5,15 @@ namespace App\Mcp;
 
 use App\Lib\CdeRole;
 use App\Lib\FileCache;
-use App\Lib\FileStation;
 use App\Lib\Issue;
 use App\Lib\Journal;
 use App\Lib\Location;
 use App\Lib\PopplerTools;
 use App\Lib\Register;
+use App\Lib\Storage\FileTransfer;
+use App\Lib\Storage\PathNotFoundException;
+use App\Lib\Storage\StorageInterface;
+use App\Lib\Storage\StorageProvider;
 use App\Lib\StorageException;
 use App\Lib\Workflow;
 use App\Mcp\Exception\ToolException;
@@ -35,10 +38,10 @@ trait FileToolsTrait
         $root = $this->fileRoot($stage, $trash);
         $location = new Location($this->project->owner_id);
         try {
-            $items = (new FileStation())->run(fn(FileStation $fs) => (new Register($fs, $location))
+            $items = StorageProvider::run(fn(StorageInterface $fs) => (new Register($fs, $location))
                 ->browse($root, $this->stages[$stage], $folder, $args['recursive'] ?? false));
-        } catch (StorageException $e) {
-            if (!$trash || $e->getCode() !== 408) {
+        } catch (PathNotFoundException $e) {
+            if (!$trash) {
                 throw $e;
             }
             $items = [];
@@ -105,14 +108,14 @@ trait FileToolsTrait
             $size = $r->size;
             $root = dirname($this->stageRoot($this->stage($stage)));
             $checksum = $r->checksum;
-            $stream = $cache->remember($checksum, $size, fn() => (new FileStation())->run(
-                fn(FileStation $fs) => (new Workflow($fs, $root))->content($r),
+            $stream = $cache->remember($checksum, $size, fn() => StorageProvider::run(
+                fn(StorageInterface $fs) => (new Workflow($fs, $root))->content($r),
             ));
         } else {
             $stage = $args['stage'];
             $path = $this->workingPath($stage, $args['path']);
             $source = $this->fileRoot($stage, $args['trash'] ?? false) . '/' . $path;
-            [$stream, $size, $mtime, $checksum] = (new FileStation())->run(function (FileStation $fs) use (
+            [$stream, $size, $mtime, $checksum] = StorageProvider::run(function (StorageInterface $fs) use (
                 $source,
                 $args,
                 $cache,
@@ -126,7 +129,7 @@ trait FileToolsTrait
                 $stream = $checksum ? $cache->open($checksum, $size) : null;
                 if (!$stream) {
                     $stream = $fs->download($source, $size, $mtime);
-                    $checksum = FileStation::checksum($stream, $size);
+                    $checksum = FileTransfer::checksum($stream, $size);
                     $cache->working($source, $size, $mtime, $checksum);
                     $cache->store($checksum, $stream, $size);
                 }
@@ -205,7 +208,7 @@ trait FileToolsTrait
                 }
                 if (!$this->preview) {
                     $location = new Location($this->project->owner_id);
-                    (new FileStation())->run(fn(FileStation $fs) => (new Register($fs, $location))
+                    StorageProvider::run(fn(StorageInterface $fs) => (new Register($fs, $location))
                         ->setExportFolder($this->linkedSpace(), $stage, $folder, $args['enabled']));
                 }
 
@@ -223,9 +226,10 @@ trait FileToolsTrait
             $stream->write($bytes);
             $stream->rewind();
             $file = new UploadedFile($stream, strlen($bytes), UPLOAD_ERR_OK, $args['filename']);
-            FileStation::validateUpload($file);
+            FileTransfer::validate($file);
             if (!$this->preview) {
-                (new FileStation())->run(fn(FileStation $fs) => $fs->upload($root . '/' . $folder, $file));
+                $target = $root . '/' . $folder;
+                StorageProvider::run(fn(StorageInterface $fs) => FileTransfer::upload($fs, $target, $file));
                 (new Journal())->log($id, $stage, $actor, 'uploaded', $path);
             }
 
@@ -239,7 +243,7 @@ trait FileToolsTrait
 
             return $args;
         }
-        $doc = (new FileStation())->run(function (FileStation $fs) use ($root, $id, $stage, $path, $actor) {
+        $doc = StorageProvider::run(function (StorageInterface $fs) use ($root, $id, $stage, $path, $actor) {
             $fs->metadata($root . '/' . $path);
 
             return (new Workflow($fs, dirname($root, 2)))->register($id, $stage, $path, $actor);
@@ -281,7 +285,7 @@ trait FileToolsTrait
         if ($this->preview) {
             return $result;
         }
-        $r = (new FileStation())->run(fn(FileStation $fs) => (new Workflow($fs, $root))->submit(
+        $r = StorageProvider::run(fn(StorageInterface $fs) => (new Workflow($fs, $root))->submit(
             $entry,
             $layout,
             $purpose,

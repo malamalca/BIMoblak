@@ -5,6 +5,7 @@ namespace App\Test\TestCase\Controller;
 
 use Cake\Core\Configure;
 use Cake\Http\TestSuite\HttpClientTrait;
+use Dom\HTMLDocument;
 
 class BimquantsTest extends CdeTestCase
 {
@@ -142,9 +143,87 @@ class BimquantsTest extends CdeTestCase
                 $this->assertResponseContains('/category-revisions/view/' . $source);
                 $this->assertResponseNotContains('/files/snapshot/');
                 $html = (string)$this->_response->getBody();
+                $this->assertSame($path === '/reviews/review/', str_contains($html, 'data-add-composite-note'));
                 $this->assertSame($withPrices, str_contains($html, '1.234,50'));
                 $this->assertSame($withPrices, str_contains($html, '2.469,00'));
             }
         }
+    }
+
+    public function testChapterAndItemAnnotations(): void
+    {
+        $data = $this->manifest(self::ARC);
+        $this->attach($data, 'ARC');
+        $revision = $this->fetchTable('Revisions')->find()->firstOrFail();
+        $key = self::PROJECT . '/' . $revision->id;
+        $url = self::FEED . '/' . $revision->source_revision;
+        $line = ['no' => '01', 'title' => 'Omet <test>', 'unit' => 'm^2', 'qty' => 14, 'price' => 1234.5];
+        $section = ['level' => 2, 'revision_no' => 1, 'items' => [$line]];
+        $content = ['revision' => $revision->source_revision, 'categories' => [
+            ['level' => 1, 'title' => 'Fasada', 'no' => 'A', 'items' => []],
+            ['title' => 'Sever', 'no' => 'A.1'] + $section,
+            ['title' => 'Jug', 'no' => 'A.2'] + $section,
+        ]] + $data;
+        $this->mockClientGet($url, $this->newClientResponse(200, [], json_encode($content)));
+        $this->get('/reviews/review/' . $key);
+        $this->assertResponseOk();
+        $this->assertResponseContains('Pripomba na poglavje');
+        $this->assertResponseNotContains('1234.5');
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $targets = [];
+        foreach ($page->querySelectorAll('[data-composite-target]') as $slot) {
+            $targets[] = json_decode($slot->getAttribute('data-composite-target'), true);
+        }
+        $this->assertCount(5, $targets);
+        $this->assertSame(['chapter' => 1, 'item' => null, 'quote' => 'Poglavje A Fasada'], $targets[0]);
+        $this->assertSame(['chapter' => 2, 'item' => null, 'quote' => 'Poglavje A.1 Sever'], $targets[1]);
+        $this->assertSame([
+            'chapter' => 3, 'item' => 1, 'quote' => 'Poglavje A.2 Jug · Postavka 01 Omet <test>',
+        ], $targets[4]);
+        $ajax = ['headers' => ['X-Requested-With' => 'XMLHttpRequest']];
+        $note = ['decision' => 'comment', 'comment' => 'Preverite obseg del'];
+        foreach ([['chapter' => 2], ['item' => 2], ['item' => 0], ['quote' => 'Druga postavka']] as $invalid) {
+            $this->configRequest($ajax);
+            $this->post('/reviews/decide/' . $key, $note + ['annotation' => json_encode($invalid + $targets[4])]);
+            $this->assertResponseCode(422);
+        }
+        foreach ([$targets[0], $targets[1], $targets[4]] as $version => $target) {
+            $this->configRequest($ajax);
+            $this->post('/reviews/decide/' . $key, $note + [
+                'review_version' => (string)$version, 'annotation' => json_encode($target),
+            ]);
+            $this->assertResponseCode(204);
+        }
+        $this->get('/reviews/review/' . $key);
+        $this->assertResponseOk();
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $cards = $page->querySelectorAll('[data-anchor]');
+        $this->assertCount(3, $cards);
+        $this->assertSame($targets[4], json_decode($cards[0]->getAttribute('data-anchor'), true));
+        $this->assertSame($targets[0]['quote'], $cards[2]->querySelector('.note-quote')->textContent);
+        $this->configRequest($ajax);
+        $this->post('/reviews/decide/' . $key, $note + [
+            'review_version' => '3', 'annotation_id' => $cards[0]->getAttribute('data-id'),
+            'annotation_action' => 'move', 'annotation' => json_encode($targets[2]),
+        ]);
+        $this->assertResponseCode(204);
+        $archive = implode('', $this->bcfFiles('/reviews/bcf/' . $key));
+        $this->assertStringContainsString('Poglavje A Fasada', $archive);
+        $this->assertStringContainsString('Poglavje A.1 Sever · Postavka 01 Omet &lt;test&gt;', $archive);
+        $this->assertStringNotContainsString('Poglavje A.2 Jug', $archive);
+        $this->assertStringNotContainsString('1234.5', $archive);
+
+        $this->cleanupMockResponses();
+        $content['with_prices'] = true;
+        $this->mockClientGet($url, $this->newClientResponse(200, [], json_encode($content)));
+        $this->configRequest($ajax);
+        $this->post('/reviews/decide/' . $key, $note + [
+            'review_version' => '4', 'annotation' => json_encode($targets[4]),
+        ]);
+        $this->assertResponseCode(422);
+        $this->get('/reviews/review/' . $key);
+        $this->assertResponseContains('Izdaje trenutno ni mogoče odpreti');
+        $this->assertResponseContains('Poglavje A.1 Sever · Postavka 01 Omet &lt;test&gt;');
+        $this->assertResponseNotContains('data-add-composite-note');
     }
 }

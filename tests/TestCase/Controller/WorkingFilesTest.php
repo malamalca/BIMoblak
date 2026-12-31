@@ -4,7 +4,10 @@ declare(strict_types=1);
 namespace App\Test\TestCase\Controller;
 
 use App\Command\ScanCommand;
-use App\Lib\FileStation;
+use App\Lib\Storage\FileTransfer;
+use App\Lib\Storage\StorageInterface;
+use App\Lib\Storage\StorageProvider;
+use App\Lib\Storage\SynologyStorage;
 use App\Lib\StorageException;
 use Cake\Cache\Cache;
 use Cake\Console\Arguments;
@@ -582,7 +585,7 @@ class WorkingFilesTest extends CdeTestCase
 
             return new MockResponse(json_encode(['success' => true, 'data' => $data], JSON_THROW_ON_ERROR));
         });
-        (new FileStation($http))->run(function (FileStation $fs): void {
+        (new SynologyStorage($http))->run(function (StorageInterface $fs): void {
             $this->assertSame([], iterator_to_array($fs->listing('/Folder')));
             $stream = fopen('php://temp', 'w+b');
             fwrite($stream, 'test content');
@@ -608,7 +611,7 @@ class WorkingFilesTest extends CdeTestCase
         ]);
         $this->expectException(StorageException::class);
         $this->expectExceptionCode(119);
-        (new FileStation($http))->run(fn($fs) => $fs->metadata('/Folder/Test.pdf'));
+        (new SynologyStorage($http))->run(fn($fs) => $fs->metadata('/Folder/Test.pdf'));
     }
 
     public function testMultipartUpload(): void
@@ -617,7 +620,7 @@ class WorkingFilesTest extends CdeTestCase
         $stream->write('data');
         $stream->rewind();
         $file = new UploadedFile($stream, 4, UPLOAD_ERR_OK, 'Plan.pdf');
-        (new FileStation())->run(fn($fs) => $fs->upload(self::ROOT . '/ARC', $file));
+        StorageProvider::run(fn($fs) => FileTransfer::upload($fs, self::ROOT . '/ARC', $file));
         $this->assertStringContainsString('filename="Plan.pdf"', $this->multipart);
         $this->assertStringNotContainsString('session-id', $this->multipart);
         $this->assertStringNotContainsString('name="_sid"', $this->multipart);
@@ -630,7 +633,7 @@ class WorkingFilesTest extends CdeTestCase
             $stream->rewind();
             $file = new UploadedFile($stream, 4, UPLOAD_ERR_OK, 'Plan.pdf');
             try {
-                (new FileStation())->run(fn($fs) => $fs->upload(self::ROOT . '/ARC', $file));
+                StorageProvider::run(fn($fs) => FileTransfer::upload($fs, self::ROOT . '/ARC', $file));
                 $this->fail('An existing file must not be overwritten.');
             } catch (StorageException $e) {
                 $this->assertSame(414, $e->getCode());

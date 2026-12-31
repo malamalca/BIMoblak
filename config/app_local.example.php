@@ -13,6 +13,7 @@ return [
         'trustedProxies' => [],
     ],
     'Cde' => [
+        // 'provider' => 'nextcloud', or 'sharepoint' together with 'tenant' => env('CDE_TENANT').
         'url' => env('CDE_URL'),
         'account' => env('CDE_ACCOUNT'),
         'password' => env('CDE_PASSWORD'),

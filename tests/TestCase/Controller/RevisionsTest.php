@@ -235,12 +235,12 @@ class RevisionsTest extends CdeTestCase
         $this->assertSame(0, $doc->published);
         $this->assertSame('edit', $this->contents[$published]);
         $this->assertSame('data', $this->contents['/Projects/Building/03_PZI/02_SHARED/ARC/Plan.pdf']);
-        $this->assertFlashMessage(__('Withdrawn in CDE. Check the copy in File Station immediately.'));
+        $this->assertFlashMessage(__('Withdrawn in CDE. Check the copy in project storage immediately.'));
         $this->get('/reviews/review/' . $key);
         $this->assertResponseContains(__('Coordination only. Not for construction.'));
         $this->assertResponseNotContains(__('Authorize publication'));
         $this->get('/notifications/audit/' . self::PROJECT . '?stage=PZI&tab=audit');
-        $this->assertResponseContains(__('File Station withdrawal not confirmed'));
+        $this->assertResponseContains(__('Withdrawal from storage not confirmed'));
         $this->post('/revisions/submit/' . self::PROJECT . '/' . $entry->id, [
             'purpose' => 'tender', 'checksum' => $entry->checksum, 'reissue' => $revision->id,
         ]);

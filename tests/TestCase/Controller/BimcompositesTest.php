@@ -23,6 +23,7 @@ class BimcompositesTest extends CdeTestCase
     private const SECOND = '33333333-aaaa-4444-8111-dddddddddddd';
     private const URL_BASE = 'https://composites.test/bimoblak/feed';
     private const MANAGE = '/bimcomposites/manage/' . self::PROJECT . '/PZI';
+    private const CATALOG = '/documents/index/' . self::PROJECT . '?tab=catalog&stage=PZI';
 
     protected function setUp(): void
     {
@@ -280,6 +281,44 @@ class BimcompositesTest extends CdeTestCase
         $this->assertResponseCode(403);
     }
 
+    public function testCatalogRecoversMissingFirstIssueAndSkipsRecentChecks(): void
+    {
+        $empty = $this->manifest();
+        $empty['revisions'] = [];
+        $this->mockClientGet(self::URL_BASE, $this->newClientResponse(200, [], json_encode($empty)));
+        $this->post(self::MANAGE, ['token' => str_repeat('b', 64), 'number' => 'A-10', 'discipline' => 'ARC']);
+        $this->fetchTable('SourceLinks')->updateAll(['synced' => DateTime::now()->subMinutes(1)], ['id' => self::LINK]);
+        $this->get(self::CATALOG);
+        $this->assertResponseOk();
+        $this->assertResponseContains('data-check-revision="0"');
+        $this->assertResponseContains('class="tag wip"');
+        $this->assertResponseContains(self::MANAGE . '?from=catalog');
+        $this->assertResponseNotContains(str_repeat('b', 64));
+
+        $this->cleanupMockResponses();
+        $this->mockClientGet(self::URL_BASE, $this->newClientResponse(200, [], json_encode($this->manifest())));
+        $refresh = ['operation' => 'refresh', 'link' => self::LINK];
+        $ajax = ['headers' => ['X-Requested-With' => 'XMLHttpRequest']];
+        $this->configRequest($ajax);
+        $this->post(self::MANAGE . '?from=catalog', $refresh);
+        $this->assertResponseOk();
+        $this->assertResponseEquals('{"latest":1}');
+        $this->get(self::CATALOG);
+        $this->assertResponseContains('R01');
+        $this->assertResponseContains('class="tag review"');
+        $this->assertResponseNotContains('class="tag wip"');
+        $this->assertResponseNotContains('data-check-revision');
+
+        $this->cleanupMockResponses();
+        $this->mockClientGet(self::URL_BASE, $this->newClientResponse(200, [], json_encode($this->manifest(true))));
+        $this->configRequest($ajax);
+        $this->post(self::MANAGE . '?from=catalog', $refresh);
+        $this->assertResponseEquals('{"latest":1}');
+        $this->post(self::MANAGE . '?from=catalog', $refresh);
+        $this->assertRedirect(self::CATALOG);
+        $this->assertSame(2, $this->fetchTable('Revisions')->find()->count());
+    }
+
     public function testPausedAndExpiredHooksCannotImport(): void
     {
         $this->attach();
@@ -291,6 +330,12 @@ class BimcompositesTest extends CdeTestCase
         $this->post(self::MANAGE, ['operation' => 'pause', 'link' => self::LINK]);
         $this->assertRedirect();
         $this->assertFalse($this->fetchTable('SourceLinks')->get(self::LINK)->active);
+        $this->get(self::CATALOG);
+        $this->assertResponseContains('Uvoz je ustavljen');
+        $this->assertResponseNotContains('Osveži izdaje');
+        $this->configRequest(['headers' => ['X-Requested-With' => 'XMLHttpRequest']]);
+        $this->post(self::MANAGE . '?from=catalog', ['operation' => 'refresh', 'link' => self::LINK]);
+        $this->assertResponseCode(409);
         $this->assertSame(1, $this->fetchTable('Revisions')->find()->count());
     }
 

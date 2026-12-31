@@ -4,8 +4,10 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Lib\FileCache;
-use App\Lib\FileStation;
 use App\Lib\Journal;
+use App\Lib\Storage\FileTransfer;
+use App\Lib\Storage\StorageInterface;
+use App\Lib\Storage\StorageProvider;
 use App\Lib\StorageException;
 use App\Lib\Viewer\IfcViewer;
 use App\Lib\Viewer\ThumbnailInterface;
@@ -57,7 +59,7 @@ class FilesController extends PortalController
                 throw new StorageException(__('Select a file.'));
             }
             $path = $this->stageRoot($stage) . '/01_WIP/' . $folder;
-            (new FileStation())->run(fn(FileStation $fs) => $fs->upload($path, $file));
+            StorageProvider::run(fn(StorageInterface $fs) => FileTransfer::upload($fs, $path, $file));
             (new Journal())->log(
                 $id,
                 $code,
@@ -123,7 +125,7 @@ class FilesController extends PortalController
             $metadataKey = 'meta_' . hash('sha256', $source);
             $known = $thumbnail ? Cache::read($metadataKey, 'cde_index') : null;
             $response = $known ? $this->savedThumbnail($source, ...$known) : null;
-            $response ??= (new FileStation())->run(function (FileStation $fs) use (
+            $response ??= StorageProvider::run(function (StorageInterface $fs) use (
                 $source,
                 $thumbnail,
                 $metadataKey,
@@ -179,8 +181,8 @@ class FilesController extends PortalController
                 fn() => (new FileCache())->remember(
                     $revision->checksum,
                     $revision->size,
-                    fn() => (new FileStation())->run(
-                        fn(FileStation $fs) => (new Workflow($fs, $root))->content($revision),
+                    fn() => StorageProvider::run(
+                        fn(StorageInterface $fs) => (new Workflow($fs, $root))->content($revision),
                     ),
                 ),
             );
@@ -251,7 +253,7 @@ class FilesController extends PortalController
         if ($viewer instanceof IfcViewer && $this->request->getHeaderLine('X-CDE-Preview') === 'ifc') {
             $checksum = $version;
             if (is_int($version)) {
-                $checksum = FileStation::checksum($stream, $size);
+                $checksum = FileTransfer::checksum($stream, $size);
                 $response = $response->withHeader('X-CDE-Checksum', $checksum);
             }
             if ($this->request->getHeaderLine('X-CDE-Capture') === '1' && function_exists('imagecreatefromstring')) {

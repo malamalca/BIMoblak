@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Lib;
 
+use App\Lib\Storage\StorageInterface;
+use App\Lib\Storage\StorageProvider;
 use App\Model\Entity\Project;
 use Cake\Datasource\EntityInterface;
 use Cake\Http\Exception\ForbiddenException;
@@ -308,7 +310,7 @@ trait ProjectAccessTrait
             throw new StorageException(__('Keep the same discipline, working area and file extension.'));
         }
         $source = $this->stageRoot($layout['folder']) . '/01_WIP/' . $path;
-        (new FileStation())->run(fn(FileStation $fs) => $fs->metadata($source));
+        StorageProvider::run(fn(StorageInterface $fs) => $fs->metadata($source));
 
         return $path;
     }
@@ -492,6 +494,9 @@ trait ProjectAccessTrait
      */
     protected function permissionPlan(): array
     {
+        if (!StorageProvider::supportsSmb()) {
+            throw new StorageException(__('SMB permission sync works only with Synology.'));
+        }
         $path = (new Location($this->project->owner_id))->project($this->space);
         $rows = (new PermissionPlan())->participants($this->project, $this->stages);
         $space = $this->space;

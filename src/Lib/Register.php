@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 namespace App\Lib;
 
+use App\Lib\Storage\FileTransfer;
+use App\Lib\Storage\PathNotFoundException;
+use App\Lib\Storage\ProjectFolders;
+use App\Lib\Storage\StorageInterface;
 use App\Model\Entity\Project;
 use Cake\Core\Configure;
 use Cake\Datasource\EntityInterface;
@@ -21,7 +25,7 @@ final class Register
     /**
      * Use one authenticated session for a project operation.
      */
-    public function __construct(private FileStation $station, private Location $location)
+    public function __construct(private StorageInterface $station, private Location $location)
     {
     }
 
@@ -38,7 +42,7 @@ final class Register
         $branch = $selection === null ? null : explode('/', $selection, 2)[0];
         $folders = [];
         foreach ($this->station->listing($this->location->root, true) as $item) {
-            $name = $item['name'];
+            $name = $item->name;
             $key = $this->location->key($name);
             if (($branch !== null && $branch !== $name) || isset($linked[$key])) {
                 continue;
@@ -49,8 +53,8 @@ final class Register
                 }
                 continue;
             }
-            foreach ($this->station->listing($item['path'], true) as $child) {
-                $folder = $name . '/' . $child['name'];
+            foreach ($this->station->listing($item->path, true) as $child) {
+                $folder = $name . '/' . $child->name;
                 if (Location::validProjectFolder($folder) && !isset($linked[$this->location->key($folder)])) {
                     $folders[] = $folder;
                 }
@@ -78,11 +82,11 @@ final class Register
             throw new StorageException($conflict);
         }
         foreach ($this->station->listing($this->location->root) as $entry) {
-            if (strcasecmp($entry['name'], $folder) === 0) {
+            if (strcasecmp($entry->name, $folder) === 0) {
                 throw new StorageException($conflict);
             }
         }
-        $this->station->createProjectFolder($this->location->root, $folder);
+        $this->station->createFolder($this->location->root, $folder);
         $this->attach($project->id, $folder, []);
     }
 
@@ -119,7 +123,7 @@ final class Register
         $space->folder = $folder;
         $space->location_key = $this->location->key($folder);
         $space->independent_review = $independent;
-        $space->stages = $this->station->provision($this->location->project($space), $stages);
+        $space->stages = (new ProjectFolders($this->station))->provision($this->location->project($space), $stages);
         $spaces->saveOrFail($space);
     }
 
@@ -151,7 +155,8 @@ final class Register
         ) {
             throw new StorageException(__('A stage has current releases. Set it to Completed instead.'));
         }
-        $stages = $this->station->provision($project, $stages, $current);
+        $folders = new ProjectFolders($this->station);
+        $stages = $folders->provision($project, $stages, $current);
         $updated = $this->fetchTable('Spaces')->updateAll(
             [
                 'stages' => $stages, 'generation' => $space->generation + 1,
@@ -164,7 +169,7 @@ final class Register
             throw new StorageException(__('Project settings changed. Reload and try again.'));
         }
         try {
-            $this->station->removeUnusedFolders($project, $current, $stages);
+            $folders->removeUnused($project, $current, $stages);
         } catch (StorageException | ExceptionInterface) {
             throw new StorageException(__('Settings saved. Some empty folders could not be removed.'));
         }
@@ -192,10 +197,8 @@ final class Register
                     break;
                 }
                 $found[] = $path;
-            } catch (StorageException $e) {
-                if ($e->getCode() !== 408) {
-                    throw $e;
-                }
+            } catch (PathNotFoundException) {
+                // This stage has no such legacy directory.
             }
         }
 
@@ -265,15 +268,15 @@ final class Register
             if (count($items) >= 100000) {
                 throw new StorageException(__('The WIP folder exceeds the scan limit.'));
             }
-            $path = ($folder === '' ? '' : $folder . '/') . $item['name'];
-            $isFolder = $item['isdir'];
+            $path = ($folder === '' ? '' : $folder . '/') . $item->name;
+            $isFolder = $item->isFolder;
             if (!StageLayout::allows($stage, $path, $isFolder) || (!$isFolder && !self::workingFile($path))) {
                 continue;
             }
-            $size = $item['additional']['size'] ?? null;
-            $mtime = $item['additional']['time']['mtime'] ?? null;
-            if (!$isFolder && (!is_int($size) || $size < 0 || !is_int($mtime))) {
-                throw new StorageException(__('Missing File Station metadata.'));
+            $size = $item->size;
+            $mtime = $item->mtime;
+            if (!$isFolder && ($size === null || $size < 0 || $mtime === null)) {
+                throw new StorageException(__('Missing file size or modification time.'));
             }
             if (!$isFolder && !$size) {
                 continue;
@@ -299,11 +302,8 @@ final class Register
             }
             try {
                 $items = $this->browse($root, $stage, $folder, false);
-            } catch (StorageException $e) {
-                if ($e->getCode() === 408) {
-                    continue;
-                }
-                throw $e;
+            } catch (PathNotFoundException) {
+                continue;
             }
             uasort($items, static fn($a, $b) => strnatcasecmp($a->path, $b->path));
             foreach ($items as $item) {
@@ -402,7 +402,7 @@ final class Register
                     try {
                         $stream = $this->station->download($wip . '/' . $item->path, $item->size, $item->mtime);
                         try {
-                            $entry->checksum = FileStation::checksum($stream, $item->size);
+                            $entry->checksum = FileTransfer::checksum($stream, $item->size);
                         } finally {
                             fclose($stream);
                         }

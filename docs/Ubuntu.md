@@ -302,7 +302,7 @@ Pričakuj preusmeritev 301, prijavo 200, dokument JSON s pravilno domeno in 404 
 
 ## 9. Poveži Synology in pošto
 
-V **Podjetja** ustvari podjetje in kopiraj njegov UUID. Za Synology pripravi namenski račun File Station z dostopom do ustrezne mape. Loči korenske mape podjetij. Preveri dosegljivost in veljavnost certifikata s strežnika Ubuntu.
+V **Podjetja** ustvari podjetje in kopiraj njegov UUID. Za Synology pripravi namenski račun File Station z dostopom do ustrezne mape. Za [Nextcloud](CDE.md#nextcloud) ali [SharePoint](CDE.md#sharepoint) uporabi ločena navodila. Loči korenske mape podjetij. Preveri dosegljivost in veljavnost certifikata s strežnika Ubuntu.
 
 ```bash
 cd "$APP"

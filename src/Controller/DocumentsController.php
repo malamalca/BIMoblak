@@ -6,9 +6,11 @@ namespace App\Controller;
 use App\Lib\CdeRole;
 use App\Lib\DocumentCatalog;
 use App\Lib\DocumentMetadata;
-use App\Lib\FileStation;
 use App\Lib\Issue;
+use App\Lib\LinkedDocuments;
 use App\Lib\Register;
+use App\Lib\Storage\StorageInterface;
+use App\Lib\Storage\StorageProvider;
 use App\Lib\StorageException;
 use App\Lib\Workflow;
 use Cake\Event\EventInterface;
@@ -189,6 +191,18 @@ class DocumentsController extends PortalController
                 $catalog = DocumentCatalog::filter($catalog, $filters, $names);
                 $conflicts = DocumentCatalog::conflicts($documents, $layout);
                 $catalog = $this->pageRows($catalog);
+                if ($this->role->managesFiles()) {
+                    $ids = [];
+                    foreach ($catalog as $row) {
+                        if ($row['doc']->source_type === LinkedDocuments::COMPOSITES && $row['doc']->source_link) {
+                            $ids[] = $row['doc']->source_link;
+                        }
+                    }
+                    if ($ids) {
+                        $this->set('compositeLinks', $this->fetchTable('SourceLinks')->find()
+                            ->select(['id', 'synced', 'active'])->where(['id IN' => $ids])->all()->indexBy('id')->toArray());
+                    }
+                }
                 $this->set(compact('catalog', 'names', 'conflicts'));
             } else {
                 $actors = [];
@@ -363,7 +377,7 @@ class DocumentsController extends PortalController
         $path = $this->workingPath($code, $this->request->getData('path'));
         try {
             $root = $this->stageRoot($this->stage($code));
-            $doc = (new FileStation())->run(function (FileStation $fs) use ($root, $id, $code, $path) {
+            $doc = StorageProvider::run(function (StorageInterface $fs) use ($root, $id, $code, $path) {
                 $fs->metadata($root . '/01_WIP/' . $path);
 
                 return (new Workflow($fs, dirname($root)))->register($id, $code, $path, $this->getCurrentUser()->id);

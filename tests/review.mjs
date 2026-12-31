@@ -43,7 +43,7 @@ function panel({preview = true, writable = true, composites} = {}) {
         surface['[data-composite-count]'] = [composites.count];
         surface['[data-add-composite-note]'] = writable
             ? {content: {firstElementChild: {cloneNode: () => element()}}} : null;
-        item.dataset.anchor = composites.slots[1].dataset.compositeTarget;
+        item.dataset.anchor = composites.slots[composites.selected ?? 1].dataset.compositeTarget;
     }
     const mark = element({disabled: true});
     const options = element({hidePopover() {}});
@@ -188,4 +188,32 @@ test('Read-only construction notes open the matching row and respect the discuss
     options.onclick({target: {closest: () => ({dataset: {status: 'resolved'}})}});
     assert.equal(pin.hidden, true);
     assert.equal(composites.count.hidden, true);
+});
+
+test('Schedule notes distinguish items in separate chapters and can target a standalone parent', () => {
+    const count = element();
+    const details = element({open: false, '[data-composite-count]': count});
+    const slot = (chapter, item) => element({
+        dataset: {compositeTarget: JSON.stringify({chapter, item, quote: 'Fasada'})},
+        closest: () => chapter === 1 ? null : details,
+    });
+    const slots = [slot(1, null), slot(2, null), slot(2, 1), slot(3, 1)];
+    const {item, form} = panel({composites: {slots, details, count, selected: 2}});
+    assert.equal(slots[2].children[1].textContent, '#1');
+    assert.equal(slots[3].children.length, 1);
+    item.onclick();
+    assert.equal(details.open, true);
+    slots[0].children[0].onclick();
+    assert.deepEqual(JSON.parse(form.elements.annotation.value), {chapter: 1, item: null, quote: 'Fasada'});
+    form['[data-move-pin]'].onclick();
+    slots[3].children[0].onclick();
+    assert.deepEqual(JSON.parse(form.elements.annotation.value), {chapter: 3, item: 1, quote: 'Fasada'});
+
+    let scrolled = false;
+    const heading = slot(1, null);
+    heading.scrollIntoView = () => { scrolled = true; };
+    const parent = panel({composites: {slots: [heading], count, selected: 0}, writable: false});
+    parent.item.onclick();
+    assert.equal(scrolled, true);
+    assert.equal(heading.children[0]['aria-pressed'], 'true');
 });
