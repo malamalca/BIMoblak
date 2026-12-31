@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Lib;
 
-use App\Lib\Storage\StorageProvider;
 use Cake\Cache\Cache;
 use Cake\Core\Configure;
 use DirectoryIterator;
@@ -94,14 +93,15 @@ final class FileCache
     }
 
     /**
-     * Remember the checksum of an unchanged working file. Its size and modification time are part of the identity.
+     * Remember the checksum of an unchanged working file. Its project location, size and modification
+     * time are part of the identity.
      */
-    public function working(string $path, int $size, int $mtime, ?string $checksum = null): ?string
+    public function working(string $location, string $path, int $size, int $mtime, ?string $checksum = null): ?string
     {
         if ($this->limit <= 0) {
             return null;
         }
-        $key = 'wip_' . hash('sha256', serialize([StorageProvider::server(), $path, $size, $mtime]));
+        $key = 'wip_' . hash('sha256', serialize([$location, $path, $size, $mtime]));
         if ($checksum !== null) {
             Cache::write($key, $checksum, 'cde_index');
 

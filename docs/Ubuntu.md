@@ -159,7 +159,6 @@ $config = [
         'fromEmail' => ['from' => getenv('MAIL_FROM'), 'name' => 'BIMoblak'],
         'trustedProxies' => [],
     ],
-    'Cde' => ['url' => '', 'account' => '', 'password' => '', 'roots' => []],
 ];
 $file = fopen('config/app_local.php', 'xb');
 if (!$file) { exit(1); }
@@ -300,9 +299,9 @@ Pričakuj preusmeritev 301, prijavo 200, dokument JSON s pravilno domeno in 404 
 
 Če HTTPS zaključuje drug posrednik, prilagodi koraka 7 in 8 svoji postavitvi. V `App.trustedProxies` dodaj samo dejanske naslove posrednika. Posrednik naj nastavi `X-Forwarded-Proto` in `X-Forwarded-For` ter ohrani `Authorization`.
 
-## 9. Poveži Synology in pošto
+## 9. Poveži shrambo in pošto
 
-V **Podjetja** ustvari podjetje in kopiraj njegov UUID. Za Synology pripravi namenski račun File Station z dostopom do ustrezne mape. Za [Nextcloud](CDE.md#nextcloud) ali [SharePoint](CDE.md#sharepoint) uporabi ločena navodila. Loči korenske mape podjetij. Preveri dosegljivost in veljavnost certifikata s strežnika Ubuntu.
+V **Podjetja** ustvari podjetje. Za Synology pripravi namenski račun File Station z dostopom do ustrezne mape. Za [Nextcloud](CDE.md#nextcloud), [SharePoint](CDE.md#sharepoint) ali [Dropbox](CDE.md#dropbox) uporabi ločena navodila. Loči mape podjetij. Povezavo vnesi v portalu pod **Podjetja → Shramba**. Preveri dosegljivost in veljavnost certifikata s strežnika Ubuntu.
 
 ```bash
 cd "$APP"
@@ -310,15 +309,9 @@ curl -sS -o /dev/null -w 'DSM HTTP %{http_code}\n' https://nas.example.si:5001/
 nano config/app_local.php
 ```
 
-Pred izvedbo zamenjaj naslov NAS. V datoteki **zamenjaj** obstoječi vnos `'Cde' => …` in dodaj `EmailTransport` na isti ravni, znotraj zunanjega polja `return array ( … );`. Uporabi svoje vrednosti. Primer pošte je za STARTTLS na vratih 587. V PHP nizih v enojnih narekovajih zapiši apostrof kot `\'` in poševnico nazaj kot `\\`.
+Pred izvedbo zamenjaj naslov NAS. V datoteko dodaj `EmailTransport` znotraj zunanjega polja `return array ( … );`. Uporabi svoje vrednosti. Primer pošte je za STARTTLS na vratih 587. V PHP nizih v enojnih narekovajih zapiši apostrof kot `\'` in poševnico nazaj kot `\\`.
 
 ```php
-'Cde' => [
-    'url' => 'https://nas.example.si:5001',
-    'account' => 'bimoblak-service',
-    'password' => 'GESLO_NAS',
-    'roots' => ['UUID-PODJETJA' => '/CDE/Podjetje'],
-],
 'EmailTransport' => [
     'default' => [
         'className' => \Cake\Mailer\Transport\SmtpTransport::class,
@@ -338,7 +331,7 @@ sudo -u www-data php -l config/app_local.php &&
 sudo systemctl reload php8.5-fpm
 ```
 
-V portalu ustvari preizkusni projekt in izberi **Ustvari mapo CDE** ali **Poveži obstoječo mapo**. Preveri nalaganje in predogled PDF. Za nastavitev uporabi [pot File Station](CDE.md#synology-connection) brez `/volume1` in brez `/webapi`. Sinhronizacija [pravic SMB](../nas/README.md) je ločeno opravilo na NAS. Po potrebi nastavi še [BIMcomposites](BIMcomposites.md).
+V portalu ustvari preizkusni projekt in izberi **Ustvari mapo CDE** ali **Poveži obstoječo mapo**. Preveri nalaganje in predogled PDF. Za nastavitev uporabi [pot File Station](CDE.md#synology) brez `/volume1` in brez `/webapi`. Sinhronizacija [pravic SMB](../nas/README.md) je ločeno opravilo na NAS. Po potrebi nastavi še [BIMcomposites](BIMcomposites.md).
 
 ## 10. Vklopi samodejna opravila
 

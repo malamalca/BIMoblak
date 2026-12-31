@@ -19,7 +19,7 @@ Use one private directory per company. The [DSM CLI](https://global.download.syn
 Copy config.example.json to config.json. Set the following values.
 
 - **portal** is the BIMoblak HTTPS base URL reachable from the NAS. Include a deployment subdirectory if applicable. Do not use localhost, a login URL or the DSM address.
-- **company** is the UUID from the project's `Cde.roots` setting.
+- **company** is the UUID shown in the portal under **Podjetja**.
 - **root** is the exact DSM volume path corresponding to that root. Verify the volume number in File Station. For a configured root of /CDE/Podjetje on volume 1, use /volume1/CDE/Podjetje.
 - **stages** lists the permitted directory names on this NAS.
 - **protected** lists the actual File Station service username and other service accounts to exclude. DSM administrators, built-in admin, guest and root are also excluded. Use a separate regular DSM account if your BIMoblak administrator also administers DSM.
@@ -30,7 +30,7 @@ In DSM Control Panel → Task Scheduler create a user-defined script task runnin
 python3 -I /volume1/@bimoblak-cde/cde_sync.py /volume1/@bimoblak-cde/config.json --init
 ```
 
-Copy the printed SHA-256 digest to the existing Cde section of BIMoblak's private config/app_local.php. Use the same company UUID as above. Keep the original token and sync-state.json only on the NAS. Back up this private file securely. It records ownership of each group by name and GID and pins verified DSM user IDs to their links.
+Copy the printed SHA-256 digest to the `Cde` section of BIMoblak's private config/app_local.php. Add the section if it is missing. Use the same company UUID as above. Keep the original token and sync-state.json only on the NAS. Back up this private file securely. It records ownership of each group by name and GID and pins verified DSM user IDs to their links.
 
 ```php
 'syncKeys' => [

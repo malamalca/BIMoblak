@@ -183,7 +183,10 @@ final class Integrity
         $this->checked = $this->count = $this->httpFailures = 0;
         try {
             $root = (new Location($space->project->owner_id))->project($space);
-            StorageProvider::run(fn(StorageInterface $fs) => $this->inspect($fs, $space, $root));
+            StorageProvider::run(
+                $space->project->owner_id,
+                fn(StorageInterface $fs) => $this->inspect($fs, $space, $root),
+            );
         } catch (StorageException) {
             $this->problem('incomplete', $space->folder);
         }

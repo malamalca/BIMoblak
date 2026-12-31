@@ -21,7 +21,7 @@ use Throwable;
 use ZipArchive;
 
 /**
- * Try every storage operation on the configured server. Everything happens in one new folder with a random name.
+ * Try every storage operation on the server of one company. Everything happens in one new folder with a random name.
  * The database and existing files stay unchanged.
  */
 class CheckStorageCommand extends Command
@@ -49,7 +49,8 @@ class CheckStorageCommand extends Command
     public function buildOptionParser(ConsoleOptionParser $parser): ConsoleOptionParser
     {
         return parent::buildOptionParser($parser)
-            ->setDescription('Preveri vse operacije shrambe v začasni mapi na nastavljenem strežniku.')
+            ->setDescription('Preveri vse operacije shrambe v začasni mapi na strežniku podjetja.')
+            ->addArgument('company', ['required' => true, 'help' => 'UUID podjetja iz seznama podjetij'])
             ->addArgument('folder', ['required' => true, 'help' => 'Obstoječa mapa za preizkus, na primer /Test'])
             ->addOption('size', [
                 'default' => '1',
@@ -62,6 +63,7 @@ class CheckStorageCommand extends Command
      */
     public function execute(Arguments $args, ConsoleIo $io): int
     {
+        $company = (string)$args->getArgument('company');
         $folder = rtrim((string)$args->getArgument('folder'), '/');
         $size = (string)$args->getOption('size');
         if (!str_starts_with($folder, '/') || !Location::validPath(substr($folder, 1))) {
@@ -77,7 +79,7 @@ class CheckStorageCommand extends Command
         $bytes = min((int)$size * 1024 * 1024, (int)Configure::read('Cde.maxUploadBytes'));
         $this->base = $folder . '/_CDE_CHECK_' . bin2hex(random_bytes(8));
         try {
-            return StorageProvider::run(function (StorageInterface $fs) use ($io, $folder, $bytes): int {
+            return StorageProvider::run($company, function (StorageInterface $fs) use ($io, $folder, $bytes): int {
                 $io->out('Začasna mapa: ' . $this->base);
                 $ok = $this->steps($io, $this->reading($fs, $folder));
                 if ($ok) {

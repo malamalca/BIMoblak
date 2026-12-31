@@ -17,7 +17,6 @@ use Cake\Database\Schema\Collection;
 use Cake\Datasource\ConnectionManager;
 use Cake\Mailer\TransportFactory;
 use Cake\Utility\Security;
-use Cake\Validation\Validation;
 use Throwable;
 
 /**
@@ -26,7 +25,7 @@ use Throwable;
 class SmokeCheckCommand extends Command
 {
     private const TABLES = [
-        'users', 'companies', 'projects', 'projects_users', 'cde_spaces', 'cde_entries',
+        'users', 'companies', 'company_storages', 'projects', 'projects_users', 'cde_spaces', 'cde_entries',
         'cde_documents', 'cde_revisions', 'cde_review_events', 'cde_activity_logs',
         'cde_notifications', 'cde_stage_links', 'cde_smb_assignments', 'cde_synology_accounts',
         'source_links', 'mcp_tokens', 'mcp_clients', 'mcp_grants', 'oauth_tokens',
@@ -187,47 +186,34 @@ class SmokeCheckCommand extends Command
         }
         $admin = $db->execute("SELECT 1 FROM users WHERE role = 'system' AND active = 1 LIMIT 1")->fetch();
         $this->result($io, (bool)$admin, 'Sistemski skrbnik', 'Ni aktivnega sistemskega skrbnika.', true);
-        $this->synology($io, $db);
+        $this->storage($io, $db);
     }
 
     /**
-     * Match active projects to company roots using the same validation as the folder picker.
+     * Check the saved settings of each company without connecting. A company with linked projects needs them.
      */
-    private function synology(ConsoleIo $io, Connection $db): void
+    private function storage(ConsoleIo $io, Connection $db): void
     {
         $owners = $db->execute(
             'SELECT DISTINCT p.owner_id FROM projects p INNER JOIN cde_spaces s ON s.project_id = p.id ' .
             'INNER JOIN companies c ON c.id = p.owner_id WHERE p.active = 1 AND c.active = 1',
         )->fetchAll('assoc');
         $ids = array_column($owners, 'owner_id');
-        $roots = (array)Configure::read('Cde.roots');
-        try {
-            StorageProvider::create();
-            $this->result($io, true, 'Shramba projektov (nastavitve)');
-        } catch (StorageException) {
-            $hint = 'Preverite Cde.provider, url, account in password, za SharePoint tudi tenant.';
-            $this->result($io, false, 'Shramba projektov', $hint, !$ids);
+        if (Configure::read('Cde.password') !== null || Configure::read('Cde.roots') !== null) {
+            $hint = 'Shramba je zdaj v nastavitvah podjetij. Odstranite url, account, password, tenant in roots.';
+            $this->result($io, false, 'Stare nastavitve Cde v app_local.php', $hint, true);
         }
         $companies = $db->execute('SELECT id FROM companies WHERE active = 1')->fetchAll('assoc');
-        $active = array_column($companies, 'id');
-        if (!$active && !$roots) {
-            $this->result($io, false, 'Cde.roots', 'Ni nastavljenih map podjetij.', true);
+        if (!$companies) {
+            $this->result($io, false, 'Shramba podjetij', 'Ni aktivnih podjetij.', true);
         }
-        foreach (array_unique([...$active, ...array_keys($roots)]) as $id) {
-            if (!is_string($id) || !Validation::uuid($id)) {
-                $this->result($io, false, 'Cde.roots', 'Preverite UUID podjetja.', true);
-                continue;
-            }
-            if (!in_array($id, $active, true)) {
-                $this->result($io, false, 'Cde.roots.' . $id, 'Ni aktivnega podjetja s tem UUID.', true);
-                continue;
-            }
+        foreach (array_column($companies, 'id') as $id) {
             try {
-                new Location($id);
-                $this->result($io, true, 'Cde.roots.' . $id);
+                StorageProvider::create((new Location($id))->settings);
+                $this->result($io, true, 'Shramba podjetja ' . $id);
             } catch (StorageException) {
-                $hint = 'Manjkajoča, neveljavna ali prekrivajoča se mapa.';
-                $this->result($io, false, 'Cde.roots.' . $id, $hint, !in_array($id, $ids, true));
+                $hint = 'V portalu preverite Podjetja > Shramba. Manjka povezava ali pa se mapa prekriva z drugo.';
+                $this->result($io, false, 'Shramba podjetja ' . $id, $hint, !in_array($id, $ids, true));
             }
         }
     }

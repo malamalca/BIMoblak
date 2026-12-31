@@ -23,7 +23,12 @@ foreach ($folders as $path) {
 </h1>
 <?php if ($setupError !== null) : ?>
     <p class="message error" role="alert"><?= h($setupError) ?></p>
-    <code><?= h('Cde.roots.' . $project->owner_id) ?><?= $root ? ' → ' . h($root) : '' ?></code>
+    <?php if ($root) : ?>
+        <code><?= h($root) ?></code>
+    <?php endif; ?>
+    <?= $this->Html->link(__('Storage settings'), [
+        'controller' => 'Companies', 'action' => 'storage', $project->owner_id,
+    ]) ?>
 <?php elseif ($space || $folders) : ?>
     <?= $this->Form->create(null, ['class' => 'setup']) ?>
     <?php if ($space) : ?>

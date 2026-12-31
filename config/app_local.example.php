@@ -13,13 +13,7 @@ return [
         'trustedProxies' => [],
     ],
     'Cde' => [
-        // 'provider' => 'nextcloud', or 'sharepoint' together with 'tenant' => env('CDE_TENANT').
-        'url' => env('CDE_URL'),
-        'account' => env('CDE_ACCOUNT'),
-        'password' => env('CDE_PASSWORD'),
-        'roots' => [
-            // 'company-uuid' => '/Projects',
-        ],
+        // Storage servers are set in the portal under Podjetja > Shramba.
         'syncKeys' => [
             // 'company-uuid' => env('CDE_SYNC_KEY_HASH'),
         ],

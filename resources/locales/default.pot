@@ -27,6 +27,9 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
+msgid "Check the Dropbox app key."
+msgstr ""
+
 msgid "Check the file name, type and upload size."
 msgstr ""
 
@@ -51,6 +54,9 @@ msgstr ""
 msgid "Configure a storage folder for this company."
 msgstr ""
 
+msgid "Connect the Dropbox account in the storage settings."
+msgstr ""
+
 msgid "Could not open the uploaded file."
 msgstr ""
 
@@ -69,6 +75,30 @@ msgstr ""
 msgid "Download interrupted."
 msgstr ""
 
+msgid "Dropbox could not find the path ({0})."
+msgstr ""
+
+msgid "Dropbox did not accept the code. Open the approval page again."
+msgstr ""
+
+msgid "Dropbox did not confirm the upload. Refresh and check the file."
+msgstr ""
+
+msgid "Dropbox failed ({0})."
+msgstr ""
+
+msgid "Dropbox has no free space for this file."
+msgstr ""
+
+msgid "Dropbox is unavailable. Try again later."
+msgstr ""
+
+msgid "Dropbox refused access. Check the app permissions and connect the account again."
+msgstr ""
+
+msgid "Dropbox sign-in failed. Connect the account again."
+msgstr ""
+
 msgid "File Station could not find the path (408)."
 msgstr ""
 
@@ -82,6 +112,9 @@ msgid "File Station is unavailable. Try again later."
 msgstr ""
 
 msgid "File Station login failed."
+msgstr ""
+
+msgid "Incomplete Dropbox listing. Try again."
 msgstr ""
 
 msgid "Incomplete File Station listing. Retry the scan."
@@ -171,7 +204,7 @@ msgstr ""
 msgid "SharePoint could not find the path ({0})."
 msgstr ""
 
-msgid "SharePoint could not find the site. Check Cde.url."
+msgid "SharePoint could not find the site. Check its address."
 msgstr ""
 
 msgid "SharePoint failed ({0})."
@@ -190,6 +223,9 @@ msgid "SharePoint sign-in failed. Check the tenant, application ID and secret."
 msgstr ""
 
 msgid "SMB permission sync works only with Synology."
+msgstr ""
+
+msgid "Storage settings"
 msgstr ""
 
 msgid "Switch project"
@@ -234,6 +270,12 @@ msgstr ""
 msgid "Team"
 msgstr ""
 
+msgid "The company folder {0} does not exist."
+msgstr ""
+
+msgid "The Dropbox team space changed. Connect the account again."
+msgstr ""
+
 msgid "The file is locked in Nextcloud. Try again later."
 msgstr ""
 
@@ -252,6 +294,9 @@ msgstr ""
 msgid "Toggle folders"
 msgstr ""
 
+msgid "Unexpected Dropbox entry."
+msgstr ""
+
 msgid "Unexpected File Station entry."
 msgstr ""
 
@@ -264,7 +309,7 @@ msgstr ""
 msgid "Unexpected storage entry."
 msgstr ""
 
-msgid "Unknown storage provider. Check Cde.provider."
+msgid "Unknown storage provider."
 msgstr ""
 
 msgid "Upload"

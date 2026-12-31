@@ -10,7 +10,6 @@ use App\Lib\Issue;
 use App\Lib\LinkedDocuments;
 use App\Lib\Register;
 use App\Lib\Storage\StorageInterface;
-use App\Lib\Storage\StorageProvider;
 use App\Lib\StorageException;
 use App\Lib\Workflow;
 use Cake\Event\EventInterface;
@@ -377,7 +376,7 @@ class DocumentsController extends PortalController
         $path = $this->workingPath($code, $this->request->getData('path'));
         try {
             $root = $this->stageRoot($this->stage($code));
-            $doc = StorageProvider::run(function (StorageInterface $fs) use ($root, $id, $code, $path) {
+            $doc = $this->withStorage(function (StorageInterface $fs) use ($root, $id, $code, $path) {
                 $fs->metadata($root . '/01_WIP/' . $path);
 
                 return (new Workflow($fs, dirname($root)))->register($id, $code, $path, $this->getCurrentUser()->id);

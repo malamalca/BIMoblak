@@ -14,6 +14,7 @@
     <div class="actions">
         <?php if ($company->active) : ?>
             <?= $this->Html->link('Uporabniki', ['controller' => 'Users', 'action' => 'index', $company->id]) ?>
+            <?= $this->Html->link('Shramba', ['action' => 'storage', $company->id]) ?>
             <?= $this->Html->link('+ Projekt', [
                 'controller' => 'Projects', 'action' => 'edit',
                 '?' => ['company' => $company->id],

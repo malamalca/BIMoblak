@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Lib\Storage;
 
+use Symfony\Contracts\HttpClient\HttpClientInterface;
+
 /**
  * Project files on one storage server. Paths are absolute, start with a slash and use slashes as separators.
  *
@@ -18,9 +20,19 @@ interface StorageInterface
     public const string STAGING = '~/_CDE_STORAGE/_STAGING/[a-f0-9]{32}$~D';
 
     /**
-     * Identify the configured server without connecting to it. Stored location keys depend on this value.
+     * Refuse incomplete settings without connecting to the server.
      */
-    public static function server(): string;
+    public function __construct(StorageSettings $settings, ?HttpClientInterface $http = null);
+
+    /**
+     * Identify the server without connecting to it. Stored location keys depend on this value.
+     */
+    public static function server(StorageSettings $settings): string;
+
+    /**
+     * Report whether the server changes files of this type while it stores them.
+     */
+    public function rewrites(string $path): bool;
 
     /**
      * Run a complete operation in one session. Report a connection error that the operation did not handle

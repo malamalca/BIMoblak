@@ -91,7 +91,7 @@ class BimcompositesTest extends CdeTestCase
 
     public function testManageBeforeFirstConnectionWithoutNasOrProviderUrl(): void
     {
-        Configure::write('Cde.roots', []);
+        $this->fetchTable('CompanyStorages')->deleteAll(['company_id' => COMPANY_FIRST]);
         Configure::write('Bimcomposites.url', '');
         $this->get(self::MANAGE);
         $this->assertResponseOk();

@@ -6,7 +6,7 @@ Samostojna aplikacija CakePHP 5.4 za vodenje projektov in skupno podatkovno okol
 
 Uporabite PHP 8.4 ali novejši z OpenSSL in PDO MySQL, Composer in za predoglede PDF še Poppler (pdftoppm in pdftotext). Za teste vključite PDO SQLite. Spletni strežnik usmerite v mapo `webroot`. Samo mapi `tmp` in `logs` potrebujeta pravico pisanja. V produkciji uporabite HTTPS. Posredujte glavo Authorization za MCP.
 
-Za novo namestitev ustvarite namensko bazo `bimoblak` s kodiranjem `utf8mb4`, primerjavo `utf8mb4_unicode_ci` in ločenim uporabnikom. Kopirajte `config/app_local.example.php` v `config/app_local.php`. Nastavite geslo in enkrat ustvarite stalno naključno sol z ukazom `php -r "echo bin2hex(random_bytes(48));"`. Sprememba soli razveljavi javne povezave.
+Za novo namestitev ustvarite namensko bazo `bimoblak` s kodiranjem `utf8mb4`, primerjavo `utf8mb4_unicode_ci` in ločenim uporabnikom. Kopirajte `config/app_local.example.php` v `config/app_local.php`. Nastavite geslo in enkrat ustvarite stalno naključno sol z ukazom `php -r "echo bin2hex(random_bytes(48));"`. Sprememba soli razveljavi javne povezave in shranjena gesla shramb.
 
 ```sh
 composer install
@@ -55,7 +55,7 @@ Deploy sam zažene ta pregled po migracijah in čiščenju predpomnilnikov. Prev
 1. Sistemski skrbnik doda podjetje v razdelku **Podjetja**. Odpre njegove uporabnike in doda skrbnika podjetja. Sistemski skrbnik lahko upravlja vsa podjetja in njihove projekte.
 2. Skrbnik podjetja v razdelku **Uporabniki** doda člane in v razdelku **Projekti** ustvari projekt. Dostop skrbnika podjetja je samodejen samo za njegovo podjetje.
 3. V meniju z zobnikom odprite **Projekt in člani** in izberite **Dodaj sodelavca** in člana podjetja ali kodo zunanjega uporabnika. Kodo dobi sodelavec v **Moj račun**. Dodelite mu vlogo, faze in pri projektantu še disciplino. Tudi skrbnika drugega podjetja omejuje ta dodelitev. Odstranitev članstva odvzame dostop prek portala in MCP. Povezovanje osebnih računov DSM je omejeno na domače podjetje.
-4. Za delo z datotekami nastavite File Station, [Nextcloud](docs/CDE.md#nextcloud) ali [SharePoint](docs/CDE.md#sharepoint) in za vsako podjetje ločeno nepokrivajočo se korensko mapo v `Cde.roots`, vezano na UUID iz seznama podjetij. Izberite **Ustvari mapo CDE** ali **Poveži obstoječo mapo**. Strežnik preverite z ukazom [`cde check_storage`](docs/CDE.md#check-the-storage-server). Preverite [navodila za CDE](docs/CDE.md) in [pravice NAS](nas/README.md).
+4. Skrbnik podjetja v razdelku **Shramba** izbere [Synology, Nextcloud, SharePoint ali Dropbox](docs/CDE.md#storage-settings) in mapo podjetja. Vsako podjetje ima svojo povezavo. Nato pri projektu izberite **Ustvari mapo CDE** ali **Poveži obstoječo mapo**. Strežnik preverite z ukazom [`cde check_storage`](docs/CDE.md#check-the-storage-server). Preverite [navodila za CDE](docs/CDE.md) in [pravice NAS](nas/README.md).
 5. Arhiviran projekt ostane na voljo za branje. Deaktiviranje podjetja onemogoči prijavo njegovih uporabnikov in skrije njegove projekte. Članstva se ohranijo za ponovno aktiviranje.
 
 ### Pregled projekta

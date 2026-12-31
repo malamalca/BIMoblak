@@ -7,6 +7,7 @@ use App\Command\VerifyCommand;
 use App\Lib\Location;
 use App\Lib\Register;
 use App\Lib\Storage\StorageProvider;
+use App\Lib\Storage\StorageSettings;
 use App\Mcp\Exception\ToolException;
 use App\Mcp\McpContext;
 use App\Mcp\ToolRegistry;
@@ -25,6 +26,7 @@ use ZipArchive;
 /** A linked project on a simulated File Station. No test connects to a NAS. */
 abstract class CdeTestCase extends TestCase
 {
+    use DropboxServerTrait;
     use EmailTrait;
     use IntegrationTestTrait;
     use NextcloudServerTrait;
@@ -60,13 +62,8 @@ abstract class CdeTestCase extends TestCase
         parent::setUp();
         Cache::clear('cde_index');
         $this->config = (array)Configure::read('Cde');
-        Configure::write('Cde', [
-            'provider' => $this->provider,
-            'url' => 'https://nas.example.test:5001', 'account' => 'test', 'password' => 'test',
-            'roots' => [COMPANY_FIRST => '/Projects'], 'stableSeconds' => 60,
-            'extensions' => ['pdf'], 'maxUploadBytes' => 1024,
-            'tenant' => 'tenant-id', 'http' => new MockHttpClient($this->responder($this->provider)),
-        ]);
+        Configure::write('Cde', ['stableSeconds' => 60, 'extensions' => ['pdf'], 'maxUploadBytes' => 1024]);
+        $this->storage(['provider' => $this->provider]);
         $this->tree = [
             '/Projects' => ['Building' => null, 'README.pdf' => 10],
             '/Projects/Building' => [],
@@ -96,8 +93,45 @@ abstract class CdeTestCase extends TestCase
         $this->fetchTable('Entries')->deleteAll(['project_id' => self::PROJECT]);
         $this->fetchTable('SynologyAccounts')->deleteAll(['company_id' => COMPANY_FIRST]);
         $this->fetchTable('Spaces')->deleteAll(['project_id IN' => [self::PROJECT, self::OTHER]]);
+        $this->fetchTable('CompanyStorages')->deleteAll(['company_id IN' => [COMPANY_FIRST, self::OTHER]]);
         Configure::write('Cde', $this->config);
         parent::tearDown();
+    }
+
+    /**
+     * Save the storage settings of a company. A provider also selects the simulated server.
+     */
+    protected function storage(array $changes = [], string $company = COMPANY_FIRST): StorageSettings
+    {
+        /** @var \App\Model\Table\CompanyStoragesTable $table */
+        $table = $this->fetchTable('CompanyStorages');
+        $provider = $changes['provider'] ?? null;
+        $saved = $table->settings($company);
+        $values = $saved && ($provider ?? $saved->provider) === $saved->provider ? [
+            'provider' => $saved->provider, 'url' => $saved->url, 'account' => $saved->account,
+            'password' => $saved->password, 'tenant' => $saved->tenant, 'root' => $saved->root,
+        ] : self::defaults($provider ?? $this->provider);
+        $settings = new StorageSettings(...array_merge($values, $changes));
+        $table->store($company, $settings);
+        if ($provider !== null) {
+            Configure::write('Cde.http', new MockHttpClient($this->responder($provider)));
+        }
+
+        return $settings;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected static function defaults(string $provider): array
+    {
+        $connection = $provider === 'dropbox'
+            ? ['url' => '', 'account' => 'testappkey', 'password' => 'refresh-token', 'tenant' => '42']
+            : ['url' => 'https://nas.example.test:5001', 'account' => 'test', 'password' => 'test'];
+
+        $tenant = $provider === 'sharepoint' ? 'tenant-id' : '';
+
+        return $connection + compact('provider', 'tenant') + ['root' => '/Projects'];
     }
 
     /**
@@ -108,6 +142,7 @@ abstract class CdeTestCase extends TestCase
         return match ($provider) {
             'nextcloud' => $this->respondDav(...),
             'sharepoint' => $this->respondGraph(...),
+            'dropbox' => $this->respondDropbox(...),
             default => $this->respond(...),
         };
     }
@@ -283,7 +318,10 @@ abstract class CdeTestCase extends TestCase
     {
         $space = $this->fetchTable('Spaces')->get(self::PROJECT);
 
-        return StorageProvider::run(fn($fs) => (new Register($fs, new Location(COMPANY_FIRST)))->scan($space, $now));
+        return StorageProvider::run(
+            COMPANY_FIRST,
+            fn($fs) => (new Register($fs, new Location(COMPANY_FIRST)))->scan($space, $now),
+        );
     }
 
     /**

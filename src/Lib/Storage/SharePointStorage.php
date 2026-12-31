@@ -19,6 +19,8 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
  */
 final class SharePointStorage implements StorageInterface
 {
+    use ThrottledRequestsTrait;
+
     private const string GRAPH = 'https://graph.microsoft.com/v1.0';
 
     private const string LOGIN = 'https://login.microsoftonline.com/';
@@ -28,7 +30,6 @@ final class SharePointStorage implements StorageInterface
      */
     private const int FRAGMENT = 32 * 327680;
 
-    private HttpClientInterface $http;
     private string $token = '';
     private int $expires = 0;
 
@@ -42,10 +43,10 @@ final class SharePointStorage implements StorageInterface
     /**
      * Use verified HTTPS, because requests carry the application secret and the access token.
      */
-    public function __construct(?HttpClientInterface $http = null)
+    public function __construct(private StorageSettings $settings, ?HttpClientInterface $http = null)
     {
         $this->http = $http ?? Configure::read('Cde.http') ?? HttpClient::create();
-        if (!ServerConfig::valid() || !preg_match('/^[a-z0-9.-]+$/iD', (string)Configure::read('Cde.tenant'))) {
+        if (!$settings->valid() || !preg_match('/^[a-z0-9.-]+$/iD', $settings->tenant)) {
             throw new StorageException(__('Check the SharePoint site URL, tenant, application ID and secret.'));
         }
     }
@@ -53,9 +54,17 @@ final class SharePointStorage implements StorageInterface
     /**
      * Paths are the same for every application, so the site alone identifies the server.
      */
-    public static function server(): string
+    public static function server(StorageSettings $settings): string
     {
-        return ServerConfig::url();
+        return $settings->url;
+    }
+
+    /**
+     * SharePoint writes library properties into Office files, so the stored copy differs from the uploaded one.
+     */
+    public function rewrites(string $path): bool
+    {
+        return preg_match('/\.(?:doc|xls|ppt)[xm]$/iD', $path) === 1;
     }
 
     /**
@@ -74,37 +83,16 @@ final class SharePointStorage implements StorageInterface
     }
 
     /**
-     * Send one request. Microsoft limits the request rate, so wait once or twice if the server asks for a short pause.
-     */
-    private function send(string $method, string $url, array $options): ResponseInterface
-    {
-        for ($attempt = 0;; $attempt++) {
-            $response = $this->http->request($method, $url, $options + [
-                'max_redirects' => 0, 'timeout' => 45, 'buffer' => false,
-            ]);
-            $pause = $response->getHeaders(false)['retry-after'][0] ?? '';
-            if (
-                $attempt >= 2 || !in_array($response->getStatusCode(), [429, 503], true) ||
-                !preg_match('/^(?:[0-9]|10)$/D', $pause)
-            ) {
-                return $response;
-            }
-            $response->cancel();
-            sleep((int)$pause);
-        }
-    }
-
-    /**
      * Get a token for the application. It stays in memory and is replaced before it expires in a long operation.
      */
     private function token(): string
     {
         if ($this->expires < time()) {
-            $url = self::LOGIN . Configure::read('Cde.tenant') . '/oauth2/v2.0/token';
+            $url = self::LOGIN . $this->settings->tenant . '/oauth2/v2.0/token';
             $response = $this->send('POST', $url, ['body' => [
                 'grant_type' => 'client_credentials', 'scope' => 'https://graph.microsoft.com/.default',
-                'client_id' => (string)Configure::read('Cde.account'),
-                'client_secret' => (string)Configure::read('Cde.password'),
+                'client_id' => $this->settings->account,
+                'client_secret' => $this->settings->password,
             ]]);
             $status = $response->getStatusCode();
             $data = $status >= 500 || $status === 200 ? $response->toArray() : [];
@@ -178,7 +166,7 @@ final class SharePointStorage implements StorageInterface
     private function resolve(string $path): array
     {
         if ($this->libraries === null) {
-            $parts = (array)parse_url(self::server());
+            $parts = (array)parse_url($this->settings->url);
             $site = '/sites/' . $parts['host'];
             if (trim($parts['path'] ?? '', '/') !== '') {
                 $site .= ':/' . $this->encode(rawurldecode(trim($parts['path'], '/')));
@@ -190,7 +178,7 @@ final class SharePointStorage implements StorageInterface
                     $libraries[(string)($drive['name'] ?? '')] = $this->id($drive);
                 }
             } catch (PathNotFoundException) {
-                throw new StorageException(__('SharePoint could not find the site. Check Cde.url.'));
+                throw new StorageException(__('SharePoint could not find the site. Check its address.'));
             }
             $this->libraries = $libraries;
         }

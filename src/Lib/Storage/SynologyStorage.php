@@ -24,11 +24,11 @@ final class SynologyStorage implements StorageInterface
     /**
      * Use verified HTTPS, including for the initial login.
      */
-    public function __construct(?HttpClientInterface $http = null)
+    public function __construct(private StorageSettings $settings, ?HttpClientInterface $http = null)
     {
         $this->http = $http ?? Configure::read('Cde.http') ?? HttpClient::create();
-        $this->url = self::server();
-        if (!ServerConfig::valid()) {
+        $this->url = self::server($settings);
+        if (!$settings->valid()) {
             throw new StorageException(__('Check the File Station HTTPS URL and service account.'));
         }
     }
@@ -36,9 +36,17 @@ final class SynologyStorage implements StorageInterface
     /**
      * File Station paths are the same for every account, so the address alone identifies the server.
      */
-    public static function server(): string
+    public static function server(StorageSettings $settings): string
     {
-        return ServerConfig::url();
+        return $settings->url;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function rewrites(string $path): bool
+    {
+        return false;
     }
 
     /**
@@ -74,8 +82,8 @@ final class SynologyStorage implements StorageInterface
     {
         $this->sid = '';
         $data = $this->call('SYNO.API.Auth', 'login', [
-            'account' => Configure::read('Cde.account'),
-            'passwd' => Configure::read('Cde.password'),
+            'account' => $this->settings->account,
+            'passwd' => $this->settings->password,
             'format' => 'sid',
             'session' => 'FileStation',
         ]);

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Test\TestCase\Command;
 
+use App\Lib\Storage\StorageSettings;
 use Cake\Console\TestSuite\ConsoleIntegrationTestTrait;
 use Cake\Core\Configure;
 use Cake\Datasource\ConnectionManager;
@@ -21,10 +22,18 @@ class SmokeCheckCommandTest extends TestCase
     {
         parent::setUp();
         Configure::write('App.fullBaseUrl', 'https://portal.test');
-        Configure::write('Cde', [
-            'url' => 'https://nas.test', 'account' => 'test-user', 'password' => 'never-print-this',
-            'roots' => [COMPANY_FIRST => '/private-folder/_p{{year}}'],
-        ]);
+        Configure::write('Cde', []);
+        $settings = ['synology', 'https://nas.test', 'test-user', 'never-print-this', '', '/private-folder/_p{{year}}'];
+        $this->fetchTable('CompanyStorages')->store(COMPANY_FIRST, new StorageSettings(...$settings));
+    }
+
+    /**
+     * @inheritDoc
+     */
+    protected function tearDown(): void
+    {
+        $this->fetchTable('CompanyStorages')->deleteAll(['company_id' => COMPANY_FIRST]);
+        parent::tearDown();
     }
 
     public function testWarningsAndNoWrites(): void
@@ -35,7 +44,7 @@ class SmokeCheckCommandTest extends TestCase
         $this->assertExitSuccess();
         $this->assertOutputContains('WARN');
         $this->assertOutputContains('0 FAIL');
-        $this->assertOutputContains('Cde.roots.' . COMPANY_FIRST);
+        $this->assertOutputContains('Shramba podjetja ' . COMPANY_FIRST);
         $this->assertOutputNotContains('never-print-this');
         $this->assertOutputNotContains('private-folder');
         $this->assertSame($before, $db->execute('SELECT total_changes()')->fetch());
@@ -58,18 +67,18 @@ class SmokeCheckCommandTest extends TestCase
         }
     }
 
-    public function testUnlinkedCompanyWarnsAboutWrongUuid(): void
+    public function testEarlierSettingsInTheConfigurationAreReported(): void
     {
-        Configure::write('Cde.roots', ['33333333-aaaa-4444-8111-aaaaaaaaaaaa' => '/Folder']);
+        Configure::write('Cde.password', 'never-print-this');
         $this->exec('smoke_check');
         $this->assertExitSuccess();
-        $this->assertOutputContains('Ni aktivnega podjetja s tem UUID');
-        $this->assertOutputContains('Cde.roots.' . COMPANY_FIRST);
+        $this->assertOutputContains('Stare nastavitve Cde');
+        $this->assertOutputNotContains('never-print-this');
     }
 
     public function testLinkedCompanyMissingRoot(): void
     {
-        Configure::write('Cde.roots', []);
+        $this->fetchTable('CompanyStorages')->deleteAll(['company_id' => COMPANY_FIRST]);
         $db = ConnectionManager::get('test');
         $db->execute('SAVEPOINT smoke_test');
         try {
@@ -79,7 +88,7 @@ class SmokeCheckCommandTest extends TestCase
             );
             $this->exec('smoke_check');
             $this->assertExitError();
-            $this->assertOutputContains('Cde.roots.' . COMPANY_FIRST);
+            $this->assertOutputContains('Shramba podjetja ' . COMPANY_FIRST);
         } finally {
             $db->execute('ROLLBACK TO smoke_test');
             $db->execute('RELEASE smoke_test');

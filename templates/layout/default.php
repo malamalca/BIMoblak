@@ -59,6 +59,13 @@ $account = $page === 'Users' && $this->getRequest()->getParam('action') === 'acc
                     $key === $page && !$account ? ['aria-current' => 'page'] : [],
                 ) ?>
             <?php endforeach; ?>
+            <?php if ($me->isAdmin() && !$me->isSystem()) : ?>
+                <?= $this->Html->link(
+                    'Shramba',
+                    ['controller' => 'Companies', 'action' => 'storage', $me->company_id],
+                    $page === 'Companies' ? ['aria-current' => 'page'] : [],
+                ) ?>
+            <?php endif; ?>
             <?= $this->Html->link(
                 'Moj račun',
                 ['controller' => 'Users', 'action' => 'account'],

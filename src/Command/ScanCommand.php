@@ -76,6 +76,7 @@ class ScanCommand extends Command
                 $location = new Location($space->project->owner_id);
                 $full = (bool)$space->scan_requested;
                 $count = StorageProvider::run(
+                    $space->project->owner_id,
                     fn(StorageInterface $fs): int => (new Register($fs, $location))->scan($space, time(), $full),
                 );
                 $io->out($space->project_id . ': ' . $count . ' stable exports');

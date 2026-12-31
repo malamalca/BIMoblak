@@ -585,7 +585,7 @@ class WorkingFilesTest extends CdeTestCase
 
             return new MockResponse(json_encode(['success' => true, 'data' => $data], JSON_THROW_ON_ERROR));
         });
-        (new SynologyStorage($http))->run(function (StorageInterface $fs): void {
+        (new SynologyStorage($this->storage(), $http))->run(function (StorageInterface $fs): void {
             $this->assertSame([], iterator_to_array($fs->listing('/Folder')));
             $stream = fopen('php://temp', 'w+b');
             fwrite($stream, 'test content');
@@ -611,7 +611,7 @@ class WorkingFilesTest extends CdeTestCase
         ]);
         $this->expectException(StorageException::class);
         $this->expectExceptionCode(119);
-        (new SynologyStorage($http))->run(fn($fs) => $fs->metadata('/Folder/Test.pdf'));
+        (new SynologyStorage($this->storage(), $http))->run(fn($fs) => $fs->metadata('/Folder/Test.pdf'));
     }
 
     public function testMultipartUpload(): void
@@ -620,7 +620,7 @@ class WorkingFilesTest extends CdeTestCase
         $stream->write('data');
         $stream->rewind();
         $file = new UploadedFile($stream, 4, UPLOAD_ERR_OK, 'Plan.pdf');
-        StorageProvider::run(fn($fs) => FileTransfer::upload($fs, self::ROOT . '/ARC', $file));
+        StorageProvider::run(COMPANY_FIRST, fn($fs) => FileTransfer::upload($fs, self::ROOT . '/ARC', $file));
         $this->assertStringContainsString('filename="Plan.pdf"', $this->multipart);
         $this->assertStringNotContainsString('session-id', $this->multipart);
         $this->assertStringNotContainsString('name="_sid"', $this->multipart);
@@ -633,7 +633,7 @@ class WorkingFilesTest extends CdeTestCase
             $stream->rewind();
             $file = new UploadedFile($stream, 4, UPLOAD_ERR_OK, 'Plan.pdf');
             try {
-                StorageProvider::run(fn($fs) => FileTransfer::upload($fs, self::ROOT . '/ARC', $file));
+                StorageProvider::run(COMPANY_FIRST, fn($fs) => FileTransfer::upload($fs, self::ROOT . '/ARC', $file));
                 $this->fail('An existing file must not be overwritten.');
             } catch (StorageException $e) {
                 $this->assertSame(414, $e->getCode());

@@ -8,7 +8,6 @@ use App\Lib\Location;
 use App\Lib\Register;
 use App\Lib\StageLayout;
 use App\Lib\Storage\StorageInterface;
-use App\Lib\Storage\StorageProvider;
 use App\Lib\StorageException;
 use App\Mcp\Exception\ToolException;
 use App\Policy\ProjectPolicy;
@@ -31,7 +30,7 @@ trait SettingsToolsTrait
             $folders = [];
             if (!$space) {
                 $location = new Location($this->project->owner_id);
-                $folders = StorageProvider::run(fn($fs) => (new Register($fs, $location))->choices());
+                $folders = $this->withStorage(fn($fs) => (new Register($fs, $location))->choices());
             }
 
             return [
@@ -52,7 +51,7 @@ trait SettingsToolsTrait
             }
             $location = new Location($this->project->owner_id);
             if (!$this->preview) {
-                StorageProvider::run(fn($fs) => (new Register($fs, $location))->create($this->project));
+                $this->withStorage(fn($fs) => (new Register($fs, $location))->create($this->project));
             }
 
             return ['folder' => Location::projectSlug($this->project->no, $this->project->title)];
@@ -148,7 +147,7 @@ trait SettingsToolsTrait
         }
         if (!$this->preview) {
             $location = new Location($this->project->owner_id);
-            StorageProvider::run(function (StorageInterface $fs) use (
+            $this->withStorage(function (StorageInterface $fs) use (
                 $location,
                 $space,
                 $args,

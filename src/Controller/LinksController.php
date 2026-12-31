@@ -108,6 +108,7 @@ class LinksController extends PortalController
                 $revision->checksum,
                 $revision->size,
                 fn() => StorageProvider::run(
+                    $space->project->owner_id,
                     fn(StorageInterface $fs) => (new Workflow($fs, $root))->content($revision),
                 ),
             );

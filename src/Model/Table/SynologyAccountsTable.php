@@ -3,17 +3,19 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
-use App\Lib\Storage\SynologyStorage;
+use App\Lib\Storage\StorageProvider;
 use App\Lib\StorageException;
 use App\Model\Entity\User;
-use Cake\Core\Configure;
 use Cake\Database\Driver\Sqlite;
 use Cake\Database\Exception\DatabaseException;
+use Cake\ORM\Locator\LocatorAwareTrait;
 use Cake\ORM\Table;
 use PDOException;
 
 class SynologyAccountsTable extends Table
 {
+    use LocatorAwareTrait;
+
     /**
      * @inheritDoc
      */
@@ -29,12 +31,13 @@ class SynologyAccountsTable extends Table
      */
     public function forProject(string $companyId, string $projectId, array $userIds): array
     {
-        if (!$userIds) {
+        if (!$userIds || !StorageProvider::supportsSmb($companyId)) {
             return [];
         }
 
         return $this->find()->where([
-            'server_key' => $this->serverKey(), 'company_id' => $companyId, 'user_id IN' => $userIds,
+            'server_key' => StorageProvider::settings($companyId)->serverKey(),
+            'company_id' => $companyId, 'user_id IN' => $userIds,
         ])->contain(['SmbAssignments' => fn($query) => $query->where(['project_id' => $projectId])])
             ->all()->indexBy('user_id')->toArray();
     }
@@ -42,13 +45,16 @@ class SynologyAccountsTable extends Table
     /**
      * A local DSM username is an identifier, never a path, domain login or service credential.
      */
-    private function usernameKey(string $username): string
+    private function usernameKey(string $username, string $serverKey): string
     {
         $name = mb_strtolower($username);
+        // Several companies can use one server, each with its own service account.
+        $accounts = $this->fetchTable('CompanyStorages')->find()->where(['server_key' => $serverKey])
+            ->all()->extract('account')->map(static fn(string $account): string => mb_strtolower($account))->toList();
         if (
             !preg_match('/^[\p{L}\p{N}_][\p{L}\p{M}\p{N}_.@ -]*$/uD', $username) ||
             strlen($username) > 64 || str_ends_with($username, '.') ||
-            in_array($name, ['admin', 'guest', 'root', mb_strtolower((string)Configure::read('Cde.account'))], true)
+            in_array($name, ['admin', 'guest', 'root', ...$accounts], true)
         ) {
             throw new StorageException(__('Enter a personal Synology username.'));
         }
@@ -57,22 +63,14 @@ class SynologyAccountsTable extends Table
     }
 
     /**
-     * Distinct DSM servers may have unrelated users with identical names.
-     */
-    private function serverKey(): string
-    {
-        return hash('sha256', mb_strtolower(SynologyStorage::server()));
-    }
-
-    /**
      * Links are immutable. Unlinking also clears all project choices for that identity.
      * Each project opt-in is tied to the current membership (null for company administrators).
      */
     public function saveChoice(User $user, string $projectId, ?string $membershipId, array $data): void
     {
-        $conditions = [
-            'company_id' => $user->company_id, 'user_id' => $user->id, 'server_key' => $this->serverKey(),
-        ];
+        // Distinct DSM servers may have unrelated users with identical names.
+        $server = StorageProvider::settings($user->company_id)->serverKey();
+        $conditions = ['company_id' => $user->company_id, 'user_id' => $user->id, 'server_key' => $server];
         try {
             $connection = $this->getConnection();
             $connection->transactional(function () use ($conditions, $projectId, $membershipId, $data): void {
@@ -93,7 +91,8 @@ class SynologyAccountsTable extends Table
                 }
                 if (!$account) {
                     $name = is_string($data['username'] ?? null) ? trim($data['username']) : '';
-                    $fields = $conditions + ['username' => $name, 'username_key' => $this->usernameKey($name)];
+                    $usernameKey = $this->usernameKey($name, $conditions['server_key']);
+                    $fields = $conditions + ['username' => $name, 'username_key' => $usernameKey];
                     $key = ['server_key' => $fields['server_key'], 'username_key' => $fields['username_key']];
                     if ($this->exists($key)) {
                         throw new StorageException(__('This Synology username is already linked.'));

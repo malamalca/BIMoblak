@@ -74,7 +74,7 @@ $view = fn(string $page) => $this->stageUrl($id, ['stage' => $stage, 'tab' => $p
                 <?= $this->Html->link(__('Stages and disciplines'), [
                     'controller' => 'Projects', 'action' => 'setup', $id, '?' => ['stage' => $stage],
                 ]) ?>
-                <?php if (StorageProvider::supportsSmb()) : ?>
+                <?php if (StorageProvider::supportsSmb($project->owner_id)) : ?>
                     <?= $this->Html->link(__('Team and permissions'), [
                         'controller' => 'Projects', 'action' => 'permissions', $id, '?' => ['stage' => $stage],
                     ]) ?>

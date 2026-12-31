@@ -28,10 +28,10 @@ final class NextcloudStorage implements StorageInterface
     /**
      * Use verified HTTPS, because every request carries the app password.
      */
-    public function __construct(?HttpClientInterface $http = null)
+    public function __construct(private StorageSettings $settings, ?HttpClientInterface $http = null)
     {
         $this->http = $http ?? Configure::read('Cde.http') ?? HttpClient::create();
-        if (!ServerConfig::valid()) {
+        if (!$settings->valid()) {
             throw new StorageException(__('Check the Nextcloud HTTPS URL, account and app password.'));
         }
     }
@@ -39,9 +39,17 @@ final class NextcloudStorage implements StorageInterface
     /**
      * The account is part of the location, because the same path means another folder for another account.
      */
-    public static function server(): string
+    public static function server(StorageSettings $settings): string
     {
-        return ServerConfig::url() . '/remote.php/dav/files/' . rawurlencode((string)Configure::read('Cde.account'));
+        return $settings->url . '/remote.php/dav/files/' . rawurlencode($settings->account);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function rewrites(string $path): bool
+    {
+        return false;
     }
 
     /**
@@ -64,7 +72,7 @@ final class NextcloudStorage implements StorageInterface
      */
     private function url(string $path): string
     {
-        return self::server() . implode('/', array_map(rawurlencode(...), explode('/', $path)));
+        return self::server($this->settings) . implode('/', array_map(rawurlencode(...), explode('/', $path)));
     }
 
     /**
@@ -73,7 +81,7 @@ final class NextcloudStorage implements StorageInterface
     private function request(string $method, string $path, array $options = []): ResponseInterface
     {
         $response = $this->http->request($method, $this->url($path), $options + [
-            'auth_basic' => [(string)Configure::read('Cde.account'), (string)Configure::read('Cde.password')],
+            'auth_basic' => [$this->settings->account, $this->settings->password],
             'max_redirects' => 0,
             'timeout' => 45,
             'buffer' => false,

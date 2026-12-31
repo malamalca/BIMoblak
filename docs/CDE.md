@@ -25,39 +25,40 @@ bin/cake cache clear_all
 
 The application owns the project and membership tables. It also owns `cde_spaces` for project links, `cde_entries` for the export index, `cde_documents` for permanent registrations, `cde_revisions` for submission and approval records, `cde_review_events` for assignments, comments and decisions, `cde_synology_accounts` for identity links and `cde_smb_assignments` for project opt-ins.
 
-## Synology connection
+## Storage settings
 
-Add this top-level key inside the array returned by `config/app_local.php`. This file is ignored by Git. Set the three environment variables for both PHP and the scheduled task, or replace each `env(...)` call with a quoted local value. Do not put credentials in the tracked example file.
+Each company selects its own storage server in the portal. A company administrator opens **Shramba**. A system administrator opens **Podjetja → Shramba** for any company. Projects of a company always use its own server, also for external members.
 
-```php
-'Cde' => [
-    'url' => env('CDE_URL'),           // https://nas.example.com:5001
-    'account' => env('CDE_ACCOUNT'),   // cde-service
-    'password' => env('CDE_PASSWORD'),
-    'roots' => [
-        'your-company-uuid' => '/Projects',
-    ],
-],
-```
+1. Select Synology, [Nextcloud](#nextcloud), [SharePoint](#sharepoint) or [Dropbox](#dropbox) and enter the connection.
+2. Enter the company folder. It must already exist. Companies on the same server must use separate folders that do not contain each other.
+3. Select **Preveri povezavo in shrani**. The portal signs in and reads the folder. It saves the settings only if this succeeds.
+
+The portal encrypts passwords, secrets and tokens in the database and never shows them again. An empty password field keeps the saved one, but only for the same address and account. The key depends on `Security.salt`, so back up `config/app_local.php` together with the database. After a change of the salt, enter the passwords again.
+
+If the company already has linked projects, a change of the server or folder needs a confirmation. These projects stay closed until you [relocate them](#move-projects-to-another-server).
+
+The portal connects to the address that a company administrator enters, including addresses in your network. It uses only HTTPS with a valid certificate, does not follow redirects and does not show the answer of the server. Block addresses that the portal must not reach in the firewall.
+
+**Upgrade.** Earlier versions kept one server for all companies in the `Cde` section of `config/app_local.php`. The migration copies `url`, `account`, `password`, `tenant`, `provider` and `roots` to each listed company, so linked projects keep working. If these values come from environment variables, set the variables for the migration command too. Then run `bin/cake smoke_check`, check each company in the portal and remove the old values. `Cde.syncKeys` stays in the file.
+
+The application reaches files through `App\Lib\Storage\StorageInterface`. To add a server, implement this interface, register the class in `StorageProvider` and add its fields to `templates/Companies/storage.php`. The value of `server()` is part of every stored project location, so keep it unchanged for linked projects. SMB permission sync and account links work only with Synology.
+
+### Synology
 
 - Use the HTTPS base URL reachable by PHP. Omit `/webapi`, share paths and credentials from the URL. The server certificate must be trusted by PHP. The client uses `SYNO.API.Auth` v3 and File Station v2 endpoints with password login. It does not answer interactive MFA prompts.
-- The root is a File Station path starting at a shared folder. The company UUID is the project's `owner_id`. For `/Projects`, the folder picker offers direct projects and groups projects one level down under four-digit years, such as `2025/Building` and `2026/Building`. Year folders are group headings.
-- To include folders like `_p2026`, set the company's value in `Cde.roots` to `'/Projects/_p{{year}}'` or `['path' => '/Projects', 'template' => '_p{{year}}']`. The template matches the entire folder name and `{{year}}` matches four digits. Plain years remain available. The base path, existing links and automatic creation of new projects stay unchanged. Update the [DSM agent](../nas/README.md) before using nested paths with SMB sync.
-- Use separate, non-overlapping roots for each company. The dedicated account needs list, read, folder creation and upload permissions. Only the application should write to `_CDE_STORAGE`, `02_SHARED` and `03_PUBLISHED`. Restrict `_CDE_STORAGE` to the service account and trusted administrators. Grant eligible SMB users read-only access to the release folders. Verify inherited access separately. The WIP sync task does not configure these protected ACLs. Keep it separate from NAS administration. The optional [DSM task](../nas/README.md) manages dedicated CDE groups and folder ACLs. Use a test project to verify the permissions before inviting collaborators.
-
-### Storage provider
-
-`Cde.provider` selects the storage server for all companies. The default is `synology`. The others are [`nextcloud`](#nextcloud) and [`sharepoint`](#sharepoint). The application reaches files through `App\Lib\Storage\StorageInterface`. To add a server, implement this interface and register the class in `StorageProvider`. The value of `server()` is part of every stored project location, so keep it unchanged for linked projects. SMB permission sync and account links work only with Synology.
+- The company folder is a File Station path starting at a shared folder. For `/Projects`, the folder picker offers direct projects and groups projects one level down under four-digit years, such as `2025/Building` and `2026/Building`. Year folders are group headings.
+- To include folders like `_p2026`, enter `/Projects/_p{{year}}`. The last part is a template for the entire folder name and `{{year}}` matches four digits. Plain years remain available. The base path, existing links and automatic creation of new projects stay unchanged. Update the [DSM agent](../nas/README.md) before using nested paths with SMB sync. This works with every provider.
+- The dedicated account needs list, read, folder creation and upload permissions. Only the application should write to `_CDE_STORAGE`, `02_SHARED` and `03_PUBLISHED`. Restrict `_CDE_STORAGE` to the service account and trusted administrators. Grant eligible SMB users read-only access to the release folders. Verify inherited access separately. The WIP sync task does not configure these protected ACLs. Keep it separate from NAS administration. The optional [DSM task](../nas/README.md) manages dedicated CDE groups and folder ACLs. Use a test project to verify the permissions before inviting collaborators.
 
 ### Check the storage server
 
 Create an empty test folder that the service account can write to, outside linked projects. Then run this as the web server user:
 
 ```sh
-bin/cake cde check_storage /Test
+bin/cake cde check_storage COMPANY_UUID /Test
 ```
 
-The command creates one `_CDE_CHECK_…` folder there and tries every storage operation with random content: names with special characters, upload, download, replacement, moves, refusal to overwrite and a Word document that must stay unchanged. Then it removes the folder. It does not read or change the database or other files. It stops at the first failure and exits with an error. If it cannot remove its folder, it prints the path.
+The company UUID is in **Podjetja**. The command creates one `_CDE_CHECK_…` folder there and tries every storage operation with random content: names with special characters, upload, download, replacement, moves, refusal to overwrite and a Word document that must stay unchanged. Then it removes the folder. It does not read or change the database or other files. It stops at the first failure and exits with an error. If it cannot remove its folder, it prints the path.
 
 Add `--size 256` to check the largest upload that the portal accepts by default. This also checks the limits and timeouts of a reverse proxy. The check works with every provider. For SharePoint, start the path with the library, for example `/Documents/Test`. It does not check folder permissions of other people.
 
@@ -66,8 +67,8 @@ Add `--size 256` to check the largest upload that the portal accepts by default.
 BIMoblak uses the [Nextcloud WebDAV API](https://docs.nextcloud.com/server/stable/developer_manual/client_apis/WebDAV/basic.html). The automated tests use a simulated server. [Check the storage server](#check-the-storage-server) and try a test project before you use it for real projects.
 
 1. In Nextcloud, create a service account and share the project folders with it. Allow it to read, create, change and delete. Create an app password for it.
-2. Set `Cde.provider` to `nextcloud` in `config/app_local.php`. Set `CDE_URL` to the HTTPS address, including a subfolder such as `https://cloud.example.com/nextcloud`. Set `CDE_ACCOUNT` to the user ID, not the display name or email, and `CDE_PASSWORD` to the app password.
-3. Set `Cde.roots` to paths in the files of this account, for example `/Projects`. The top folder must already exist. The portal does not create it, so a revoked share cannot start a second, empty tree.
+2. In [Storage settings](#storage-settings), select **Nextcloud**. Enter the HTTPS address, including a subfolder such as `https://cloud.example.com/nextcloud`, the user ID (not the display name or email) and the app password.
+3. Enter the company folder as a path in the files of this account, for example `/Projects`. The portal does not create it, so a revoked share cannot start a second, empty tree.
 4. Allow request bodies of at least 256 MiB on the reverse proxy in front of Nextcloud.
 5. Set folder permissions in Nextcloud yourself. Portal roles do not change them. Give people direct access only to the WIP folders they need and nobody except the service account write access to `02_SHARED`, `03_PUBLISHED` and `_CDE_STORAGE`.
 
@@ -84,20 +85,33 @@ BIMoblak uses [Microsoft Graph](https://learn.microsoft.com/en-us/graph/api/reso
 1. In Microsoft Entra, register an application and create a client secret. Note when the secret expires, because the portal loses access to the files on that day.
 2. Give the application the Microsoft Graph application permission `Sites.Selected` and grant admin consent. This permission alone gives no access.
 3. A SharePoint administrator then [grants the application](https://learn.microsoft.com/en-us/graph/permissions-selected-overview) the `write` role on the one site that holds the projects. If the storage check reports refused access although the grant exists, the tenant may need a wider role for the site.
-4. Set `Cde.provider` to `sharepoint` in `config/app_local.php` and add `'tenant' => env('CDE_TENANT')`. Set `CDE_TENANT` to the tenant ID, `CDE_URL` to the address of the site such as `https://example.sharepoint.com/sites/Projects`, `CDE_ACCOUNT` to the application (client) ID and `CDE_PASSWORD` to the value of the secret.
-5. Set `Cde.roots` to paths that start with the displayed name of a library, for example `/Documents/Projects`. The name depends on the language of the site. The library must already exist. Keep a project in one library and do not rename the library.
+4. In [Storage settings](#storage-settings), select **SharePoint**. Enter the address of the site such as `https://example.sharepoint.com/sites/Projects`, the tenant ID, the application (client) ID and the value of the secret.
+5. Enter a company folder that starts with the displayed name of a library, for example `/Documents/Projects`. The name depends on the language of the site. The library must already exist. Keep a project in one library and do not rename the library.
 6. Allow the server to connect to `login.microsoftonline.com`, `graph.microsoft.com` and `*.sharepoint.com`.
 7. Set permissions in SharePoint yourself. Portal roles do not change them. Give people direct access only to the WIP folders they need and nobody except the application write access to `02_SHARED`, `03_PUBLISHED` and `_CDE_STORAGE`.
 
 Do not turn on required check-out, content approval or required columns for the library. Notebooks and shortcuts to other sites are not shown. Microsoft limits the number of requests. The portal waits for short pauses and otherwise reports that SharePoint is unavailable. Deleted empty folders go to the recycle bin of the site.
 
+### Dropbox
+
+BIMoblak uses the [Dropbox API](https://docs.dropboxapi.com/dropbox-api/) with one connected account. The automated tests use a simulated server. [Check the storage server](#check-the-storage-server) and try a test project before you use it for real projects.
+
+1. Use a dedicated account that does not belong to one person. If you use a team space, give this account access to the project folders.
+2. In the [Dropbox App Console](https://www.dropbox.com/developers/apps), create an app with scoped access and **Full Dropbox**. In **Permissions**, allow `account_info.read`, `files.metadata.read`, `files.content.read` and `files.content.write`. Do this before you connect the account, because later changes need a new connection. The portal does not need the app secret.
+3. In [Storage settings](#storage-settings), select **Dropbox**. Enter the app key and the company folder, for example `/Projects`, and select **Nadaljuj**.
+4. Sign in to Dropbox with the dedicated account, open the approval page from the portal, allow access and copy the code to the portal. The connection stays valid until you revoke it.
+5. Allow the server to connect to `api.dropboxapi.com` and `content.dropboxapi.com`.
+6. Set folder permissions in Dropbox yourself. Portal roles do not change them. Give people direct access only to the WIP folders they need and nobody except the connected account write access to `02_SHARED`, `03_PUBLISHED` and `_CDE_STORAGE`.
+
+Paths start at the root of the account or of its team space. In a team space, the folder of the member is a part of the path, for example `/Name Surname/Projects`. Dropbox ignores the case of letters in names. Online documents such as Paper are not shown. Dropbox deletes a folder together with its content. The portal checks that a folder is empty right before removing it, and a file added at that moment can be restored from the deleted files.
+
 ### Move projects to another server
 
-After a change of the storage server, projects stay closed until you relocate them:
+After a change of the storage server or company folder, projects stay closed until you relocate them. This is a task for the administrator of the portal server:
 
 1. Stop the scheduled scan and the DSM permission task. Withdraw SMB access on the old NAS if people must no longer use it.
 2. Copy the complete project folders, including `_CDE_STORAGE`, and keep the modification times.
-3. Change the settings and [check the server](#check-the-storage-server). Then run `bin/cake cde relocate PROJECT_UUID https://nas.example.com:5001/Projects/Building` with the old address and folder. Run it again with `--apply` after it succeeds.
+3. Change the [storage settings](#storage-settings) of the company and [check the server](#check-the-storage-server). Then run `bin/cake cde relocate PROJECT_UUID https://nas.example.com:5001/Projects/Building` with the old address and folder. Run it again with `--apply` after it succeeds.
 
 The command verifies every revision. A project with Word or Excel revisions can fail this check on SharePoint, because SharePoint changes these files during the copy. Try the preview before you move people to the new server.
 

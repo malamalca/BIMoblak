@@ -27,6 +27,7 @@
 .administration .editor { max-width: 540px; }
 .administration .editor > a + h1, .administration .actions { margin-top: 8px; }
 .administration .row .actions { margin: 0; }
+.administration .actions a[aria-current] { font-weight: 600; text-decoration: underline; }
 .administration .grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));

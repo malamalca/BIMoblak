@@ -9,8 +9,8 @@ use App\Lib\Storage\SharePointStorage;
 use App\Lib\Storage\StorageInterface;
 use App\Lib\Storage\StorageItem;
 use App\Lib\Storage\StorageProvider;
+use App\Lib\Storage\StorageSettings;
 use App\Lib\StorageException;
-use Cake\Core\Configure;
 use Cake\TestSuite\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -23,41 +23,37 @@ class SharePointStorageTest extends TestCase
 
     private const string UPLOAD = 'https://transfer.example.test/up?tempauth=never-log-this';
 
-    private array $config;
+    private StorageSettings $settings;
     private array $requests = [];
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->config = (array)Configure::read('Cde');
-        Configure::write('Cde', [
-            'provider' => 'sharepoint', 'url' => 'https://firma.sharepoint.com/sites/Projekti%202026/',
-            'tenant' => 'firma.onmicrosoft.com', 'account' => 'app-id', 'password' => 'never-log-this',
-        ]);
-    }
-
-    protected function tearDown(): void
-    {
-        Configure::write('Cde', $this->config);
-        parent::tearDown();
+        $this->settings = new StorageSettings(
+            'sharepoint',
+            'https://firma.sharepoint.com/sites/Projekti%202026/',
+            'app-id',
+            'never-log-this',
+            'firma.onmicrosoft.com',
+        );
     }
 
     public function testSettings(): void
     {
-        $this->assertInstanceOf(SharePointStorage::class, StorageProvider::create());
-        $this->assertFalse(StorageProvider::supportsSmb());
-        $this->assertSame('https://firma.sharepoint.com/sites/Projekti%202026', StorageProvider::server());
-        foreach (['tenant' => 'firma/../other', 'account' => '', 'url' => 'http://firma.sharepoint.com'] as $key => $value) {
-            $saved = Configure::read('Cde.' . $key);
-            Configure::write('Cde.' . $key, $value);
+        $this->assertInstanceOf(SharePointStorage::class, StorageProvider::create($this->settings));
+        $this->assertSame('https://firma.sharepoint.com/sites/Projekti%202026', $this->settings->server());
+        $incomplete = [
+            new StorageSettings('sharepoint', 'https://firma.sharepoint.com', 'app-id', 'secret', 'firma/../other'),
+            new StorageSettings('sharepoint', 'https://firma.sharepoint.com', '', 'secret', 'tenant'),
+            new StorageSettings('sharepoint', 'http://firma.sharepoint.com', 'app-id', 'secret', 'tenant'),
+        ];
+        foreach ($incomplete as $settings) {
             try {
-                StorageProvider::create();
+                StorageProvider::create($settings);
                 $this->fail('Incomplete settings must be refused.');
             } catch (StorageException $e) {
-                $message = __('Check the SharePoint site URL, tenant, application ID and secret.');
-                $this->assertSame($message, $e->getMessage());
+                $this->assertSame(__('Check the SharePoint site URL, tenant, application ID and secret.'), $e->getMessage());
             }
-            Configure::write('Cde.' . $key, $saved);
         }
     }
 
@@ -132,7 +128,7 @@ class SharePointStorageTest extends TestCase
         $this->requests = [];
         $http = new MockHttpClient(new MockResponse('{"error":"invalid_client"}', ['http_code' => 401]));
         try {
-            (new SharePointStorage($http))->run(static fn($fs) => $fs->metadata('/Dokumenti/A.pdf'));
+            (new SharePointStorage($this->settings, $http))->run(static fn($fs) => $fs->metadata('/Dokumenti/A.pdf'));
             $this->fail('Accepted a refused sign-in.');
         } catch (StorageException $e) {
             $message = __('SharePoint sign-in failed. Check the tenant, application ID and secret.');
@@ -275,7 +271,7 @@ class SharePointStorageTest extends TestCase
                 default => new MockResponse(json_encode($answer, JSON_THROW_ON_ERROR)),
             };
         });
-        $result = (new SharePointStorage($http))->run($operation);
+        $result = (new SharePointStorage($this->settings, $http))->run($operation);
         $this->assertSame([], $answers);
 
         return $result;

@@ -6,7 +6,6 @@ namespace App\Lib;
 use App\Lib\Review\ReviewWorkflow;
 use App\Lib\Storage\FileExistsException;
 use App\Lib\Storage\StorageInterface;
-use App\Lib\Storage\StorageProvider;
 use Cake\Database\Expression\QueryExpression;
 use Cake\Datasource\EntityInterface;
 use Cake\Http\Exception\ForbiddenException;
@@ -54,7 +53,7 @@ trait ProjectActionsTrait
             $path = $this->workingPath($code, $original);
         }
         $destination = dirname($this->fileRoot($code, !$restore) . '/' . $path);
-        StorageProvider::run(function (StorageInterface $fs) use (
+        $this->withStorage(function (StorageInterface $fs) use (
             $source,
             $destination,
             $size,
@@ -131,7 +130,7 @@ trait ProjectActionsTrait
         if ($table->exists(['project_id' => $id, 'path_key' => hash('sha256', $stage . '/' . $path)])) {
             throw new StorageException(__('This file already has a document ID.'));
         }
-        $doc = StorageProvider::run(fn(StorageInterface $fs) => (new Workflow($fs, dirname($wip, 2)))
+        $doc = $this->withStorage(fn(StorageInterface $fs) => (new Workflow($fs, dirname($wip, 2)))
             ->carry($revision, $stage, $wip, $path, $actor));
 
         return compact('stage', 'mode', 'path') + ['document_id' => $doc->id];

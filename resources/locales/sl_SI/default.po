@@ -28,6 +28,9 @@ msgstr "Nazaj na projekt"
 msgid "Cancel"
 msgstr "Prekliči"
 
+msgid "Check the Dropbox app key."
+msgstr "Preverite App key za Dropbox."
+
 msgid "Check the file name, type and upload size."
 msgstr "Preverite ime, vrsto in velikost datoteke."
 
@@ -52,6 +55,9 @@ msgstr "Zapri"
 msgid "Configure a storage folder for this company."
 msgstr "Nastavite mapo v shrambi za to podjetje."
 
+msgid "Connect the Dropbox account in the storage settings."
+msgstr "Povežite račun Dropbox v nastavitvah shrambe."
+
 msgid "Could not open the uploaded file."
 msgstr "Naložene datoteke ni mogoče odpreti."
 
@@ -70,6 +76,30 @@ msgstr "Dokumenti"
 msgid "Download interrupted."
 msgstr "Prenos je bil prekinjen."
 
+msgid "Dropbox could not find the path ({0})."
+msgstr "Dropbox ne najde poti ({0})."
+
+msgid "Dropbox did not accept the code. Open the approval page again."
+msgstr "Dropbox ni sprejel kode. Znova odprite stran za odobritev."
+
+msgid "Dropbox did not confirm the upload. Refresh and check the file."
+msgstr "Dropbox ni potrdil nalaganja. Osvežite in preverite datoteko."
+
+msgid "Dropbox failed ({0})."
+msgstr "Napaka Dropboxa ({0})."
+
+msgid "Dropbox has no free space for this file."
+msgstr "V Dropboxu ni prostora za to datoteko."
+
+msgid "Dropbox is unavailable. Try again later."
+msgstr "Dropbox ni dosegljiv. Poskusite pozneje."
+
+msgid "Dropbox refused access. Check the app permissions and connect the account again."
+msgstr "Dropbox je zavrnil dostop. Preverite dovoljenja aplikacije in znova povežite račun."
+
+msgid "Dropbox sign-in failed. Connect the account again."
+msgstr "Prijava v Dropbox ni uspela. Znova povežite račun."
+
 msgid "File Station could not find the path (408)."
 msgstr "File Station ni našel poti (408). Preverite tudi ime skupne mape."
 
@@ -84,6 +114,9 @@ msgstr "File Station ni na voljo. Poskusite znova pozneje."
 
 msgid "File Station login failed."
 msgstr "Prijava v File Station ni uspela."
+
+msgid "Incomplete Dropbox listing. Try again."
+msgstr "Seznam iz Dropboxa ni popoln. Poskusite znova."
 
 msgid "Incomplete File Station listing. Retry the scan."
 msgstr "Nepopoln seznam datotek. Ponovite pregled."
@@ -172,8 +205,8 @@ msgstr "SharePoint ne najde knjižnice {0}."
 msgid "SharePoint could not find the path ({0})."
 msgstr "SharePoint ne najde poti ({0})."
 
-msgid "SharePoint could not find the site. Check Cde.url."
-msgstr "SharePoint ne najde mesta. Preverite Cde.url."
+msgid "SharePoint could not find the site. Check its address."
+msgstr "SharePoint ne najde mesta. Preverite njegov naslov."
 
 msgid "SharePoint failed ({0})."
 msgstr "Napaka storitve SharePoint ({0})."
@@ -192,6 +225,9 @@ msgstr "Prijava v SharePoint ni uspela. Preverite najemnika, ID aplikacije in sk
 
 msgid "SMB permission sync works only with Synology."
 msgstr "Sinhronizacija pravic SMB deluje samo s Synologyjem."
+
+msgid "Storage settings"
+msgstr "Nastavitve shrambe"
 
 msgid "Switch project"
 msgstr "Zamenjaj projekt"
@@ -235,6 +271,12 @@ msgstr "Stanje"
 msgid "Team"
 msgstr "Ekipa"
 
+msgid "The company folder {0} does not exist."
+msgstr "Mapa podjetja {0} ne obstaja."
+
+msgid "The Dropbox team space changed. Connect the account again."
+msgstr "Skupni prostor v Dropboxu se je spremenil. Znova povežite račun."
+
 msgid "The file is locked in Nextcloud. Try again later."
 msgstr "Datoteka je v Nextcloudu zaklenjena. Poskusite pozneje."
 
@@ -253,6 +295,9 @@ msgstr "Projekt še nima povezane mape v shrambi."
 msgid "Toggle folders"
 msgstr "Preklopi prikaz map"
 
+msgid "Unexpected Dropbox entry."
+msgstr "Nepričakovan vnos iz Dropboxa."
+
 msgid "Unexpected File Station entry."
 msgstr "Nepričakovan vnos v storitvi File Station."
 
@@ -265,8 +310,8 @@ msgstr "Nepričakovan vnos v SharePointu."
 msgid "Unexpected storage entry."
 msgstr "Nepričakovan vnos v shrambi."
 
-msgid "Unknown storage provider. Check Cde.provider."
-msgstr "Neznan ponudnik shrambe. Preverite Cde.provider."
+msgid "Unknown storage provider."
+msgstr "Neznan ponudnik shrambe."
 
 msgid "Upload"
 msgstr "Naloži"

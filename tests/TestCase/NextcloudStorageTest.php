@@ -9,8 +9,8 @@ use App\Lib\Storage\PathNotFoundException;
 use App\Lib\Storage\StorageInterface;
 use App\Lib\Storage\StorageItem;
 use App\Lib\Storage\StorageProvider;
+use App\Lib\Storage\StorageSettings;
 use App\Lib\StorageException;
-use Cake\Core\Configure;
 use Cake\TestSuite\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -18,42 +18,36 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 /** WebDAV requests and refused responses. */
 class NextcloudStorageTest extends TestCase
 {
-    private array $config;
+    private StorageSettings $settings;
     private array $requests = [];
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->config = (array)Configure::read('Cde');
-        Configure::write('Cde', [
-            'provider' => 'nextcloud', 'url' => 'https://cloud.example.test/nextcloud/', 'account' => 'cde service',
-            'password' => 'never-log-this',
-        ]);
-    }
-
-    protected function tearDown(): void
-    {
-        Configure::write('Cde', $this->config);
-        parent::tearDown();
+        $this->settings = new StorageSettings(
+            'nextcloud',
+            'https://cloud.example.test/nextcloud/',
+            'cde service',
+            'never-log-this',
+        );
     }
 
     public function testServerIdentifiesTheAccount(): void
     {
-        $this->assertInstanceOf(NextcloudStorage::class, StorageProvider::create());
-        $this->assertFalse(StorageProvider::supportsSmb());
-        $server = 'https://cloud.example.test/nextcloud/remote.php/dav/files/cde%20service';
-        $this->assertSame($server, StorageProvider::server());
-        foreach (['url' => 'http://cloud.example.test', 'account' => '', 'password' => null] as $name => $value) {
-            $saved = Configure::read('Cde.' . $name);
-            Configure::write('Cde.' . $name, $value);
+        $this->assertInstanceOf(NextcloudStorage::class, StorageProvider::create($this->settings));
+        $this->assertSame('https://cloud.example.test/nextcloud/remote.php/dav/files/cde%20service', $this->settings->server());
+        $incomplete = [
+            new StorageSettings('nextcloud', 'http://cloud.example.test', 'cde service', 'secret'),
+            new StorageSettings('nextcloud', 'https://cloud.example.test', '', 'secret'),
+            new StorageSettings('nextcloud', 'https://cloud.example.test', 'cde service', ''),
+        ];
+        foreach ($incomplete as $settings) {
             try {
-                StorageProvider::create();
+                StorageProvider::create($settings);
                 $this->fail('Incomplete settings must be refused.');
             } catch (StorageException $e) {
-                $message = __('Check the Nextcloud HTTPS URL, account and app password.');
-                $this->assertSame($message, $e->getMessage());
+                $this->assertSame(__('Check the Nextcloud HTTPS URL, account and app password.'), $e->getMessage());
             }
-            Configure::write('Cde.' . $name, $saved);
         }
     }
 
@@ -197,7 +191,7 @@ class NextcloudStorageTest extends TestCase
             return is_int($answer) ? new MockResponse('', ['http_code' => $answer])
                 : new MockResponse($answer, ['http_code' => $method === 'PROPFIND' ? 207 : 200]);
         });
-        $result = (new NextcloudStorage($http))->run($operation);
+        $result = (new NextcloudStorage($this->settings, $http))->run($operation);
         $this->assertSame([], $answers);
 
         return $result;

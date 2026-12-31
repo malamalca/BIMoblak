@@ -20,8 +20,6 @@ use Cake\Mailer\TransportFactory;
 use Cake\Routing\Router;
 use Cake\Utility\Security;
 
-use function Cake\Core\env;
-
 require CAKE . 'functions.php';
 
 try {
@@ -53,14 +51,7 @@ if (Configure::read('debug')) {
 }
 
 Configure::write('Cde', (array)Configure::read('Cde') + [
-    // The storage server for project files: synology, nextcloud or sharepoint.
-    'provider' => 'synology',
-    'url' => env('CDE_URL'),
-    'account' => env('CDE_ACCOUNT'),
-    'password' => env('CDE_PASSWORD'),
-    // Microsoft Entra tenant ID or domain, only for SharePoint.
-    'tenant' => env('CDE_TENANT'),
-    'roots' => [],
+    // Each company sets its own storage server in the portal.
     'stableSeconds' => 60,
     'maxUploadBytes' => 256 * 1024 * 1024,
     // Verified copies in tmp/cde_files avoid repeated downloads from the NAS. Zero turns the cache off.

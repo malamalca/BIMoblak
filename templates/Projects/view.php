@@ -20,7 +20,7 @@ $cde = ['controller' => 'Documents', $project->id];
         <?php if ($manage && $project->active) : ?>
             <?= $this->Html->link('Faze in discipline', ['action' => 'setup', $project->id]) ?>
             <?= $this->Html->link('Shramba in sinhronizacija', ['action' => 'storage', $project->id]) ?>
-            <?php if (StorageProvider::supportsSmb()) : ?>
+            <?php if (StorageProvider::supportsSmb($project->owner_id)) : ?>
                 <?= $this->Html->link('Pravice NAS', ['action' => 'permissions', $project->id]) ?>
             <?php endif; ?>
         <?php endif; ?>

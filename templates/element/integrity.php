@@ -37,7 +37,7 @@ $errors = [
             <p><?= h($errors[$type]) ?> · <code><?= h($path) ?></code></p>
         <?php endforeach; ?>
     <?php endif; ?>
-    <?php if (StorageProvider::supportsSmb()) : ?>
+    <?php if (StorageProvider::supportsSmb($project->owner_id)) : ?>
         <h2><?= h(__('Protected folder permissions')) ?></h2>
         <p><?= h(__('DSM checks folder rules. Verify effective SMB access and child overrides separately.')) ?></p>
         <?php if (isset($space->smb_report['time'])) : ?>

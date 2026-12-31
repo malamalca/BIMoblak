@@ -4,8 +4,9 @@ declare(strict_types=1);
 namespace App\Lib;
 
 use App\Lib\Storage\StorageProvider;
-use Cake\Core\Configure;
+use App\Lib\Storage\StorageSettings;
 use Cake\Datasource\EntityInterface;
+use Cake\ORM\TableRegistry;
 use Cake\Utility\Text;
 
 final readonly class Location
@@ -13,18 +14,16 @@ final readonly class Location
     public string $root;
     private string $yearPattern;
 
+    public StorageSettings $settings;
+
     /**
-     * Resolve the shared folder assigned to this company.
+     * Resolve the shared folder assigned to this company. New settings are checked before they are saved.
      */
-    public function __construct(string $companyId)
+    public function __construct(string $companyId, ?StorageSettings $settings = null)
     {
-        $root = Configure::read('Cde.roots.' . $companyId);
+        $this->settings = $settings ?? StorageProvider::settings($companyId);
         $template = '{{year}}';
-        if (is_array($root)) {
-            $template = $root['template'] ?? $template;
-            $root = $root['path'] ?? null;
-        }
-        $path = is_string($root) ? trim($root, '/') : '';
+        $path = trim($this->settings->root, '/');
         $separator = strrpos($path, '/');
         if ($separator !== false && str_contains(substr($path, $separator + 1), '{{year}}')) {
             $template = substr($path, $separator + 1);
@@ -32,20 +31,15 @@ final readonly class Location
         }
         if (
             !self::validPath($path) || str_contains($path, '{{year}}') ||
-            !is_string($template) || substr_count($template, '{{year}}') !== 1 || !self::validName($template)
+            substr_count($template, '{{year}}') !== 1 || !self::validName($template)
         ) {
             throw new StorageException(__('Configure a storage folder for this company.'));
         }
         // A shared or nested root would reveal another company's folders during discovery.
         $current = mb_strtolower($path) . '/';
-        foreach ((array)Configure::read('Cde.roots') as $otherId => $other) {
-            if ($companyId === $otherId) {
-                continue;
-            }
-            $other = is_array($other) ? ($other['path'] ?? '') : $other;
-            if (!is_string($other) || $other === '') {
-                continue;
-            }
+        /** @var \App\Model\Table\CompanyStoragesTable $table */
+        $table = TableRegistry::getTableLocator()->get('CompanyStorages');
+        foreach ($table->otherRoots($companyId, $this->settings) as $other) {
             $parent = preg_replace('~/[^/]*{{year}}[^/]*$~i', '', trim($other, '/'));
             $parent = mb_strtolower($parent) . '/';
             if (str_starts_with($current, $parent) || str_starts_with($parent, $current)) {
@@ -109,13 +103,19 @@ final readonly class Location
     }
 
     /**
+     * Identify the storage server of this company.
+     */
+    public function server(): string
+    {
+        return $this->settings->server();
+    }
+
+    /**
      * Prevent two projects from linking the same File Station directory.
      */
     public function key(string $folder): string
     {
-        $server = StorageProvider::server();
-
-        return hash('sha256', mb_strtolower($server . $this->root . '/' . $folder));
+        return hash('sha256', mb_strtolower($this->server() . $this->root . '/' . $folder));
     }
 
     /**

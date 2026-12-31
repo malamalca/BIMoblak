@@ -127,6 +127,16 @@ trait ProjectAccessTrait
     }
 
     /**
+     * Run one operation on the storage server of the company that owns the open project.
+     *
+     * @param callable(\App\Lib\Storage\StorageInterface): mixed $operation
+     */
+    protected function withStorage(callable $operation): mixed
+    {
+        return StorageProvider::run($this->project->owner_id, $operation);
+    }
+
+    /**
      * Build the remote path from the saved project and stage mapping.
      */
     protected function stageRoot(string $stage): string
@@ -310,7 +320,7 @@ trait ProjectAccessTrait
             throw new StorageException(__('Keep the same discipline, working area and file extension.'));
         }
         $source = $this->stageRoot($layout['folder']) . '/01_WIP/' . $path;
-        StorageProvider::run(fn(StorageInterface $fs) => $fs->metadata($source));
+        $this->withStorage(fn(StorageInterface $fs) => $fs->metadata($source));
 
         return $path;
     }
@@ -494,7 +504,7 @@ trait ProjectAccessTrait
      */
     protected function permissionPlan(): array
     {
-        if (!StorageProvider::supportsSmb()) {
+        if (!StorageProvider::supportsSmb($this->project->owner_id)) {
             throw new StorageException(__('SMB permission sync works only with Synology.'));
         }
         $path = (new Location($this->project->owner_id))->project($this->space);

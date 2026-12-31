@@ -12,7 +12,6 @@ use App\Lib\StorageException;
 use App\Lib\SyncPlan;
 use Cake\Console\Arguments;
 use Cake\Console\ConsoleIo;
-use Cake\Core\Configure;
 use Cake\I18n\I18n;
 use Dom\HTMLDocument;
 
@@ -137,9 +136,8 @@ class ProjectSetupTest extends CdeTestCase
      */
     public function testSetupReportsMissingShareAndAcceptsBareHost(): void
     {
-        Configure::write('Cde.url', 'nas.example.test:5001');
-        Configure::write('Cde.roots.' . COMPANY_FIRST, 'Projects/Absent/');
-        $this->assertSame('https://nas.example.test:5001', StorageProvider::server());
+        $settings = $this->storage(['url' => 'nas.example.test:5001', 'root' => 'Projects/Absent/']);
+        $this->assertSame('https://nas.example.test:5001', $settings->server());
         $this->login(USER_ADMIN);
         $this->get('/projects/setup/' . self::PROJECT);
         $this->assertResponseOk();
@@ -165,7 +163,7 @@ class ProjectSetupTest extends CdeTestCase
         $this->assertResponseNotContains('2025/Plan.pdf');
         $this->assertResponseNotContains('#recycle');
         $this->assertNotContains('/Projects/_p2026', $this->listed);
-        Configure::write('Cde.roots.' . COMPANY_FIRST, '/Projects/_p{{year}}');
+        $this->storage(['root' => '/Projects/_p{{year}}']);
         $this->get($url . self::PROJECT);
         $this->assertResponseContains('<optgroup label="_p2026"');
         $this->assertResponseContains('value="_p2026/House"');
@@ -180,11 +178,10 @@ class ProjectSetupTest extends CdeTestCase
         $space = $this->fetchTable('Spaces')->get(self::PROJECT);
         $this->assertSame('_p2026/House', $space->folder);
         $this->assertSame('_p2026/House', (new SyncPlan())->company(COMPANY_FIRST)['projects'][0]['folder']);
-        Configure::write('Cde.roots.' . COMPANY_FIRST, ['path' => '/Projects', 'template' => '_p{{year}}']);
         $this->get($url . self::OTHER);
         $this->assertResponseNotContains('value="_p2026/House"');
         $this->assertResponseContains('value="_p2026/School"');
-        Configure::write('Cde.roots.' . COMPANY_FIRST, '/Projects');
+        $this->storage(['root' => '/Projects']);
         $this->assertSame('/Projects/_p2026/House', (new Location(COMPANY_FIRST))->project($space));
         $this->get($url . self::OTHER);
         $this->assertResponseNotContains('value="_p2026"');
@@ -697,7 +694,7 @@ class ProjectSetupTest extends CdeTestCase
         $spaces->updateAll(['stages' => $layout], ['project_id' => self::PROJECT]);
         $selection = array_column($layout, 'disciplines');
         $disciplines = array_combine(array_keys($layout), $selection);
-        StorageProvider::run(function ($fs) use ($spaces, $disciplines, $layout): void {
+        StorageProvider::run(COMPANY_FIRST, function ($fs) use ($spaces, $disciplines, $layout): void {
             $register = new Register($fs, new Location(COMPANY_FIRST));
             $register->updateStages($spaces->get(self::PROJECT), ['PZI' => '0'], $disciplines);
             $this->assertArrayNotHasKey('PZI', $spaces->get(self::PROJECT)->stages);
@@ -723,10 +720,10 @@ class ProjectSetupTest extends CdeTestCase
             'path' => 'ARC/Plan.pdf', 'size' => 4, 'mtime' => 500, 'purpose' => 'review',
         ]);
         $revision = $this->fetchTable('Revisions')->find()->firstOrFail();
-        $old = StorageProvider::server() . '/Projects/Building';
+        $old = (new Location(COMPANY_FIRST))->server() . '/Projects/Building';
         $spaces = $this->fetchTable('Spaces');
         $key = $spaces->get(self::PROJECT)->location_key;
-        Configure::write('Cde.roots.' . COMPANY_FIRST, '/New');
+        $this->storage(['root' => '/New']);
         $this->tree['/New/Building/_CDE_STORAGE'] = [];
         $this->tree['/New/Building/03_PZI/01_WIP'] = [];
         $this->tree['/New/Building/02_DGD/01_WIP'] = [];
@@ -771,10 +768,16 @@ class ProjectSetupTest extends CdeTestCase
 
     public function testCompanyRootsMustBeDisjoint(): void
     {
-        Configure::write('Cde.roots.' . self::OTHER, '/projects-partner');
+        $this->storage(['root' => '/projects-partner'], self::OTHER);
         $this->assertSame('/Projects', (new Location(COMPANY_FIRST))->root);
-        Configure::write('Cde.roots.' . self::OTHER, '/projects/Partner/_p{{year}}');
-        $this->expectException(StorageException::class);
-        new Location(COMPANY_FIRST);
+        $this->storage(['root' => '/projects/Partner/_p{{year}}'], self::OTHER);
+        try {
+            new Location(COMPANY_FIRST);
+            $this->fail('A nested folder on the same server must be refused.');
+        } catch (StorageException) {
+            // The same path on another server is another folder.
+            $this->storage(['url' => 'https://partner.example.test'], self::OTHER);
+        }
+        $this->assertSame('/Projects', (new Location(COMPANY_FIRST))->root);
     }
 }

@@ -12,7 +12,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
-/** The storage check on both simulated servers and on servers that break one rule. */
+/** The storage check on all simulated servers and on servers that break one rule. */
 class CheckStorageCommandTest extends CdeTestCase
 {
     /**
@@ -20,7 +20,9 @@ class CheckStorageCommandTest extends CdeTestCase
      */
     public static function providers(): array
     {
-        return ['Synology' => ['synology'], 'Nextcloud' => ['nextcloud'], 'SharePoint' => ['sharepoint']];
+        return ['Synology' => ['synology'], 'Nextcloud' => ['nextcloud'],
+            'SharePoint' => ['sharepoint'],
+            'Dropbox' => ['dropbox']];
     }
 
     #[DataProvider('providers')]
@@ -99,15 +101,16 @@ class CheckStorageCommandTest extends CdeTestCase
         }
         $this->assertSame(1, $this->check('/Projects', '0')[0]);
         $this->assertSame([], $this->created);
-        Configure::write('Cde.password', '');
+        $this->storage(['password' => '']);
         $this->assertStringContainsString('FAIL</error> Povezava:', $this->check('/Projects')[1]);
     }
 
     private function server(string $provider, ?callable $respond = null): void
     {
-        $respond ??= $this->responder($provider);
-        Configure::write('Cde.provider', $provider);
-        Configure::write('Cde.http', new MockHttpClient($respond));
+        $this->storage(compact('provider'));
+        if ($respond) {
+            Configure::write('Cde.http', new MockHttpClient($respond));
+        }
     }
 
     /**
@@ -117,7 +120,7 @@ class CheckStorageCommandTest extends CdeTestCase
     {
         $out = new StubConsoleOutput();
         $code = (new CheckStorageCommand())->execute(
-            new Arguments([$folder], ['size' => $size], ['folder']),
+            new Arguments([COMPANY_FIRST, $folder], ['size' => $size], ['company', 'folder']),
             new ConsoleIo($out, $out),
         );
 

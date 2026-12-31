@@ -5,7 +5,6 @@ namespace App\Controller;
 
 use App\Lib\Register;
 use App\Lib\Storage\StorageInterface;
-use App\Lib\Storage\StorageProvider;
 use App\Lib\StorageException;
 use App\Lib\Workflow;
 use Cake\Http\Exception\ForbiddenException;
@@ -38,7 +37,7 @@ class RevisionsController extends PortalController
             $purpose = $this->request->getData('purpose');
             $reviewer = $this->reviewer($entry->stage, false, $this->request->getData('reviewer_id'));
             $reissue = $this->request->getData('reissue');
-            $revision = StorageProvider::run(fn(StorageInterface $fs) => (new Workflow($fs, $root))->submit(
+            $revision = $this->withStorage(fn(StorageInterface $fs) => (new Workflow($fs, $root))->submit(
                 $entry,
                 $this->stages[$entry->stage],
                 is_string($purpose) ? trim($purpose) : '',
@@ -79,7 +78,7 @@ class RevisionsController extends PortalController
             $folder = $this->stage($stage);
             $root = dirname($this->stageRoot($folder));
             $reviewer = $this->reviewer($stage, false, $this->request->getData('reviewer_id'));
-            $revision = StorageProvider::run(fn(StorageInterface $fs) => (new Workflow($fs, $root))->submit(
+            $revision = $this->withStorage(fn(StorageInterface $fs) => (new Workflow($fs, $root))->submit(
                 $entry,
                 $this->stages[$stage],
                 is_string($data['purpose'] ?? null) ? trim($data['purpose']) : '',

@@ -4,12 +4,10 @@ declare(strict_types=1);
 namespace App\Test\TestCase\Controller;
 
 use App\Command\RelocateCommand;
-use App\Lib\Storage\StorageProvider;
 use App\Lib\StorageException;
 use App\Lib\SyncPlan;
 use Cake\Console\Arguments;
 use Cake\Console\ConsoleIo;
-use Cake\Core\Configure;
 use Laminas\Diactoros\Stream;
 use Laminas\Diactoros\UploadedFile;
 
@@ -104,13 +102,8 @@ class NextcloudTest extends CdeTestCase
         ]);
         $spaces = $this->fetchTable('Spaces');
         $key = $spaces->get(self::PROJECT)->location_key;
-        $url = Configure::read('Cde.url');
-        Configure::write('Cde.provider', 'synology');
-        Configure::write('Cde.url', 'https://old-nas.example.test:5001');
-        $old = StorageProvider::server() . '/Projects/Building';
-        Configure::write('Cde.url', $url);
+        $old = 'https://old-nas.example.test:5001/Projects/Building';
         $spaces->updateAll(['location_key' => hash('sha256', mb_strtolower($old))], ['project_id' => self::PROJECT]);
-        Configure::write('Cde.provider', $this->provider);
         $this->get(self::URL . 'index/' . self::PROJECT . '?stage=PZI');
         $this->assertResponseContains(__('Check the project folder configuration.'));
         $args = new Arguments([self::PROJECT, $old], ['apply' => true], ['project', 'previous']);

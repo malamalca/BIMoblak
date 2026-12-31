@@ -69,7 +69,7 @@ final class SyncPlan
      */
     public function company(string $company): array
     {
-        if (!StorageProvider::supportsSmb()) {
+        if (!StorageProvider::supportsSmb($company)) {
             throw new StorageException(__('SMB permission sync works only with Synology.'));
         }
         $location = new Location($company);

@@ -3,11 +3,12 @@ declare(strict_types=1);
 
 namespace App\Lib\Storage;
 
+use App\Lib\Location;
 use App\Lib\StorageException;
-use Cake\Core\Configure;
+use Cake\ORM\TableRegistry;
 
 /**
- * Select the storage server from `Cde.provider`. All companies use the same provider.
+ * Open the storage server that a company selected in its settings.
  */
 final class StorageProvider
 {
@@ -18,59 +19,89 @@ final class StorageProvider
         'synology' => SynologyStorage::class,
         'nextcloud' => NextcloudStorage::class,
         'sharepoint' => SharePointStorage::class,
+        'dropbox' => DropboxStorage::class,
     ];
+
+    /**
+     * Accept only a known provider from a form.
+     */
+    public static function exists(string $provider): bool
+    {
+        return isset(self::PROVIDERS[$provider]);
+    }
 
     /**
      * @return class-string<\App\Lib\Storage\StorageInterface>
      */
-    private static function resolve(): string
+    private static function resolve(StorageSettings $settings): string
     {
-        $name = Configure::read('Cde.provider', 'synology');
-
-        return self::PROVIDERS[is_string($name) ? $name : ''] ??
-            throw new StorageException(__('Unknown storage provider. Check Cde.provider.'));
+        return self::PROVIDERS[$settings->provider] ?? throw new StorageException(__('Unknown storage provider.'));
     }
 
     /**
-     * Check the settings of the selected provider without connecting to the server.
+     * Read the saved settings of a company.
      */
-    public static function create(): StorageInterface
+    public static function settings(string $companyId): StorageSettings
     {
-        return new (self::resolve())();
+        /** @var \App\Model\Table\CompanyStoragesTable $table */
+        $table = TableRegistry::getTableLocator()->get('CompanyStorages');
+
+        return $table->required($companyId);
     }
 
     /**
-     * Run one operation in its own session.
+     * Check the settings without connecting to the server.
+     */
+    public static function create(StorageSettings $settings): StorageInterface
+    {
+        return new (self::resolve($settings))($settings);
+    }
+
+    /**
+     * Run one operation on the server of a company in its own session.
      *
      * @param callable(\App\Lib\Storage\StorageInterface): mixed $operation
      */
-    public static function run(callable $operation): mixed
+    public static function run(string $companyId, callable $operation): mixed
     {
-        return self::create()->run($operation);
+        return self::create(self::settings($companyId))->run($operation);
     }
 
     /**
-     * Identify the configured server. This also works without a service account.
+     * Sign in and read the company folder before new settings replace the saved ones.
      */
-    public static function server(): string
+    public static function check(string $companyId, StorageSettings $settings): void
     {
-        return self::resolve()::server();
+        $fs = self::create($settings);
+        $root = (new Location($companyId, $settings))->root;
+        try {
+            $fs->run(static function (StorageInterface $fs) use ($root): void {
+                foreach ($fs->listing($root, true) as $item) {
+                    break;
+                }
+            });
+        } catch (PathNotFoundException $e) {
+            throw new StorageException(__('The company folder {0} does not exist.', $root), 0, $e);
+        }
+    }
+
+    /**
+     * Identify the server without connecting to it. This also works without a password.
+     */
+    public static function server(StorageSettings $settings): string
+    {
+        return self::resolve($settings)::server($settings);
     }
 
     /**
      * Only the scheduled DSM task can turn project roles into folder permissions.
      */
-    public static function supportsSmb(): bool
+    public static function supportsSmb(string $companyId): bool
     {
-        return Configure::read('Cde.provider', 'synology') === 'synology';
-    }
-
-    /**
-     * SharePoint writes library properties into Office files, so the stored copy differs from the uploaded one.
-     */
-    public static function rewritesOffice(string $path): bool
-    {
-        return Configure::read('Cde.provider') === 'sharepoint' &&
-            preg_match('/\.(?:doc|xls|ppt)[xm]$/iD', $path) === 1;
+        try {
+            return self::settings($companyId)->provider === 'synology';
+        } catch (StorageException) {
+            return false;
+        }
     }
 }

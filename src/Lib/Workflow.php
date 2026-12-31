@@ -9,7 +9,6 @@ use App\Lib\Review\ReviewWorkflow;
 use App\Lib\Storage\FileExistsException;
 use App\Lib\Storage\FileTransfer;
 use App\Lib\Storage\StorageInterface;
-use App\Lib\Storage\StorageProvider;
 use Cake\Datasource\EntityInterface;
 use Cake\I18n\DateTime;
 use Cake\Log\Log;
@@ -298,7 +297,7 @@ final class Workflow
      */
     private function verifyUpload(string $path, int $size, string $checksum): void
     {
-        if (!StorageProvider::rewritesOffice($path)) {
+        if (!$this->station->rewrites($path)) {
             $this->verifyCopy($path, $size, $checksum);
 
             return;

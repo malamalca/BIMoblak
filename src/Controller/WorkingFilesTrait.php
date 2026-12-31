@@ -8,7 +8,6 @@ use App\Lib\Location;
 use App\Lib\Register;
 use App\Lib\Storage\PathNotFoundException;
 use App\Lib\Storage\StorageInterface;
-use App\Lib\Storage\StorageProvider;
 use App\Lib\StorageException;
 use Cake\Http\Exception\ForbiddenException;
 
@@ -42,7 +41,7 @@ trait WorkingFilesTrait
         try {
             $location = new Location($this->project->owner_id);
             $root = $this->fileRoot($stage, $tab === 'trash');
-            [$folder, $visible] = StorageProvider::run(function (StorageInterface $fs) use (
+            [$folder, $visible] = $this->withStorage(function (StorageInterface $fs) use (
                 $location,
                 $root,
                 $stage,

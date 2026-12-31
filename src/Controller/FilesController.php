@@ -7,7 +7,6 @@ use App\Lib\FileCache;
 use App\Lib\Journal;
 use App\Lib\Storage\FileTransfer;
 use App\Lib\Storage\StorageInterface;
-use App\Lib\Storage\StorageProvider;
 use App\Lib\StorageException;
 use App\Lib\Viewer\IfcViewer;
 use App\Lib\Viewer\ThumbnailInterface;
@@ -59,7 +58,7 @@ class FilesController extends PortalController
                 throw new StorageException(__('Select a file.'));
             }
             $path = $this->stageRoot($stage) . '/01_WIP/' . $folder;
-            StorageProvider::run(fn(StorageInterface $fs) => FileTransfer::upload($fs, $path, $file));
+            $this->withStorage(fn(StorageInterface $fs) => FileTransfer::upload($fs, $path, $file));
             (new Journal())->log(
                 $id,
                 $code,
@@ -122,10 +121,10 @@ class FilesController extends PortalController
         try {
             $source = $this->fileRoot($code, $this->request->getQuery('trash') === '1') . '/' . $path;
             $thumbnail = $this->request->getHeaderLine('X-CDE-Preview') === 'thumbnail';
-            $metadataKey = 'meta_' . hash('sha256', $source);
+            $metadataKey = 'meta_' . $this->thumbnailKey($source);
             $known = $thumbnail ? Cache::read($metadataKey, 'cde_index') : null;
             $response = $known ? $this->savedThumbnail($source, ...$known) : null;
-            $response ??= StorageProvider::run(function (StorageInterface $fs) use (
+            $response ??= $this->withStorage(function (StorageInterface $fs) use (
                 $source,
                 $thumbnail,
                 $metadataKey,
@@ -181,7 +180,7 @@ class FilesController extends PortalController
                 fn() => (new FileCache())->remember(
                     $revision->checksum,
                     $revision->size,
-                    fn() => StorageProvider::run(
+                    fn() => $this->withStorage(
                         fn(StorageInterface $fs) => (new Workflow($fs, $root))->content($revision),
                     ),
                 ),

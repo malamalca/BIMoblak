@@ -9,7 +9,6 @@ use App\Lib\Review\ReviewPolicy;
 use App\Lib\Review\ReviewService;
 use App\Lib\Review\ReviewWorkflow;
 use App\Lib\Storage\StorageInterface;
-use App\Lib\Storage\StorageProvider;
 use App\Model\Table\ReviewEventsTable;
 use Cake\Datasource\EntityInterface;
 use Cake\Http\Exception\ForbiddenException;
@@ -188,7 +187,7 @@ trait ReviewActionsTrait
         }
         $folder = $this->stage($code);
         $root = dirname($this->stageRoot($folder));
-        StorageProvider::run(fn(StorageInterface $fs) => (new Workflow($fs, $root))->release(
+        $this->withStorage(fn(StorageInterface $fs) => (new Workflow($fs, $root))->release(
             $revision,
             $folder,
             $state,
@@ -227,7 +226,7 @@ trait ReviewActionsTrait
         $mtime = $failure = null;
         try {
             $root = dirname($this->stageRoot($folder));
-            $mtime = StorageProvider::run(fn(StorageInterface $fs) => (new Workflow($fs, $root))
+            $mtime = $this->withStorage(fn(StorageInterface $fs) => (new Workflow($fs, $root))
                 ->verifyMirror($revision, $folder, $state));
         } catch (StorageException $e) {
             // Withdraw in the portal anyway. The callback reports the copy that stays on the NAS.
@@ -245,7 +244,7 @@ trait ReviewActionsTrait
                 throw $failure;
             }
             $root = dirname($this->stageRoot($folder));
-            StorageProvider::run(fn(StorageInterface $fs) => (new Workflow($fs, $root))
+            $this->withStorage(fn(StorageInterface $fs) => (new Workflow($fs, $root))
                 ->retireMirror($revision, $folder, $state, $mtime));
         });
     }

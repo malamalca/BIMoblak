@@ -9,9 +9,9 @@ use App\Lib\Storage\PathNotFoundException;
 use App\Lib\Storage\StorageInterface;
 use App\Lib\Storage\StorageItem;
 use App\Lib\Storage\StorageProvider;
+use App\Lib\Storage\StorageSettings;
 use App\Lib\Storage\SynologyStorage;
 use App\Lib\StorageException;
-use Cake\Core\Configure;
 use Cake\TestSuite\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -21,45 +21,33 @@ class StorageTest extends TestCase
 {
     private const COMPANY = '8155426d-2302-4fa5-97de-e33cefb9d704';
 
-    private array $config;
+    private StorageSettings $settings;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->config = (array)Configure::read('Cde');
-        Configure::write('Cde', [
-            'url' => 'nas.example.test:5001', 'account' => 'test', 'password' => 'test',
-            'roots' => [self::COMPANY => '/Projects'],
-        ]);
-    }
-
-    protected function tearDown(): void
-    {
-        Configure::write('Cde', $this->config);
-        parent::tearDown();
-    }
-
-    public function testSynologyIsTheDefaultProvider(): void
-    {
-        $this->assertSame('synology', $this->config['provider']);
-        $this->assertInstanceOf(SynologyStorage::class, StorageProvider::create());
-        Configure::write('Cde.provider', 'synology');
-        $this->assertInstanceOf(SynologyStorage::class, StorageProvider::create());
+        $this->settings = new StorageSettings('synology', 'nas.example.test:5001', 'test', 'test', '', '/Projects');
     }
 
     public function testUnknownProviderIsRefused(): void
     {
-        foreach (['unknown', '', ['synology']] as $name) {
-            Configure::write('Cde.provider', $name);
+        $this->assertInstanceOf(SynologyStorage::class, StorageProvider::create($this->settings));
+        foreach (['unknown', '', 'Synology'] as $name) {
             foreach ([StorageProvider::create(...), StorageProvider::server(...)] as $call) {
                 try {
-                    $call();
+                    $call(new StorageSettings($name, 'nas.example.test', 'test', 'test'));
                     $this->fail('An unknown provider must not fall back to Synology.');
                 } catch (StorageException $e) {
-                    $this->assertSame(__('Unknown storage provider. Check Cde.provider.'), $e->getMessage());
+                    $this->assertSame(__('Unknown storage provider.'), $e->getMessage());
                 }
             }
         }
+    }
+
+    public function testDebugOutputHidesThePassword(): void
+    {
+        $settings = new StorageSettings('synology', 'nas.example.test', 'test', 'never-print-this');
+        $this->assertStringNotContainsString('never-print-this', print_r($settings, true));
     }
 
     /**
@@ -67,9 +55,9 @@ class StorageTest extends TestCase
      */
     public function testLocationKeyOfLinkedProjectsIsStable(): void
     {
-        Configure::delete('Cde.account');
+        $settings = $this->settings->with('');
         $key = 'c7e2ee19c8ba08caf7f45ee9b7d1ff45f2718eee2fd9124d71e0c7fe4135b8a4';
-        $this->assertSame($key, (new Location(self::COMPANY))->key('Building'));
+        $this->assertSame($key, (new Location(self::COMPANY, $settings))->key('Building'));
     }
 
     public function testListingReturnsCommonItems(): void
@@ -110,7 +98,7 @@ class StorageTest extends TestCase
         $body = is_int($answer) ? ['success' => false, 'error' => ['code' => $answer]]
             : ['success' => true, 'data' => $answer];
 
-        return new SynologyStorage(new MockHttpClient([
+        return new SynologyStorage($this->settings, new MockHttpClient([
             new MockResponse('{"success":true,"data":{"sid":"session"}}'),
             new MockResponse(json_encode($body, JSON_THROW_ON_ERROR)),
             new MockResponse('{"success":true}'),
