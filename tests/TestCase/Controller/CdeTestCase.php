@@ -53,6 +53,7 @@ abstract class CdeTestCase extends TestCase
     protected array $modified = [];
     protected string $multipart = '';
     protected string $provider = 'synology';
+    protected ?string $image = null;
 
     /**
      * @inheritDoc
@@ -475,11 +476,14 @@ abstract class CdeTestCase extends TestCase
     {
         $context = $this->mcpContext($user, $scope);
         $tool = (new ToolRegistry())->get($name, $context);
-        if ($name !== 'list_cde_projects') {
+        if (!in_array($name, ['list_cde_projects', 'create_cde_project'], true)) {
             $args += ['project_id' => self::PROJECT];
         }
 
-        return json_decode($tool->run($args, $context), true, flags: JSON_THROW_ON_ERROR);
+        $content = $tool->run($args, $context);
+        $this->image = $content[1]['data'] ?? null;
+
+        return json_decode($content[0]['text'], true, flags: JSON_THROW_ON_ERROR);
     }
 
     protected function denied(string $name, array $args, string $user = USER_ADMIN, string $scope = 'write'): void

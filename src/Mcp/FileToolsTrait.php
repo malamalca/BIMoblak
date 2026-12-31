@@ -89,18 +89,17 @@ trait FileToolsTrait
     }
 
     /**
-     * Verify the selected version before returning a bounded page of its bytes or text.
+     * Open the selected version and verify its checksum. The caller closes the stream.
      */
-    private function readFile(array $args): array
+    private function source(array $args): array
     {
-        $id = $this->project->id;
         $r = null;
         $mtime = null;
         $cache = new FileCache();
         if (isset($args['revision_id'])) {
             $r = $this->readableRevision($args['revision_id']);
             if ($r->source_revision) {
-                throw new StorageException(__('Povezani dokument odprite v BIMoblaku.'));
+                throw new ToolException('This is a linked document. Use read_cde_linked_revision.');
             }
             $stage = $r->document->stage;
             $path = Workflow::destination($r->document);
@@ -138,21 +137,45 @@ trait FileToolsTrait
                 return [$stream, $size, $mtime, $checksum];
             });
         }
+        if (($args['checksum'] ?? $checksum) !== $checksum) {
+            fclose($stream);
+            throw new ToolException('File checksum changed. Restart the download.');
+        }
+
+        return compact('stream', 'stage', 'path', 'size', 'mtime', 'checksum') + ['revision' => $r];
+    }
+
+    /**
+     * Return a bounded part of a binary stream.
+     *
+     * @param resource $stream
+     */
+    private function chunk($stream, int $size, array $args): array
+    {
+        $offset = $args['offset'] ?? 0;
+        if ($offset > $size || fseek($stream, $offset) !== 0) {
+            throw new ToolException('Invalid file offset.');
+        }
+        $bytes = stream_get_contents($stream, $args['length'] ?? 24576);
+        $next = $offset + strlen($bytes);
+
+        return compact('offset') + [
+            'data' => base64_encode($bytes), 'total' => $size, 'next_offset' => $next < $size ? $next : null,
+        ];
+    }
+
+    /**
+     * Return a bounded page of the bytes or text of a verified file.
+     */
+    private function readFile(array $args): array
+    {
+        $file = $this->source($args);
+        ['stream' => $stream, 'path' => $path, 'size' => $size, 'checksum' => $checksum, 'revision' => $r] = $file;
+        unset($file['stream'], $file['revision']);
         try {
-            if (($args['checksum'] ?? $checksum) !== $checksum) {
-                throw new ToolException('File checksum changed. Restart the download.');
-            }
-            $offset = $args['offset'] ?? 0;
-            $length = $args['length'] ?? 24576;
             $format = $args['format'] ?? 'base64';
             if ($format === 'base64') {
-                if ($offset > $size || fseek($stream, $offset) !== 0) {
-                    throw new ToolException('Invalid file offset.');
-                }
-                $bytes = stream_get_contents($stream, $length);
-                $data = base64_encode($bytes);
-                $next = $offset + strlen($bytes);
-                $total = $size;
+                $part = $this->chunk($stream, $size, $args);
             } else {
                 if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'pdf') {
                     try {
@@ -172,17 +195,26 @@ trait FileToolsTrait
                 if (!mb_check_encoding($text, 'UTF-8') || str_contains($text, "\0")) {
                     throw new ToolException('Not UTF-8 text. Use base64.');
                 }
-                $data = mb_substr($text, $offset, $length);
+                $offset = $args['offset'] ?? 0;
+                $data = mb_substr($text, $offset, $args['length'] ?? 24576);
                 $next = $offset + mb_strlen($data);
                 $total = mb_strlen($text);
+                $part = compact('offset', 'data', 'total') + ['next_offset' => $next < $total ? $next : null];
             }
             // A large file takes many calls. Record the read, not every part of it.
-            if (Journal::firstRead($this->user->id, $checksum, $offset === 0)) {
-                (new Journal())->log($id, $stage, $this->user->id, 'download', $path, $r?->document_id, $r?->id);
+            if (Journal::firstRead($this->user->id, $checksum, $part['offset'] === 0)) {
+                (new Journal())->log(
+                    $this->project->id,
+                    $file['stage'],
+                    $this->user->id,
+                    'download',
+                    $path,
+                    $r?->document_id,
+                    $r?->id,
+                );
             }
 
-            return compact('stage', 'path', 'size', 'mtime', 'checksum', 'format', 'offset', 'data', 'total') +
-                ['next_offset' => $next < $total ? $next : null];
+            return $file + compact('format') + $part;
         } finally {
             fclose($stream);
         }

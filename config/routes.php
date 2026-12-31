@@ -8,6 +8,9 @@ return static function (RouteBuilder $routes): void {
     $routes->setRouteClass(DashedRoute::class);
     $routes->scope('/', function (RouteBuilder $routes): void {
         $routes->connect('/', ['controller' => 'Projects', 'action' => 'index']);
+        foreach (['funkcije' => 'features', 'cenik' => 'pricing', 'namestitev' => 'install', 'zasebnost' => 'privacy'] as $path => $action) {
+            $routes->connect('/' . $path, ['controller' => 'Site', 'action' => $action]);
+        }
         $routes->connect('/login', ['controller' => 'Users', 'action' => 'login']);
         $routes->connect('/mcp', ['controller' => 'Mcp', 'action' => 'exchange']);
         $routes->connect('/.well-known/oauth-authorization-server', ['controller' => 'WellKnown', 'action' => 'authorizationServer']);

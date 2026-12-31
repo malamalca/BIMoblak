@@ -39,7 +39,7 @@ class AccessTest extends TestCase
 
     public function testAdministration(): void
     {
-        $this->get('/');
+        $this->get('/projects');
         $this->assertRedirectContains('/login');
         $this->get('/login');
         $this->assertResponseOk();
@@ -110,7 +110,7 @@ class AccessTest extends TestCase
         $this->assertResponseCode(403);
         $context = new McpContext($table->get(USER_COMMON), 'read');
         $tool = (new ToolRegistry())->get('get_cde_project', $context);
-        $info = json_decode($tool->run(['project_id' => self::PARTNER], $context), true);
+        $info = json_decode($tool->run(['project_id' => self::PARTNER], $context)[0]['text'], true);
         $this->assertSame('viewer', $info['role']);
         $this->loginAs(USER_ADMIN);
         $this->post('/projects/revoke/' . self::PARTNER . '/' . USER_COMMON);
@@ -119,7 +119,7 @@ class AccessTest extends TestCase
         $this->get('/documents/index/' . self::PARTNER);
         $this->assertResponseCode(403);
         $this->fetchTable('Companies')->updateAll(['active' => false], ['id' => self::PARTNER]);
-        $this->get('/');
+        $this->get('/projects');
         $this->assertRedirectContains('/login');
     }
 

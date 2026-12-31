@@ -10,6 +10,7 @@
     "test": "node --test tests/ifc.mjs tests/markdown.mjs tests/review.mjs"
   },
   "devDependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^6.0.3",
     "@picocss/pico": "^2.1.1",
     "esbuild": "0.28.2",
     "fflate": "0.8.4",

@@ -14,9 +14,10 @@ Send JSON-RPC requests to `POST /mcp` with `Content-Type: application/json` and 
 
 | Access | Tools |
 | --- | --- |
-| CDE — projects and files | `list_cde_projects`, `get_cde_project`, `list_cde_files`, `read_cde_file`, `upload_cde_file`, `move_cde_file`, `set_cde_export_folder`, `list_cde_exports`, `list_cde_documents`, `get_cde_document`, `register_cde_document`, `update_cde_document`, `list_cde_activity` |
-| CDE — reviews and releases | `submit_cde_file`, `submit_cde_export`, `list_cde_revisions`, `get_cde_revision`, `read_cde_revision`, `review_cde_revision`, `share_cde_revision`, `publish_cde_revision`, `withdraw_cde_revision`, `acknowledge_cde_revision`, `transfer_cde_revision`, `check_cde_issue` |
-| CDE — administrators | `get_cde_settings`, `create_cde_space`, `configure_cde_space`, `scan_cde_exports`, `verify_cde_storage`, `get_cde_permissions`, `set_cde_account`, `set_cde_sync` |
+| CDE — projects and files | `list_cde_projects`, `get_cde_project`, `get_cde_overview`, `list_cde_files`, `read_cde_file`, `view_cde_file`, `upload_cde_file`, `move_cde_file`, `set_cde_export_folder`, `list_cde_exports`, `list_cde_documents`, `get_cde_document`, `register_cde_document`, `update_cde_document`, `update_cde_source`, `list_cde_activity`, `mark_cde_activity_seen` |
+| CDE — reviews and releases | `submit_cde_file`, `submit_cde_export`, `list_cde_revisions`, `get_cde_revision`, `read_cde_revision`, `view_cde_revision`, `read_cde_linked_revision`, `review_cde_revision`, `share_cde_revision`, `publish_cde_revision`, `withdraw_cde_revision`, `acknowledge_cde_revision`, `transfer_cde_revision`, `set_cde_public_link`, `check_cde_issue` |
+| CDE — annotations | `list_cde_annotations`, `annotate_cde_revision`, `discuss_cde_annotation`, `carry_cde_annotations`, `export_cde_bcf` |
+| CDE — administrators | `create_cde_project`, `update_cde_project`, `list_cde_members`, `set_cde_member`, `remove_cde_member`, `get_cde_settings`, `create_cde_space`, `configure_cde_space`, `scan_cde_exports`, `verify_cde_storage`, `get_cde_permissions`, `set_cde_account`, `set_cde_sync` |
 
 ### CDE
 
@@ -43,11 +44,26 @@ require a company administrator. No File Station credentials, raw NAS roots or a
    with `direct=true`. Self-approval is allowed by default when the user has the required rights.
    An explicit project requirement for independent approval still applies. Construction issues require
    `construction=true`. Revocation requires a reason in `comment`.
-4. Preview writes first. For external actions the preview checks inputs and permissions without writing
+4. Open discussions are in `list_cde_annotations`. Look at the drawing with `view_cde_revision`, then add an
+   annotation at `page`, `x` and `y` with `annotate_cde_revision`. The author can edit, move or remove it while
+   the review is pending. `discuss_cde_annotation` replies, resolves or reopens. When a new revision
+   arrives, `get_cde_revision` returns `pending_annotations` from earlier revisions to the reviewer. Settle them with
+   `carry_cde_annotations` and pass `pending_check` as `check`. `export_cde_bcf` returns the BCF archive in parts.
+5. A revision linked from BIMcomposites or BIMquants has no file. Read it with `read_cde_linked_revision` and copy
+   the `anchor` of an entry to annotate it. An unpriced schedule never returns prices. `update_cde_source` loads new
+   issues or pauses the import.
+6. `set_cde_public_link` lets anyone with the link download the latest shared revision without signing in.
+   A preview does not return the address.
+7. Preview writes first. For external actions the preview checks inputs and permissions without writing
    to the NAS. File availability and contents are checked on execution. Repeat with `dry_run=false`
    only after approval. Re-read the project or revision if a version check fails.
 
-For a new space use a project ID from the BIMoblak project page URL and `get_cde_settings`. Create a new folder
+Create a project with `create_cde_project` or find one without a folder with `list_cde_projects` and
+`unlinked=true`. Then use its ID with `get_cde_settings`. Create a new folder
 or link an available one. Supply the returned settings version for stage changes. SMB sync requires
 the verified plan version from `get_cde_permissions`. The NAS agent applies changes on its next run.
+`set_cde_member` replaces the whole assignment, so send every stage the member should keep.
+
+These steps stay in the portal because they need a password, key or browser: user accounts, companies, storage
+server settings, personal tokens, the first connection of a linked document, files over the upload limit and IFC views.
 

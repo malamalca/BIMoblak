@@ -234,4 +234,41 @@ class BimquantsTest extends CdeTestCase
         $this->assertResponseContains('Poglavje A.1 Sever · Postavka 01 Omet &lt;test&gt;');
         $this->assertResponseNotContains('data-add-composite-note');
     }
+
+    public function testMcpReadsQuantitiesWithoutHiddenPrices(): void
+    {
+        foreach ([$this->manifest(self::ARC), $this->manifest(self::STR, true)] as $data) {
+            $priced = $data['with_prices'];
+            $this->attach($data, $priced ? 'STR' : 'ARC', $priced);
+            $source = $data['revisions'][0]['id'];
+            $revision = $this->fetchTable('Revisions')->find()->where(['source_revision' => $source])->firstOrFail();
+            $content = ['revision' => $source, 'categories' => [[
+                'level' => 1, 'title' => 'Stene', 'no' => 'A', 'revision_no' => 1, 'total' => 2469, 'secret' => 'x',
+                'items' => [[
+                    'no' => '01', 'title' => 'Beton', 'unit' => 'm^3', 'qty' => 2, 'price' => 1234.5, 'amount' => 2469,
+                ]],
+            ]]] + $data;
+            $url = self::FEED . '/' . $source;
+            $this->mockClientGet($url, $this->newClientResponse(200, [], json_encode($content)));
+            $rev = ['revision_id' => $revision->id];
+            $issue = $this->cdeCall('read_cde_linked_revision', $rev, USER_ADMIN, 'read');
+            $this->assertSame(2, $issue['total']);
+            [$chapter, $item] = $issue['items'];
+            $this->assertArrayNotHasKey('secret', $chapter);
+            foreach (['price', 'amount'] as $field) {
+                $this->assertSame($priced, isset($item[$field]));
+            }
+            $this->assertSame($priced, isset($chapter['total']));
+            $this->mockClientGet($url, $this->newClientResponse(200, [], json_encode($content)));
+            $this->cdeCall('annotate_cde_revision', $rev + [
+                'dry_run' => false, 'operation' => 'add', 'review_version' => 0, 'comment' => 'Količina',
+                'anchor' => $item['anchor'],
+            ]);
+            $this->assertSame(
+                $item['anchor'],
+                $this->cdeCall('list_cde_annotations', $rev)['items'][0]['anchor'],
+            );
+            $this->denied('read_cde_revision', $rev);
+        }
+    }
 }

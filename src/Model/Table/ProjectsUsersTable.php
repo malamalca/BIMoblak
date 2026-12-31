@@ -4,14 +4,19 @@ declare(strict_types=1);
 namespace App\Model\Table;
 
 use App\Lib\CdeRole;
+use App\Model\Entity\Project;
+use App\Model\Entity\ProjectsUser;
+use Cake\ORM\Locator\LocatorAwareTrait;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\ORM\TableRegistry;
+use Cake\Validation\Validation;
 use Cake\Validation\Validator;
 
 /**
  * ProjectsUsers Model
  *
+ * @extends \Cake\ORM\Table<array{}, \App\Model\Entity\ProjectsUser>
  * @property \Cake\ORM\Association\BelongsTo $Projects
  * @property \Cake\ORM\Association\BelongsTo $Users
  * @method \App\Model\Entity\ProjectsUser newEmptyEntity()
@@ -26,6 +31,8 @@ use Cake\Validation\Validator;
  */
 class ProjectsUsersTable extends Table
 {
+    use LocatorAwareTrait;
+
     /**
      * Initialize method
      *
@@ -102,6 +109,31 @@ class ProjectsUsersTable extends Table
         );
 
         return $rules;
+    }
+
+    /**
+     * Assign a role to an active person. Company administrators already have full access.
+     */
+    public function assign(Project $project, ProjectsUser $member, string $userId, array $data): bool
+    {
+        $person = Validation::uuid($userId) ? $this->fetchTable(UsersTable::class)
+            ->find('active')->where(['Users.id' => $userId])->first() : null;
+        if (!$person || $person->manages($project->owner_id)) {
+            $member->setError('user_id', 'Izberite aktivnega člana ali vnesite veljavno kodo sodelavca.');
+
+            return false;
+        }
+        $role = $data['cde_role'];
+        $this->patchEntity($member, [
+            'project_id' => $project->id, 'user_id' => $userId, 'cde_role' => $role,
+            'cde_stages' => array_values($data['cde_stages']),
+            'cde_discipline' => $role === CdeRole::Contributor->value ? $data['cde_discipline'] : null,
+        ], ['associated' => []]);
+        if ($role === '') {
+            $member->setError('cde_role', 'Izberite vlogo.');
+        }
+
+        return (bool)$this->save($member);
     }
 
     /**

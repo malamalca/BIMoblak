@@ -13,7 +13,7 @@ final class ImagePreview
      *
      * @param resource $stream
      */
-    public static function thumbnail($stream, int $size): string
+    public static function thumbnail($stream, int $size, int $edge = 480): string
     {
         if (!function_exists('imagecreatefromstring') || $size > 24 * 1024 * 1024) {
             throw new RuntimeException('Use browser preview');
@@ -38,7 +38,7 @@ final class ImagePreview
             rewind($stream);
             $orientation = (int)(self::read(exif_read_data(...), $stream)['Orientation'] ?? 1);
         }
-        $scale = min(1, 480 / max($info[0], $info[1]));
+        $scale = min(1, $edge / max($info[0], $info[1]));
         $width = max(1, (int)round($info[0] * $scale));
         $height = max(1, (int)round($info[1] * $scale));
         $thumb = imagecreatetruecolor($width, $height);

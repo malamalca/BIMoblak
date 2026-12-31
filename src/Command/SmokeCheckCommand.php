@@ -130,6 +130,15 @@ class SmokeCheckCommand extends Command
             'Preverite App.fromEmail in EmailTransport.default.',
             true,
         );
+        if (Configure::read('Site.enabled')) {
+            $this->result(
+                $io,
+                (bool)filter_var(Configure::read('Site.email'), FILTER_VALIDATE_EMAIL),
+                'Site.email',
+                'Vpišite naslov za naročila ali izklopite javne strani (Site.enabled).',
+                true,
+            );
+        }
         foreach ([LinkedDocuments::COMPOSITES, LinkedDocuments::QUANTS] as $provider) {
             $ok = (new LinkedDocuments($provider))->url() !== '';
             $hint = 'Preverite ' . strtoupper($provider) . '_URL, če uporabljate povezavo.';

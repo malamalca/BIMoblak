@@ -137,6 +137,30 @@ trait ProjectActionsTrait
     }
 
     /**
+     * Public access is a separate, explicit grant by a project manager.
+     */
+    protected function changePublicLink(EntityInterface $revision, string $operation, bool $preview = false): void
+    {
+        $this->requireActive($revision->document->stage);
+        if (
+            $revision->source_revision || !$this->role->managesFiles() ||
+            !in_array($operation, ['create', 'revoke'], true)
+        ) {
+            throw new ForbiddenException();
+        }
+        $doc = $revision->document;
+        $create = $operation === 'create';
+        /** @var \App\Model\Table\DocumentsTable $table */
+        $table = $this->fetchTable('Documents');
+        $changed = $preview
+            ? $doc->shared === $revision->number && $create === !$doc->public_link_nonce
+            : $table->changePublicLink($revision, $create, $this->getCurrentUser()->id);
+        if (!$changed) {
+            throw new StorageException(__('Document changed. Reload and try again.'));
+        }
+    }
+
+    /**
      * Select only active reviewers with access to this project and stage.
      */
     protected function reviewer(string $stage, bool $required, mixed $id): ?string

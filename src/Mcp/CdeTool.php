@@ -129,8 +129,10 @@ final class CdeTool
 
     /**
      * Validate the entire request before passing it to the transaction or NAS preview.
+     *
+     * @return list<array<string, string>> MCP content blocks. The first one is the JSON result.
      */
-    public function run(array $args, McpContext $context): string
+    public function run(array $args, McpContext $context): array
     {
         $user = $context->user();
         if ($this->admin && !$user->isAdmin()) {
@@ -150,6 +152,7 @@ final class CdeTool
                 'integer' => is_int($value) && $value >= ($spec['minimum'] ?? 0)
                     && $value <= ($spec['maximum'] ?? PHP_INT_MAX),
                 'array' => is_array($value) && array_is_list($value),
+                'object' => is_array($value) && !array_is_list($value),
                 default => false,
             };
             if (!$valid || (isset($spec['enum']) && !in_array($value, $spec['enum'], true))) {
@@ -188,13 +191,20 @@ final class CdeTool
     }
 
     /**
-     * Encode the result with a preview flag for write operations.
+     * Encode the result with a preview flag for write operations. A rendered page becomes image content.
      */
-    private function output(array $result, bool $preview): string
+    private function output(array $result, bool $preview): array
     {
+        $image = $result['image'] ?? null;
+        unset($result['image']);
         $data = $this->readOnly ? $result : ['dry_run' => $preview, 'result' => $result];
 
-        return json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        $content = [['type' => 'text', 'text' => json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)]];
+        if ($image !== null) {
+            $content[] = ['type' => 'image', 'data' => base64_encode($image), 'mimeType' => 'image/png'];
+        }
+
+        return $content;
     }
 
     /**

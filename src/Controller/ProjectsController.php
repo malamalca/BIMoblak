@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Lib\CdeRole;
 use App\Lib\Location;
 use App\Lib\Register;
 use App\Lib\StageLayout;
@@ -14,11 +13,12 @@ use App\Model\Table\ProjectsTable;
 use App\Model\Table\ProjectsUsersTable;
 use App\Model\Table\UsersTable;
 use App\Service\ProjectOverview;
+use Cake\Database\Exception\DatabaseException;
 use Cake\Database\Expression\QueryExpression;
 use Cake\Http\Exception\ForbiddenException;
 use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
-use Cake\Validation\Validation;
+use PDOException;
 
 class ProjectsController extends PortalController
 {
@@ -27,9 +27,11 @@ class ProjectsController extends PortalController
      */
     public function index(): void
     {
+        $archive = $this->request->getQuery('archive') === '1';
         $query = $this->Authorization->applyScope($this->fetchTable(ProjectsTable::class)->find(), 'index')
-            ->contain(['Companies', 'Spaces'])->orderBy(['Projects.active' => 'DESC', 'Projects.no' => 'DESC']);
-        $this->set('projects', $query->all());
+            ->where(['Projects.active' => !$archive])
+            ->contain(['Companies', 'Spaces'])->orderByDesc('Projects.no');
+        $this->set(['projects' => $query->all(), 'archive' => $archive]);
     }
 
     /**
@@ -116,6 +118,56 @@ class ProjectsController extends PortalController
         return null;
     }
 
+    /** Keep project membership and documentation available for reading. */
+    public function archive(string $id): Response
+    {
+        return $this->setActive($id, false);
+    }
+
+    /** Restore the existing project and its assignments. */
+    public function restore(string $id): Response
+    {
+        return $this->setActive($id, true);
+    }
+
+    /** Set an explicit state so repeated requests cannot toggle it back. */
+    private function setActive(string $id, bool $active): Response
+    {
+        $this->request->allowMethod('post');
+        $project = $this->project($id);
+        $project->active = $active;
+        $this->fetchTable(ProjectsTable::class)->saveOrFail($project);
+        $this->Flash->success($active ? 'Projekt je ponovno aktiven.' : 'Projekt je arhiviran.');
+
+        return $this->redirect(['action' => 'index', '?' => $active ? [] : ['archive' => 1]]);
+    }
+
+    /** Require the current project number before removing the complete portal record. */
+    public function delete(string $id): Response
+    {
+        $this->request->allowMethod('post');
+        $project = $this->project($id);
+        if ($this->field('confirm_no') !== $project->no) {
+            $this->Flash->error('Oznaka projekta se ne ujema. Projekt ni izbrisan.');
+
+            return $this->redirect(['action' => 'view', $id]);
+        }
+        try {
+            $deleted = $this->fetchTable(ProjectsTable::class)->deleteProject($project);
+        } catch (DatabaseException | PDOException $e) {
+            $this->log($e->getMessage(), 'error');
+            $deleted = false;
+        }
+        if (!$deleted) {
+            $this->Flash->error('Projekta ni bilo mogoče izbrisati. Osvežite stran in poskusite znova.');
+
+            return $this->redirect(['action' => 'view', $id]);
+        }
+        $this->Flash->success('Projekt je izbrisan iz BIMoblaka. Datoteke v shrambi so ostale nespremenjene.');
+
+        return $this->redirect(['action' => 'index', '?' => $project->active ? [] : ['archive' => 1]]);
+    }
+
     /**
      * Assign a project role, stages and discipline to a member.
      */
@@ -129,27 +181,15 @@ class ProjectsController extends PortalController
             ->contain(['Users.Companies'])->firstOrFail() : $table->newEmptyEntity();
         if ($this->request->is('post')) {
             $target = $userId ?? ($this->field('external') ?: $this->field('user_id'));
-            $person = Validation::uuid($target)
-                ? $users->find('active')->where(['Users.id' => $target])->first()
-                : null;
-            if (!$person || $person->manages($project->owner_id)) {
-                $member->setError('user_id', 'Izberite aktivnega člana ali vnesite veljavno kodo sodelavca.');
-            } else {
-                $role = $this->field('cde_role');
-                $stages = $this->request->getData('cde_stages');
-                $table->patchEntity($member, [
-                    'project_id' => $id, 'user_id' => $target, 'cde_role' => $role,
-                    'cde_stages' => is_array($stages) ? array_values($stages) : [],
-                    'cde_discipline' => $role === CdeRole::Contributor->value ? $this->field('cde_discipline') : null,
-                ], ['associated' => []]);
-                if ($role === '') {
-                    $member->setError('cde_role', 'Izberite vlogo.');
-                }
-                if ($table->save($member)) {
-                    $this->Flash->success('Pravice so shranjene.');
+            $stages = $this->request->getData('cde_stages');
+            $saved = $table->assign($project, $member, $target, [
+                'cde_role' => $this->field('cde_role'), 'cde_discipline' => $this->field('cde_discipline'),
+                'cde_stages' => is_array($stages) ? $stages : [],
+            ]);
+            if ($saved) {
+                $this->Flash->success('Pravice so shranjene.');
 
-                    return $this->redirect(['action' => 'view', $id]);
-                }
+                return $this->redirect(['action' => 'view', $id]);
             }
         }
         $assigned = $table->find()->select('user_id')->where(['project_id' => $id]);

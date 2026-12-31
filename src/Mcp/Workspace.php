@@ -28,7 +28,10 @@ final class Workspace
 {
     use LocatorAwareTrait;
     use ProjectActionsTrait;
+    use DocumentToolsTrait;
     use FileToolsTrait;
+    use ProjectToolsTrait;
+    use ReviewToolsTrait;
     use SettingsToolsTrait;
 
     /**
@@ -55,8 +58,9 @@ final class Workspace
         $projects = $this->fetchTable(ProjectsTable::class);
         if ($name === 'list_cde_projects') {
             $linked = $this->fetchTable('Spaces')->find()->select(['project_id']);
+            $condition = $args['unlinked'] ?? false ? 'Projects.id NOT IN' : 'Projects.id IN';
             $query = (new ProjectsTablePolicy())->scopeIndex($this->user, $projects->find())
-                ->where(['Projects.id IN' => $linked])->orderByDesc('no')->orderByAsc('Projects.id');
+                ->where([$condition => $linked])->orderByDesc('no')->orderByAsc('Projects.id');
             $rows = [];
             foreach ($query as $item) {
                 $rows[] = ['project_id' => $item->id] + $item->extract(['no', 'title', 'active']);
@@ -65,9 +69,15 @@ final class Workspace
             return $this->page($rows, $args);
         }
 
+        if ($name === 'create_cde_project') {
+            return $this->createProject($args);
+        }
         $this->project = $projects->get($args['project_id']);
         if (!(new ProjectPolicy())->canView($this->user, $this->project)) {
             throw new ForbiddenException();
+        }
+        if ($name === 'update_cde_project') {
+            return $this->updateProject($args);
         }
         $this->loadMembership($this->writing);
         $stage = $args['stage'] ?? null;
@@ -77,18 +87,27 @@ final class Workspace
 
         return match ($name) {
             'get_cde_project' => $this->overview(),
+            'get_cde_overview' => $this->dashboard($stage, $args),
             'list_cde_activity' => $this->feed($stage, $args),
+            'mark_cde_activity_seen' => $this->seen($stage, $args['activity_ids']),
+            'list_cde_annotations' => $this->annotations($args),
+            'export_cde_bcf' => $this->exportBcf($args),
             'list_cde_files' => $this->files($stage, $args),
             'list_cde_exports' => $this->page($this->exports($stage), $args),
             'list_cde_documents', 'list_cde_revisions' => $this->catalog($stage, $name, $args),
             'get_cde_document', 'update_cde_document' => $this->document($args),
             'check_cde_issue' => $this->checkIssue($args['revision_id']),
             'read_cde_file', 'read_cde_revision' => $this->readFile($args),
+            'view_cde_file', 'view_cde_revision' => $this->viewFile($args),
+            'read_cde_linked_revision' => $this->linkedRevision($args),
+            'update_cde_source' => $this->updateSource($args),
+            'set_cde_public_link' => $this->publicLink($args),
             'submit_cde_file', 'submit_cde_export' => $this->submit($args),
             'upload_cde_file', 'register_cde_document', 'move_cde_file', 'set_cde_export_folder'
                 => $this->workingFile($name, $args),
             'get_cde_revision', 'review_cde_revision', 'share_cde_revision', 'publish_cde_revision',
-            'withdraw_cde_revision', 'acknowledge_cde_revision', 'transfer_cde_revision'
+            'withdraw_cde_revision', 'acknowledge_cde_revision', 'transfer_cde_revision',
+            'annotate_cde_revision', 'discuss_cde_annotation', 'carry_cde_annotations'
                 => $this->revision($name, $args),
             default => $this->settings($name, $args),
         };
@@ -164,13 +183,29 @@ final class Workspace
      */
     private function feed(string $stage, array $args): array
     {
-        [$events, $names, $next] = $this->activity($stage, $args['audit'] ?? false, (string)($args['before'] ?? ''));
+        $audit = $args['audit'] ?? false;
+        [$events, $names, $next] = $this->activity($stage, $audit, (string)($args['before'] ?? ''));
+        $new = $audit ? [] : $this->unseenActivity(array_column($events, 'id'));
         $items = [];
         foreach ($events as $event) {
-            $items[] = $event->extract(['id', 'actor_id', 'action', 'created', 'path', 'document_id', 'revision_id']);
+            $items[] = $event->extract([
+                'id', 'actor_id', 'action', 'created', 'path', 'document_id', 'revision_id', 'annotation_id',
+            ]) + ($audit ? [] : ['new' => in_array($event->id, $new, true)]);
         }
 
         return ['items' => $items, 'names' => $names, 'next_before' => $next];
+    }
+
+    /**
+     * Mark listed notifications as seen without touching later arrivals.
+     */
+    private function seen(string $stage, array $ids): array
+    {
+        if (!$ids || count($ids) > 50 || !array_all($ids, static fn($id) => is_int($id) && $id > 0)) {
+            throw new ToolException('Supply 1 to 50 activity IDs from list_cde_activity.');
+        }
+
+        return ['marked' => $this->markSeen($stage, $ids)];
     }
 
     /**
@@ -290,7 +325,8 @@ final class Workspace
             $args['reference_revision_id'] ?? null ?: $metadata['reference_revision_id'],
         );
         if (!$this->writing) {
-            return $result + compact('people', 'sources', 'outputs', 'references', 'metadata') + [
+            return $result + $this->managedDetails($doc) +
+                compact('people', 'sources', 'outputs', 'references', 'metadata') + [
                 'editable' => $this->project->active && StageLayout::active($layout),
                 'edit_version' => $doc->edit_version, 'path' => $doc->path, 'origin' => $this->origin($doc)?->id,
             ];
@@ -343,7 +379,7 @@ final class Workspace
             ]), $details['events']);
             $active = $this->project->active && StageLayout::active($this->stages[$r->document->stage]);
 
-            return $summary + [
+            return $summary + ($details['canDecide'] ? $this->pendingAnnotations($r, $details) : []) + [
                 'events' => $events, 'receipts' => $receipts,
                 'my_receipt' => $details['mine']?->extract(['acknowledged']),
                 'reviewer_id' => $details['internal'] ? $r->reviewer_id : null,
@@ -367,6 +403,18 @@ final class Workspace
                 return $result;
             case 'transfer_cde_revision':
                 return $result + $this->transferRevision($r, $args['target'], $this->preview);
+            case 'annotate_cde_revision':
+                $this->annotate($r, $args);
+                $result += array_intersect_key($args, array_flip(['operation', 'annotation_id', 'comment', 'anchor']));
+                break;
+            case 'discuss_cde_annotation':
+                $this->discussNote($r, $args['annotation_id'], $args['operation'], $args);
+                $result += array_intersect_key($args, array_flip(['operation', 'annotation_id', 'comment']));
+                break;
+            case 'carry_cde_annotations':
+                $this->carry($r, $args);
+                $result += array_intersect_key($args, array_flip(['operation', 'annotation_id', 'comment', 'anchor']));
+                break;
             case 'review_cde_revision':
                 $this->decideReview($r, $args);
                 $result += array_intersect_key($args, array_flip(['decision', 'comment', 'reviewer_id']));

@@ -11,7 +11,7 @@ Projektant bi v Archicadu vodil spremembe in revizije načrtov ter z enim ukazom
 | Archicad | BIMoblak | Kaj se poveže |
 | --- | --- | --- |
 | Project | Projekt in disciplina | Izvorni model |
-| Transmittal Set ali Subset | Faza | Cilj oddaje |
+| Subset | Faza | Cilj oddaje |
 | Layout Book | Register dokumentov | Seznam načrtov |
 | Layout | Dokument | Posamezen list v izbranem formatu |
 | Change | Register sprememb | Oznaka, opis in prizadeti načrti |
@@ -20,7 +20,14 @@ Projektant bi v Archicadu vodil spremembe in revizije načrtov ter z enim ukazom
 | Publisher Set | Nastavitve izvoza | Izbor listov in formati datotek |
 | Issue Manager | Pripombe | Prenos iz BIMoblaka v Archicad prek BCF |
 
-En model ne pomeni ene faze. V preverjenem projektu je datoteka PZI vsebovala tudi zaključeno izdajo DPP. Fazo zato določimo pri izdaji ali podmnožici listov. Starejše izdaje druge faze naj paleta prikaže ločeno in jih ne ponudi za oddajo.
+En model ne pomeni ene faze. V preverjenem projektu je datoteka PZI vsebovala tudi zaključeno izdajo DPP. Fazo zato določa podmnožica listov (Subset) v Layout Booku.
+
+- **Povezava:** projektant vsako podmnožico enkrat poveže s fazo. Vgnezdena podmnožica prevzame fazo nadrejene, če nima svoje. Listi brez povezane podmnožice niso na voljo za oddajo.
+- **Ena faza na paket:** izdaja v Archicadu lahko vključuje liste iz več podmnožic. Če pripadajo različnim fazam, dodatek oddajo zavrne in izpiše sporne liste, saj ima paket eno fazo in en namen.
+- **Preimenovanje:** če se oznaka ali naziv podmnožice spremeni, dodatek pred naslednjo oddajo zahteva potrditev povezave.
+- **Premik lista:** list, premaknjen v podmnožico druge faze, tam dobi svoj dokument. Dokument in zgodovina prejšnje faze ostaneta nespremenjena.
+
+Oznaka in naziv podmnožice sta bila v preverjenem projektu berljiva tudi pri zaključeni izdaji. Paleta zato lahko izdaje drugih faz prikaže ločeno.
 
 Archicad lahko spremembo, povezano z elementi modela, pripiše prizadetim listom, ko so risbe posodobljene. Projektant v Archicadu pregleda in zaključi Transmittal Set. S tem dokonča revizije listov. Šele nato sledi izvoz. V BIMoblaku ločeno potekajo pregled, odobritev za skupno rabo in objava za določen namen.
 
@@ -38,18 +45,18 @@ Za načrt **A.02 – Tloris pritličja** naj register kot glavno oznako prikaže
 
 ### Kaj sledi vrnjenemu listu
 
-Ob pregledu v BIMoblaku je izdaja v Archicadu že zaključena. Vrnjen list je tam torej že izdan. Predlagamo dve poti:
+Ob pregledu v BIMoblaku je izdaja v Archicadu že zaključena. Vrnjen list je tam torej že izdan. Veljata dve poti:
 
 - **Popravek izvoza:** vsebina načrta je enaka, napačna je le datoteka. Revizija na glavi in paket ostaneta enaka, oddaja dobi novo številko.
-- **Popravek vsebine:** projektant v Archicadu ustvari spremembo, novo revizijo lista in novo izdajo. Vrnjena oddaja ostane v prvotnem paketu.
+- **Popravek vsebine:** vedno zahteva novo izdajo. Projektant v Archicadu ustvari spremembo, novo revizijo lista in novo izdajo. Vrnjena oddaja ostane v prvotnem paketu.
 
-Archicad omogoča tudi ponovno odprtje zaključene izdaje. Za že oddane pakete tega ne predvidimo, ker bi se vsebina izdaje v Archicadu razlikovala od oddanega paketa. Če dodatek po oddaji zazna spremenjeno izdajo, naj opozori projektanta.
+Archicad omogoča tudi ponovno odprtje zaključene izdaje. Že oddane izdaje ne odpiramo znova, ker bi se njena vsebina v Archicadu razlikovala od oddanega paketa. Dodatek tega v Archicadu ne more preprečiti. Če zazna, da je bila oddana izdaja spremenjena, opozori projektanta in zavrne ponovno oddajo iz nje, dokler se ne ujema z oddanim paketom.
 
 Vsaka formalna ponovna oddaja dobi svojo številko in zaščiteno kopijo. Ponovitev prekinjenega prenosa mora nadaljevati isto oddajo brez podvajanja. Delovni izvoz v WIP sam po sebi ne ustvari revizije.
 
 ## Potek dela v paleti BIMoblak
 
-Ob prvi povezavi projektant izbere projekt in disciplino ter fazo za izdajo ali podmnožico listov. Paleta si zapomni povezavo z modelom. V zavihkih **Dokumenti**, **Izdaje**, **Spremembe** in **Pripombe** lahko projektant osveži stanje ali odpre ustrezno stran v BIMoblaku.
+Ob prvi povezavi projektant izbere projekt in disciplino ter podmnožice listov poveže s fazami. Paleta si zapomni povezavo z modelom. V zavihkih **Dokumenti**, **Izdaje**, **Spremembe** in **Pripombe** lahko projektant osveži stanje ali odpre ustrezno stran v BIMoblaku.
 
 List je lahko hkrati objavljen v starejši reviziji, v pregledu v novejši in znova spremenjen v Archicadu. Paleta zato ločeno prikaže stanje v Archicadu, zadnjo oddajo in veljavno objavo.
 
@@ -69,8 +76,8 @@ Primer pogleda za PZI, arhitektura, pred zaključkom izdaje I-03. Oznaka WIP pom
 ### Od spremembe do pregleda
 
 1. Statik zahteva spremembo dimenzije stebra v osi B/4. Arhitekt v Change Managerju ustvari **CH-017**, jo poveže z elementom in posodobi risbe. Preveri prizadete liste A.02, A.03 in A.05.
-2. Arhitekt pripravi izdajo **I-03 – Uskladitev konstrukcije**. Dokler je odprta, dodatek shrani povezavo med revizijo, listom in dokumentom ter opozori na liste brez povezave. Arhitekt nato zaključi izdajo.
-3. V paleti izbere **Oddaj v BIMoblak**. Dodatek prikaže seznam listov, prejšnje in nove oznake revizij, spremembe, formate, namen ter pregledovalca. Opozori na neskladja med izborom za izvoz in vsebino izdaje. Pri A.05 opozori, da bo nova oddaja zaključila odprti pregled prejšnje.
+2. Arhitekt pripravi izdajo **I-03 – Uskladitev konstrukcije**. Dokler je odprta, dodatek shrani povezavo med revizijo, listom in dokumentom ter opozori na liste brez povezave in liste različnih faz. Arhitekt nato zaključi izdajo.
+3. V paleti izbere **Oddaj v BIMoblak**. Dodatek prikaže seznam listov, prejšnje in nove oznake revizij, spremembe, formate, namen ter pregledovalca. Ponovno preveri, ali vsi listi pripadajo isti fazi, in opozori na neskladja med izborom za izvoz in vsebino izdaje. Pri A.05 opozori, da bo nova oddaja zaključila odprti pregled prejšnje.
 4. Po potrditvi dodatek prek Publisherja izvozi datoteke in preveri, ali ima vsak izbran list pričakovano datoteko. Za začetek uporabimo en PDF na list. DWG lahko dobi svoj dokument, IFC pa se paketu pridruži kot model, saj ga Transmittal Set ne zajema.
 5. Dodatek datoteke prenese v pripravljalno območje paketa. BIMoblak preveri pravice, velikost in kontrolno vsoto. Dokler niso prenesene vse, ni v pregledu nobena.
 6. BIMoblak paket potrdi, odda revizije v pregled in pregledovalcu pošlje eno obvestilo za celoten paket.
@@ -87,7 +94,7 @@ V registru naj bo razdelek **Izdaje**. Paket vsebuje oznako, naziv, datum, namen
 - **Nespremenjeni listi:** izdaja lahko vključuje list, katerega revizija je že oddana. Paket naj se takrat sklicuje na obstoječo revizijo in je ne odda ponovno.
 - **Namen:** velja za celoten paket in mora ustrezati fazi. Objava za izvedbo še naprej zahteva izrecno potrditev.
 - **Dostop:** pregledovalec vidi samo postavke, za katere že ima pravice. Paket naj pove, da so nekatere postavke skrite, brez njihovih nazivov. Enako velja za ZIP in spremni list.
-- **Delna objava:** predlagamo, da vodja lahko objavi posamezne liste, vendar ga BIMoblak opozori na nepotrjene liste z isto spremembo. Tako prepreči, da bi bila na gradbišču nov tloris in star prerez brez opozorila. Pravilo potrdimo pred razvojem.
+- **Delna objava:** je dovoljena. Vodja lahko objavi posamezne liste, BIMoblak pa ga pred potrditvijo opozori na še neobjavljene liste iz istega paketa. Ko je na voljo register sprememb, posebej izpostavi liste z isto spremembo, na primer nov tloris ob starem prerezu. Paket do objave vseh listov prikazuje stanje **Delno objavljeno**.
 
 ### Oddaja celotnega paketa
 
@@ -117,6 +124,7 @@ Ohranimo obstoječe tabele `cde_documents`, `cde_revisions` in `cde_review_event
 | Tabela | Namen |
 | --- | --- |
 | `cde_integrations` | Povezava projekta in discipline z izvornim modelom |
+| `cde_integration_subsets` | Povezava podmnožice listov s fazo |
 | `cde_external_documents` | Povezava lista in formata z UUID dokumenta, ločeno po fazi |
 | `cde_external_revisions` | GUID revizije in izdaje v Archicadu za oddano revizijo |
 | `cde_transmittals` | Paketi izdaj, stanje prenosa in ključ za ponovitev |
@@ -140,6 +148,18 @@ Kot dodatno varovalo preizkusimo zapis UUID-ja dokumenta v lastno polje Layout I
 
 ## Tehnična izvedba
 
+### Podprta okolja
+
+Podpremo Archicad 29 in 30 na Windows in macOS. Do zdaj je bilo preverjeno samo branje podatkov v Archicadu 29 na Windows.
+
+| Del razvoja | Archicad 29, Windows | Ostala tri okolja |
+| --- | --- | --- |
+| Prvi preizkus | Vse točke | Ponovimo točke 1, 2, 4, 6 in 7 |
+| Oddaja s Tapirjem | Resnični projekt | Oddaja, prekinitev in ponovitev na testnem projektu |
+| Dodatek v C++ | Celoten potek | Celoten potek pred vsako izdajo dodatka |
+
+V vsakem okolju posebej preverimo poti in šumnike v imenih datotek, izvoz PDF ter uvoz BCF. Preverimo tudi projekt, ki je bil iz Archicada 29 prenesen v 30, saj se morajo shranjene povezave z listi ohraniti. Če se okolji pri identiteti lista razlikujeta, to rešimo pred razvojem tabel.
+
 ### Prvi preizkus
 
 Na kopiji projekta pripravimo eno izdajo s tremi listi, eno skupno spremembo in po enim PDF-jem na list. Uporabimo [Tapir](https://archicad-api.com/archicad-addon/) in Python. Preverimo:
@@ -150,6 +170,7 @@ Na kopiji projekta pripravimo eno izdajo s tremi listi, eno skupno spremembo in 
 4. Ali se vrednost v polju Layout Info ohrani v izdani reviziji in prenese na podvojen list.
 5. Ali kopija datoteke PLN ohrani GUID-e listov.
 6. Ali lahko vsak PDF zanesljivo povežemo z listom.
+7. Kaj vrne izdana revizija po preimenovanju podmnožice, premiku lista in pri vgnezdenih podmnožicah.
 
 Preizkus je uspešen, če po vseh korakih vsak PDF brez ugibanja po imenu vodi do pravega dokumenta. V nasprotnem primeru pred razvojem tabel določimo ročno potrjevanje povezav.
 
@@ -172,7 +193,7 @@ Za večje datoteke dodamo ločeno pot HTTPS z nadaljevanjem prenosa. Branje stan
 
 ### Samostojen dodatek v C++
 
-Dodatek v C++ izdelamo šele, ko se potek obnese v praksi. Vsebuje naj samo branje podatkov iz Archicada, izvoz, prenos datotek in okno palete. Vsebino palete naj prikazuje spletna stran BIMoblaka. Tako se večina sprememb objavi na strežniku, brez nove različice dodatka. Upoštevati je treba izdelavo in preizkušanje za vsako podprto različico Archicada ter za Windows in macOS.
+Dodatek v C++ izdelamo šele, ko se potek obnese v praksi. Vsebuje naj samo branje podatkov iz Archicada, izvoz, prenos datotek in okno palete. Vsebino palete naj prikazuje spletna stran BIMoblaka. Tako se večina sprememb objavi na strežniku, brez nove različice dodatka. Dodatek je treba izdelati ločeno za Archicad 29 in 30 ter za Windows in macOS, torej v štirih izvedbah iz skupne kode. Za macOS predvidimo tudi podpisovanje in Applovo preverjanje (notarization), za Windows pa podpis namestitve.
 
 Ponovno uporabimo pravice, preverjanje datotek in potek oddaje iz [BIMoblak CDE](CDE.md). Dostop do Synologyja, Nextclouda, SharePointa ali Dropboxa ostane na strežniku BIMoblak.
 
@@ -211,18 +232,18 @@ Popravek izvoza dobi novo kodo, saj gre za novo oddajo. Če zapis po zaključku 
 
 | Korak | Obseg | Pogoj za nadaljevanje |
 | --- | --- | --- |
-| 1 | Preizkus identitete na treh listih | Vsak PDF vodi do pravega dokumenta tudi po zaprtju in preimenovanju |
+| 1 | Preizkus identitete na treh listih | Vsak PDF v vseh štirih okoljih vodi do pravega dokumenta tudi po zaprtju in preimenovanju |
 | 2 | Oznaka projektantske revizije v `cde_revisions` | Vidna je pri ročni oddaji, v registru in v zgodovini |
 | 3 | Paketi izdaj z dvostopenjsko oddajo | Prekinjen prenos ne odda dela paketa, ponovitev ne ustvari dvojnikov |
 | 4 | Oddaja s Tapirjem na enem resničnem projektu | Oddan, vrnjen in ponovno oddan je bil dejanski paket |
 | 5 | QR-koda pred izvozom | Pravilna je pred potrditvijo, po objavi in po zamenjavi revizije |
 | 6 | Register sprememb s povezavami na revizije | Iz spremembe se odprejo vse prizadete revizije |
 | 7 | Prenos pripomb IFC prek BCF | Archicad izbere pravi element, ponovni uvoz ne podvoji pripomb |
-| 8 | Dodatek v C++ s paleto | Potek s Tapirjem se je obnesel v praksi |
+| 8 | Dodatek v C++ s paleto | Celoten potek deluje v vseh štirih okoljih |
 
-## Odločitve pred razvojem
+## Sprejete odločitve
 
-- Ali se lahko paket objavi delno in kdo to potrdi.
-- Ali vsebinski popravek vedno zahteva novo izdajo ali dopustimo ponovno odprtje obstoječe.
-- Katero polje v Archicadu določa fazo: izdaja ali podmnožica listov.
-- Katere različice Archicada in operacijske sisteme podpremo.
+- Paket se lahko objavi delno, z opozorilom na še neobjavljene liste.
+- Vsebinski popravek vrnjenega lista vedno zahteva novo izdajo.
+- Fazo določa podmnožica listov. Paket ima eno samo fazo.
+- Podpremo Archicad 29 in 30 na Windows in macOS.

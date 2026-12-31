@@ -6,6 +6,7 @@ namespace App;
 use App\Event\CdeMcpEvents;
 use App\Middleware\McpBodyLimitMiddleware;
 use App\Middleware\McpCorsMiddleware;
+use App\Middleware\PublicHomeMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Middleware\TrustedProxyMiddleware;
 use Authentication\AuthenticationService;
@@ -81,6 +82,7 @@ class Application extends BaseApplication implements
             ->add($csrf)
             ->add(new EncryptedCookieMiddleware([self::REMEMBER_COOKIE], Security::getSalt()))
             ->add(new AuthenticationMiddleware($this))
+            ->add(new PublicHomeMiddleware())
             ->add(new AuthorizationMiddleware($this, [
                 'identityDecorator' => fn($auth, $user) => $user->setAuthorization($auth),
             ]));

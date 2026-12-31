@@ -15,20 +15,34 @@ $account = $page === 'Users' && $this->getRequest()->getParam('action') === 'acc
     <?= $this->Html->script('portal', ['defer' => true, 'timestamp' => 'force']) ?>
 </head>
 <body>
+<svg class="icons" aria-hidden="true">
+    <symbol id="building" viewBox="0 0 24 24">
+        <path d="M2 21h20M5 21V4h9v17m0-12h5v12M8 8h2m-2 4h2m-2 4h2"/>
+    </symbol>
+    <symbol id="person" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6 19q6-8 12 0"/>
+    </symbol>
+    <symbol id="folder" viewBox="0 0 24 24">
+        <path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18"/>
+    </symbol>
+    <symbol id="team" viewBox="0 0 24 24">
+        <circle cx="8.5" cy="8" r="3.5"/>
+        <path d="M2 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14a5 5 0 0 1 4 5v1"/>
+    </symbol>
+    <symbol id="drive" viewBox="0 0 24 24">
+        <path d="M3 13l3-9h12l3 9v6H3ZM3 13h18M16 16h1M12 16h.1"/>
+    </symbol>
+</svg>
 <main class="administration<?= !$me ? ' login-page' : '' ?>">
     <header class="switches">
         <a class="project-home" href="<?= $this->Url->build('/') ?>">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M2 21h20M5 21V4h9v17m0-12h5v12M8 8h2m-2 4h2m-2 4h2"/>
-            </svg>
+            <svg aria-hidden="true"><use href="#building"/></svg>
             <strong>BIMoblak</strong>
         </a>
         <?php if ($me) : ?>
             <details class="menu account">
                 <summary aria-label="Moj račun">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6 19q6-8 12 0"/>
-                    </svg>
+                    <svg aria-hidden="true"><use href="#person"/></svg>
                 </summary>
                 <div>
                     <strong><?= h($me->name) ?></strong>
@@ -40,37 +54,28 @@ $account = $page === 'Users' && $this->getRequest()->getParam('action') === 'acc
         <?php endif; ?>
     </header>
     <?php if ($me) : ?>
-        <nav class="primary">
+        <nav class="primary" aria-label="Glavni meni">
             <?php
-            $links = ['Projects' => 'Projekti'];
+            $links = [
+                ['Projekti', ['controller' => 'Projects', 'action' => 'index'], 'folder', $page === 'Projects'],
+            ];
             if ($me->isSystem()) {
-                $links['Companies'] = 'Podjetja';
-                if ($page === 'Users' && !$account) {
-                    $page = 'Companies';
-                }
+                $links[] = ['Podjetja', ['controller' => 'Companies', 'action' => 'index'], 'building',
+                    $page === 'Companies' || ($page === 'Users' && !$account)];
             } elseif ($me->isAdmin()) {
-                $links['Users'] = 'Uporabniki';
+                $links[] = ['Uporabniki', ['controller' => 'Users', 'action' => 'index'], 'team',
+                    $page === 'Users' && !$account];
+                $links[] = ['Shramba', ['controller' => 'Companies', 'action' => 'storage', $me->company_id],
+                    'drive', $page === 'Companies'];
             }
+            $links[] = ['Moj račun', ['controller' => 'Users', 'action' => 'account'], 'person', $account];
             ?>
-            <?php foreach ($links as $key => $label) : ?>
-                <?= $this->Html->link(
-                    $label,
-                    ['controller' => $key, 'action' => 'index'],
-                    $key === $page && !$account ? ['aria-current' => 'page'] : [],
-                ) ?>
+            <?php foreach ($links as [$label, $url, $icon, $current]) : ?>
+                <a href="<?= $this->Url->build($url) ?>"<?= $current ? ' aria-current="page"' : '' ?>>
+                    <svg aria-hidden="true"><use href="#<?= h($icon) ?>"/></svg>
+                    <?= h($label) ?>
+                </a>
             <?php endforeach; ?>
-            <?php if ($me->isAdmin() && !$me->isSystem()) : ?>
-                <?= $this->Html->link(
-                    'Shramba',
-                    ['controller' => 'Companies', 'action' => 'storage', $me->company_id],
-                    $page === 'Companies' ? ['aria-current' => 'page'] : [],
-                ) ?>
-            <?php endif; ?>
-            <?= $this->Html->link(
-                'Moj račun',
-                ['controller' => 'Users', 'action' => 'account'],
-                $account ? ['aria-current' => 'page'] : [],
-            ) ?>
         </nav>
     <?php endif; ?>
     <div class="flashes"><?= $this->Flash->render() ?></div>

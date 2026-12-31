@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Lib;
 
+use App\Lib\Review\ReviewCarry;
 use App\Lib\Review\ReviewDiscussion;
 use App\Lib\Review\ReviewHistory;
 use App\Lib\Review\ReviewPolicy;
@@ -92,6 +93,78 @@ trait ReviewActionsTrait
                 (ReviewWorkflow::pending($revision) || ReviewWorkflow::publishable($revision)),
             'newerPublication' => $canPublish ? (new ReviewService())->newerPublication($revision) : null,
         ];
+    }
+
+    /**
+     * Search the project's accessible snapshots across stages, including superseded revisions.
+     */
+    protected function reviewThreads(bool $countOnly = false): array
+    {
+        $threads = $revisions = $files = [];
+        if (!$this->stages) {
+            return compact('threads', 'revisions', 'files');
+        }
+        $table = $this->fetchTable(ReviewEventsTable::class);
+        $sources = $table->find()->select(['revision_id'])->where(['action' => 'comment']);
+        $query = $this->fetchTable('Revisions')->find()->contain(['Documents'])->where([
+            'Documents.project_id' => $this->project->id, 'Documents.stage IN' => array_keys($this->stages),
+            'Revisions.id IN' => $sources,
+        ]);
+        if ($countOnly) {
+            $query->select([
+                'Revisions.id', 'Revisions.number', 'Revisions.reviewer_id', 'Revisions.purpose_code',
+                'Revisions.suitability', 'Revisions.published_at', 'Revisions.published_by', 'Revisions.review_result',
+                'Documents.stage', 'Documents.path', 'Documents.published', 'Documents.shared',
+            ]);
+        }
+        foreach ($query as $revision) {
+            if ($this->canReadRevision($revision)) {
+                $revisions[$revision->id] = $revision;
+                if (!$countOnly) {
+                    $files[$revision->id] = DocumentMetadata::label(DocumentMetadata::submitted($revision));
+                }
+            }
+        }
+        $threads = $table->discussions(array_keys($revisions), $countOnly, true);
+
+        return compact('threads', 'revisions', 'files');
+    }
+
+    /**
+     * Respond to a specific comment without granting decision or publication rights.
+     */
+    protected function discussNote(EntityInterface $revision, int $note, string $operation, array $data): void
+    {
+        $this->requireActive($revision->document->stage);
+        if (!$this->reviewParticipant($revision)) {
+            throw new ForbiddenException();
+        }
+        $action = match ($operation) {
+            'reply' => 'note_reply', 'resolve' => 'note_resolved', 'reopen' => 'note_reopened',
+            default => throw new ForbiddenException(),
+        };
+        $text = ReviewDiscussion::comment($revision, $operation === 'reply', $data);
+        (new ReviewDiscussion())->discuss(
+            $revision,
+            $this->getCurrentUser()->id,
+            $note,
+            $action,
+            $operation === 'reply' ? $text : '',
+        );
+    }
+
+    /**
+     * Rebuild the eligible set for this user, document and pending review on every write.
+     */
+    protected function carryNotes(EntityInterface $revision, array $data): void
+    {
+        $details = $this->reviewDetails($revision);
+        if (!$details['canDecide']) {
+            throw new ForbiddenException();
+        }
+        $service = new ReviewCarry();
+        $context = $service->context($revision, $details, $this->canReadRevision(...));
+        $service->apply($revision, $this->getCurrentUser()->id, $context, $details['threads'], $data);
     }
 
     /**

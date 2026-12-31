@@ -5,7 +5,6 @@ namespace App\Controller;
 
 use App\Lib\CdeRole;
 use App\Lib\DocumentCatalog;
-use App\Lib\DocumentMetadata;
 use App\Lib\Review\ReviewPolicy;
 use App\Model\Table\ReviewEventsTable;
 use Cake\Cache\Cache;
@@ -148,34 +147,12 @@ trait StageViewTrait
     }
 
     /**
-     * Search the project's accessible snapshots across stages, including superseded revisions.
+     * Set the counters shown next to the list of review threads.
      */
     private function annotationList(bool $countOnly): array
     {
-        $table = $this->fetchTable(ReviewEventsTable::class);
-        $sources = $table->find()->select(['revision_id'])->where(['action' => 'comment']);
-        $query = $this->fetchTable('Revisions')->find()->contain(['Documents'])->where([
-            'Documents.project_id' => $this->project->id, 'Documents.stage IN' => array_keys($this->stages),
-            'Revisions.id IN' => $sources,
-        ]);
-        if ($countOnly) {
-            $query->select([
-                'Revisions.id', 'Revisions.number', 'Revisions.reviewer_id', 'Revisions.purpose_code',
-                'Revisions.suitability', 'Revisions.published_at', 'Revisions.published_by', 'Revisions.review_result',
-                'Documents.stage', 'Documents.path', 'Documents.published', 'Documents.shared',
-            ]);
-        }
-        $revisions = $files = [];
-        foreach ($query as $revision) {
-            if ($this->canReadRevision($revision)) {
-                $revisions[$revision->id] = $revision;
-                if (!$countOnly) {
-                    $files[$revision->id] = DocumentMetadata::label(DocumentMetadata::submitted($revision));
-                }
-            }
-        }
-        $threads = $table->discussions(array_keys($revisions), $countOnly, true);
-        $open = array_filter($threads, static fn($thread) => !$thread->resolved);
+        $result = $this->reviewThreads($countOnly);
+        $open = array_filter($result['threads'], static fn($thread) => !$thread->resolved);
         $this->set('openCount', count($open));
         if ($countOnly) {
             $this->set('noteCounts', array_count_values(array_column($open, 'revision_id')));
@@ -183,6 +160,6 @@ trait StageViewTrait
             return [];
         }
 
-        return compact('threads', 'revisions', 'files');
+        return $result;
     }
 }

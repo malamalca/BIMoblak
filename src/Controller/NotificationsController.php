@@ -5,7 +5,6 @@ namespace App\Controller;
 
 use Cake\Http\Exception\ForbiddenException;
 use Cake\Http\Response;
-use Cake\I18n\DateTime;
 
 class NotificationsController extends PortalController
 {
@@ -42,10 +41,7 @@ class NotificationsController extends PortalController
             [$events, $names, $next] = $this->activity($stage, $audit, $this->request->getQuery('before'));
             $ids = array_column($events, 'id');
             // The header counter stops at 100, so read the state of the displayed events directly.
-            $new = $audit || !$ids ? [] : $this->fetchTable('Notifications')->find()->select(['activity_id'])->where([
-                'user_id' => $this->getCurrentUser()->id, 'activity_id IN' => $ids,
-                'seen_at IS' => null, 'status !=' => 'skipped',
-            ])->all()->extract('activity_id')->toList();
+            $new = $audit ? [] : $this->unseenActivity($ids);
             $this->set(compact('events', 'audit', 'next', 'names', 'new'));
         }
     }
@@ -62,12 +58,7 @@ class NotificationsController extends PortalController
         if (!is_string($ids) || !preg_match('/^\d+(,\d+){0,49}$/D', $ids)) {
             throw new ForbiddenException();
         }
-        $events = $this->fetchTable('ActivityLogs')->find()->select(['id'])->where([
-            'project_id' => $id, 'stage' => $stage, 'id IN' => explode(',', $ids),
-        ]);
-        $this->fetchTable('Notifications')->updateAll(['seen_at' => DateTime::now()], [
-            'user_id' => $this->getCurrentUser()->id, 'activity_id IN' => $events, 'seen_at IS' => null,
-        ]);
+        $this->markSeen($stage, explode(',', $ids));
         if ($this->request->is('ajax')) {
             return $this->response->withStatus(204);
         }

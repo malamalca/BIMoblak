@@ -15,6 +15,15 @@ use Cake\Mailer\Transport\MailTransport;
 use Cake\Routing\Exception\MissingRouteException;
 use function Cake\Core\env;
 return [
+    // Public pages with the price list. Turn them off on a self-hosted installation.
+    'Site' => [
+        'enabled' => filter_var(env('PUBLIC_SITE', true), FILTER_VALIDATE_BOOLEAN),
+        // Address for hosting orders. The order button stays hidden without it.
+        'email' => env('SITE_EMAIL', ''),
+        // Name and address of the operator on the privacy page.
+        'operator' => env('SITE_OPERATOR', ''),
+        'source' => 'https://github.com/malamalca/BIMoblak',
+    ],
     'Bimquants' => ['url' => env('BIMQUANTS_URL', '')],
     'Bimcomposites' => ['url' => env('BIMCOMPOSITES_URL', '')],
     'debug' => filter_var(env('DEBUG', false), FILTER_VALIDATE_BOOLEAN),

@@ -159,6 +159,8 @@ $config = [
         'fromEmail' => ['from' => getenv('MAIL_FROM'), 'name' => 'BIMoblak'],
         'trustedProxies' => [],
     ],
+    // Javne strani s cenikom so namenjene samo bimoblak.com.
+    'Site' => ['enabled' => false],
 ];
 $file = fopen('config/app_local.php', 'xb');
 if (!$file) { exit(1); }

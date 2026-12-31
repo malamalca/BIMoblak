@@ -384,4 +384,36 @@ class BimcompositesTest extends CdeTestCase
         $this->expectException(StorageException::class);
         (new LinkedDocuments(LinkedDocuments::COMPOSITES))->synchronize($this->fetchTable('SourceLinks')->get(self::LINK), $data);
     }
+
+    public function testMcpReadsAndRefreshesLinkedDocument(): void
+    {
+        $this->attach();
+        $revision = $this->fetchTable('Revisions')->find()->firstOrFail();
+        $this->mockContent();
+        $issue = $this->cdeCall('read_cde_linked_revision', ['revision_id' => $revision->id]);
+        $this->assertSame(2, $issue['total']);
+        $layers = $issue['items'][0]['layers'];
+        $this->assertSame(['heading' => 'Konstrukcija'], $layers[0]);
+        $this->assertSame([1, 2], [$layers[1]['anchor']['layer'], $layers[2]['anchor']['layer']]);
+        $this->assertNull($issue['items'][0]['anchor']['layer']);
+
+        $doc = ['document_id' => $revision->document_id];
+        $this->assertTrue($this->cdeCall('get_cde_document', $doc)['source']['active']);
+        $refresh = $doc + ['operation' => 'refresh'];
+        $write = ['dry_run' => false];
+        $this->cdeCall('set_cde_member', $write + [
+            'user_id' => USER_COMMON, 'role' => 'contributor', 'stages' => ['PZI'], 'discipline' => 'ARC',
+        ]);
+        $this->denied('update_cde_source', $write + $refresh, USER_COMMON);
+        $this->assertArrayNotHasKey('source', $this->cdeCall('get_cde_document', $doc, USER_COMMON));
+        $this->cleanupMockResponses();
+        $this->mockClientGet(self::URL_BASE, $this->newClientResponse(200, [], json_encode($this->manifest(true))));
+        $this->assertSame(2, $this->cdeCall('update_cde_source', $refresh)['result']['latest']);
+        $this->assertSame(1, $this->fetchTable('Revisions')->find()->count());
+        $this->cdeCall('update_cde_source', $write + $refresh);
+        $this->assertSame(2, $this->fetchTable('Revisions')->find()->count());
+        $this->cdeCall('update_cde_source', $write + ['operation' => 'pause'] + $refresh);
+        $this->assertFalse($this->cdeCall('get_cde_document', $doc)['source']['active']);
+        $this->denied('update_cde_source', $write + $refresh);
+    }
 }

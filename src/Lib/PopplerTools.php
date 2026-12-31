@@ -33,6 +33,16 @@ class PopplerTools
      */
     public function thumbnail($stream): string
     {
+        return $this->page($stream, 1, 480);
+    }
+
+    /**
+     * Render one page as a PNG whose longer side has the given number of pixels.
+     *
+     * @param resource $stream Seekable PDF, positioned at the start.
+     */
+    public function page($stream, int $page, int $edge): string
+    {
         $directory = dirname($this->getExecutable());
         $default = ($directory === '.' ? '' : $directory . DIRECTORY_SEPARATOR) . 'pdftoppm';
         $executable = (string)Configure::read('Poppler.pdftoppm', $default);
@@ -40,7 +50,8 @@ class PopplerTools
             throw new RuntimeException('PDF thumbnail rendering unavailable.');
         }
         $png = $this->run([
-            $executable, '-singlefile', '-f', '1', '-l', '1', '-scale-to', '480', '-png', '-',
+            $executable, '-singlefile', '-f', (string)$page, '-l', (string)$page,
+            '-scale-to', (string)$edge, '-png', '-',
         ], $stream);
         if (!str_starts_with($png, "\x89PNG\r\n\x1a\n") || !str_ends_with($png, "IEND\xaeB\x60\x82")) {
             throw new RuntimeException('Invalid PDF thumbnail.');

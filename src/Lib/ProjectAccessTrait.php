@@ -9,6 +9,7 @@ use App\Model\Entity\Project;
 use Cake\Datasource\EntityInterface;
 use Cake\Http\Exception\ForbiddenException;
 use Cake\Http\Exception\NotFoundException;
+use Cake\I18n\DateTime;
 use Cake\ORM\Query\SelectQuery;
 use Generator;
 
@@ -451,6 +452,31 @@ trait ProjectAccessTrait
         }
 
         return [$events, $this->names($actors), $next];
+    }
+
+    /**
+     * Return the activity IDs this member has not seen yet.
+     */
+    protected function unseenActivity(array $ids): array
+    {
+        return $ids ? $this->fetchTable('Notifications')->find()->select(['activity_id'])->where([
+            'user_id' => $this->getCurrentUser()->id, 'activity_id IN' => $ids,
+            'seen_at IS' => null, 'status !=' => 'skipped',
+        ])->all()->extract('activity_id')->toList() : [];
+    }
+
+    /**
+     * Mark only the given activity IDs for this recipient, leaving later arrivals unread.
+     */
+    protected function markSeen(string $stage, array $ids): int
+    {
+        $events = $this->fetchTable('ActivityLogs')->find()->select(['id'])->where([
+            'project_id' => $this->project->id, 'stage' => $stage, 'id IN' => $ids,
+        ]);
+
+        return $this->fetchTable('Notifications')->updateAll(['seen_at' => DateTime::now()], [
+            'user_id' => $this->getCurrentUser()->id, 'activity_id IN' => $events, 'seen_at IS' => null,
+        ]);
     }
 
     /**

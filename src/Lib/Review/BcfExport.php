@@ -32,8 +32,10 @@ final class BcfExport
         $model = $viewer->mode() === AnnotationMode::Model;
         $stream = fopen('php://temp', 'w+b');
         $zip = new ZipStream(outputStream: $stream, sendHttpHeaders: false, defaultEnableZeroHeader: false);
+        // Identical discussions give an identical archive, so a client can read it in parts.
+        $date = $revision->created;
         $zip->addFile('bcf.version', '<?xml version="1.0" encoding="UTF-8"?>' .
-            '<Version VersionId="2.1"><DetailedVersion>2.1</DetailedVersion></Version>');
+            '<Version VersionId="2.1"><DetailedVersion>2.1</DetailedVersion></Version>', '', null, null, $date);
         $file = basename($revision->storage_path);
         foreach ($events as $event) {
             $index = $event->pin_number;
@@ -41,7 +43,7 @@ final class BcfExport
                 $event->root_revision_id ?? $revision->id,
                 'topic-' . ($event->root_annotation_id ?? $event->id),
             )->toString();
-            $zip->addDirectory($id);
+            $zip->addDirectory($id, lastModificationDateTime: $date);
             $viewKey = !$event->root_annotation_id && $event->snapshot_id === $event->id
                 ? 'view' : 'view-' . $event->snapshot_id;
             $view = Uuid::uuid5($id, $viewKey)->toString();
@@ -83,14 +85,16 @@ final class BcfExport
                 $entry->setAttribute('Guid', $view);
                 if ($model) {
                     self::element($entry, 'Viewpoint', 'viewpoint.bcfv');
-                    $zip->addFile($id . '/viewpoint.bcfv', self::viewpoint($view, $anchor));
+                    $viewpoint = self::viewpoint($view, $anchor);
+                    $zip->addFile($id . '/viewpoint.bcfv', $viewpoint, lastModificationDateTime: $date);
                 }
                 if ($event->snapshot) {
                     self::element($entry, 'Snapshot', 'snapshot.png');
-                    $zip->addFile($id . '/snapshot.png', stream_get_contents($event->snapshot));
+                    $png = stream_get_contents($event->snapshot);
+                    $zip->addFile($id . '/snapshot.png', $png, lastModificationDateTime: $date);
                 }
             }
-            $zip->addFile($id . '/markup.bcf', $xml->saveXML());
+            $zip->addFile($id . '/markup.bcf', $xml->saveXML(), lastModificationDateTime: $date);
         }
         $zip->finish();
         rewind($stream);

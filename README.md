@@ -50,13 +50,25 @@ Deploy sam zažene ta pregled po migracijah in čiščenju predpomnilnikov. Prev
 - **Nalaganje:** aplikacija dovoli datoteke do 256 MiB. V PHP nastavite `upload_max_filesize=256M` in `post_max_size=260M`, enako omejitev nastavite tudi v spletnem strežniku. Za nalaganje prek MCP (do 20 MB) nastavite `memory_limit` na vsaj 256M.
 - **Prostor:** v `tmp/cde_files` je do 2 GiB preverjenih kopij datotek projektov. Velikost določa `Cde.cacheBytes`.
 
+## Javne strani
+
+Neprijavljen obiskovalec na naslovu `/` vidi predstavitev z opisom funkcij, prijavljen uporabnik pa svoje projekte. Strani so še na `/funkcije`, `/cenik`, `/namestitev` in `/zasebnost`. Predloge so v `templates/Site`, postavitev v `templates/layout/site.php`. Slog je ločen od portala v `webroot/css/site.css` in se ne prevaja. Pisava Bricolage Grotesque v `webroot/font` ima licenco OFL.
+
+Nastavitve so v razdelku `Site` v `config/app_local.php`:
+
+- `enabled` (`PUBLIC_SITE`): vklopi javne strani. Na svojem strežniku nastavite `false`, da naslov `/` odpre prijavo.
+- `email` (`SITE_EMAIL`): naslov za naročila gostovanja. Brez njega je postopek naročila skrit.
+- `operator` (`SITE_OPERATOR`): ime in naslov upravljavca na strani o zasebnosti.
+
 ## Podjetja in projekti
 
 1. Sistemski skrbnik doda podjetje v razdelku **Podjetja**. Odpre njegove uporabnike in doda skrbnika podjetja. Sistemski skrbnik lahko upravlja vsa podjetja in njihove projekte.
 2. Skrbnik podjetja v razdelku **Uporabniki** doda člane in v razdelku **Projekti** ustvari projekt. Dostop skrbnika podjetja je samodejen samo za njegovo podjetje.
 3. V meniju z zobnikom odprite **Projekt in člani** in izberite **Dodaj sodelavca** in člana podjetja ali kodo zunanjega uporabnika. Kodo dobi sodelavec v **Moj račun**. Dodelite mu vlogo, faze in pri projektantu še disciplino. Tudi skrbnika drugega podjetja omejuje ta dodelitev. Odstranitev članstva odvzame dostop prek portala in MCP. Povezovanje osebnih računov DSM je omejeno na domače podjetje.
 4. Skrbnik podjetja v razdelku **Shramba** izbere [Synology, Nextcloud, SharePoint ali Dropbox](docs/CDE.md#storage-settings) in mapo podjetja. Vsako podjetje ima svojo povezavo. Nato pri projektu izberite **Ustvari mapo CDE** ali **Poveži obstoječo mapo**. Strežnik preverite z ukazom [`cde check_storage`](docs/CDE.md#check-the-storage-server). Preverite [navodila za CDE](docs/CDE.md) in [pravice NAS](nas/README.md).
-5. Arhiviran projekt ostane na voljo za branje. Deaktiviranje podjetja onemogoči prijavo njegovih uporabnikov in skrije njegove projekte. Članstva se ohranijo za ponovno aktiviranje.
+5. Seznam **Projekti** privzeto prikazuje samo aktivne projekte. Skrbnik lahko ob projektu izbere **Upravljaj** in nato **Arhiviraj projekt**. Člani v zavihku **Arhiv** ohranijo dostop do dokumentacije za branje. Skrbnik lahko tam prek **Upravljaj** projekt ponovno aktivira.
+6. Za trajni izbris izberite **Upravljaj** in **Izbriši projekt** ter vpišite oznako projekta. Brisanje odstrani članstva, register dokumentov, zgodovino revizij, komentarje in dnevnik dejavnosti iz BIMoblaka. Datoteke v zunanji shrambi se ohranijo.
+7. Deaktiviranje podjetja onemogoči prijavo njegovih uporabnikov in skrije njegove projekte. Članstva se ohranijo za ponovno aktiviranje.
 
 ### Pregled projekta
 

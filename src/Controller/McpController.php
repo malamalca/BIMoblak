@@ -139,10 +139,10 @@ class McpController extends AppController
                 throw new ToolException('Invalid tool request.');
             }
             $tool = (new ToolRegistry())->get($params['name'], $context);
-            $text = $tool->run($args, $context);
+            $content = $tool->run($args, $context);
             $error = false;
         } catch (ToolException $exception) {
-            $text = $exception->getMessage();
+            $content = [['type' => 'text', 'text' => $exception->getMessage()]];
             $error = true;
             // The client gets a general message. Only an unexpected failure has a previous exception.
             if ($exception->getPrevious()) {
@@ -150,6 +150,6 @@ class McpController extends AppController
             }
         }
 
-        return ['isError' => $error, 'content' => [['type' => 'text', 'text' => $text]]];
+        return ['isError' => $error, 'content' => $content];
     }
 }

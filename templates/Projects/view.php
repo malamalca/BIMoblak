@@ -9,6 +9,13 @@ $cde = ['controller' => 'Documents', $project->id];
 <div class="row"><h1><?= h($project->title) ?></h1>
 <?php if ($manage) : ?>
     <?= $this->Html->link('Uredi projekt', ['action' => 'edit', $project->id]) ?>
+    <?php if ($project->active) : ?>
+        <?= $this->Form->postLink('Arhiviraj projekt', ['action' => 'archive', $project->id], [
+            'confirm' => 'Arhiviram projekt? Dokumentacija bo članom na voljo samo za branje.',
+        ]) ?>
+    <?php else : ?>
+        <?= $this->Form->postLink('Ponovno aktiviraj', ['action' => 'restore', $project->id]) ?>
+    <?php endif; ?>
 <?php endif; ?>
 </div>
 <article>
@@ -63,3 +70,17 @@ endif; ?>
         <?php endif; ?>
     </article>
 <?php endforeach; ?>
+<?php if ($manage) : ?>
+    <details class="editor delete-project">
+        <summary class="danger">Izbriši projekt</summary>
+        <?= $this->Form->create(null, ['url' => ['action' => 'delete', $project->id]]) ?>
+        <p>Iz BIMoblaka boste trajno izbrisali projekt, članstva, register dokumentov, zgodovino revizij,
+            komentarje in dnevnik dejavnosti. Datoteke v zunanji shrambi bodo ostale nedotaknjene.</p>
+        <?= $this->Form->control('confirm_no', [
+            'label' => 'Za potrditev vpišite oznako projekta ' . $project->no,
+            'required' => true, 'autocomplete' => 'off',
+        ]) ?>
+        <?= $this->Form->button('Trajno izbriši projekt') ?>
+        <?= $this->Form->end() ?>
+    </details>
+<?php endif; ?>

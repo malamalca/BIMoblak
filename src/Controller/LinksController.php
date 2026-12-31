@@ -15,7 +15,6 @@ use App\Lib\Workflow;
 use App\Model\Table\DocumentsTable;
 use Cake\Core\Configure;
 use Cake\Event\EventInterface;
-use Cake\Http\Exception\ForbiddenException;
 use Cake\Http\Response;
 use Cake\Validation\Validation;
 
@@ -30,20 +29,11 @@ class LinksController extends PortalController
     {
         $this->request->allowMethod(['post']);
         $revision = $this->revision($id, $revisionId);
-        $this->requireActive($revision->document->stage);
-        if (
-            $revision->source_revision || !$this->role->managesFiles() ||
-            !in_array($operation, ['create', 'revoke'], true)
-        ) {
-            throw new ForbiddenException();
-        }
-        /** @var \App\Model\Table\DocumentsTable $table */
-        $table = $this->fetchTable('Documents');
-        $create = $operation === 'create';
-        if ($table->changePublicLink($revision, $create, $this->getCurrentUser()->id)) {
-            $this->Flash->success($create ? __('Public link created') : __('Public link revoked'));
-        } else {
-            $this->Flash->error(__('Document changed. Reload and try again.'));
+        try {
+            $this->changePublicLink($revision, $operation);
+            $this->Flash->success($operation === 'create' ? __('Public link created') : __('Public link revoked'));
+        } catch (StorageException $e) {
+            $this->Flash->error($e->getMessage());
         }
 
         return $this->redirect([

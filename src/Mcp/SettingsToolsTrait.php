@@ -45,6 +45,12 @@ trait SettingsToolsTrait
         if ($name === 'configure_cde_space') {
             return $this->configure($args);
         }
+        if ($name === 'list_cde_members') {
+            return $this->members($args);
+        }
+        if ($name === 'set_cde_member' || $name === 'remove_cde_member') {
+            return $this->changeMember($name, $args);
+        }
         if ($name === 'create_cde_space') {
             if ($space) {
                 throw new ToolException('This project already has a linked folder.');

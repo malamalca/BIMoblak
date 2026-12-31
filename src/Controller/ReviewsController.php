@@ -6,7 +6,6 @@ namespace App\Controller;
 use App\Lib\Issue;
 use App\Lib\Review\BcfExport;
 use App\Lib\Review\ReviewCarry;
-use App\Lib\Review\ReviewDiscussion;
 use App\Lib\StorageException;
 use App\Model\Table\ReviewEventsTable;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
@@ -111,15 +110,8 @@ class ReviewsController extends PortalController
     {
         $this->request->allowMethod('post');
         $revision = $this->revision($id, $revisionId);
-        $details = $this->reviewDetails($revision);
-        if (!$details['canDecide']) {
-            throw new ForbiddenException();
-        }
-        $service = new ReviewCarry();
-        $threads = $details['threads'];
-        $context = $service->context($revision, $details, $this->canReadRevision(...));
         try {
-            $service->apply($revision, $this->getCurrentUser()->id, $context, $threads, $this->request->getData());
+            $this->carryNotes($revision, $this->request->getData());
             $this->Flash->success(__('Review saved.'));
         } catch (StorageException $e) {
             $this->Flash->error($e->getMessage());
@@ -191,23 +183,11 @@ class ReviewsController extends PortalController
     {
         $this->request->allowMethod(['post']);
         $revision = $this->revision($id, $revisionId);
-        $this->requireActive($revision->document->stage);
-        if (!$this->reviewParticipant($revision) || !ctype_digit($note)) {
+        if (!ctype_digit($note)) {
             throw new ForbiddenException();
         }
-        $action = match ($operation) {
-            'reply' => 'note_reply', 'resolve' => 'note_resolved', 'reopen' => 'note_reopened',
-            default => throw new ForbiddenException(),
-        };
         try {
-            $text = ReviewDiscussion::comment($revision, $operation === 'reply', $this->request->getData());
-            (new ReviewDiscussion())->discuss(
-                $revision,
-                $this->getCurrentUser()->id,
-                (int)$note,
-                $action,
-                $operation === 'reply' ? $text : '',
-            );
+            $this->discussNote($revision, (int)$note, $operation, $this->request->getData());
         } catch (StorageException $e) {
             $this->Flash->error($e->getMessage());
         }

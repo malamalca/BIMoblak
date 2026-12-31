@@ -1,5 +1,6 @@
 /* Shared CDE portal styles handle typography, controls, navigation and menus. */
 .administration { overflow-wrap: anywhere; }
+.administration .primary a { display: flex; align-items: center; justify-content: center; gap: 7px; }
 .administration.login-page { max-width: 410px; margin-top: 8vh; }
 .administration .row, .administration .actions {
     display: flex;
@@ -47,10 +48,17 @@
 .administration .secondary { background: var(--accent-faint); border-color: var(--accent-faint); color: var(--accent-link); }
 .administration .secondary:hover { background: var(--accent-soft-hover); }
 
+.administration .project-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-top: 1px solid var(--pico-table-border-color);
+}
 .administration .project-row {
+    flex: 1;
+    min-width: 0;
     color: inherit;
     padding: 10px 8px;
-    border-top: 1px solid var(--pico-table-border-color);
     gap: 10px;
 }
 .administration .project-row div { flex: 1; min-width: 0; }
@@ -61,3 +69,15 @@
     border-radius: 7px;
 }
 .administration .project-row:focus-visible { outline: 2px solid var(--pico-primary-border); }
+.administration .delete-project { margin-top: 20px; }
+.administration .delete-project summary { width: fit-content; }
+.administration .delete-project summary::before { content: "+"; }
+.administration .delete-project[open] summary::before { content: "−"; }
+.administration .delete-project button { background: #b12236; border-color: #b12236; }
+.administration .delete-project button:hover { background: #901429; }
+
+@media (max-width: 540px) {
+    .administration .primary a { flex: 1 1 40%; padding-inline: 5px; }
+    .administration .project-row .tag { margin-left: 27px; }
+    .administration .project-row div { flex-basis: calc(100% - 27px); }
+}
