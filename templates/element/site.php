@@ -31,7 +31,6 @@ foreach ($rows as $revision) {
                     $file = basename($revision->storage_path);
                     $label = DocumentMetadata::label($meta);
                     $info = [
-                        $meta['location'],
                         strtoupper(pathinfo($file, PATHINFO_EXTENSION)),
                         $revision->published_at->i18nFormat('dd.MM.yyyy'),
                     ];

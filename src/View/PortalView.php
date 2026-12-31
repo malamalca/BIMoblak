@@ -29,6 +29,7 @@ class PortalView extends AppView
             'documents', 'models', 'trash' => ['controller' => 'Files', 'action' => 'index'],
             'audit' => ['controller' => 'Notifications', 'action' => 'audit'],
             'notifications' => ['controller' => 'Notifications', 'action' => 'index'],
+            'handovers' => ['controller' => 'Handovers', 'action' => 'index'],
             'annotations' => ['controller' => 'Reviews', 'action' => 'annotations'],
             default => ['controller' => 'Documents', 'action' => 'index'],
         };

@@ -42,6 +42,11 @@ trait StageViewTrait
             'site' => false,
             'canWork' => $this->canWork,
             'canApprove' => $this->canApprove,
+            // Handovers that wait for a decision of this member.
+            'handoverCount' => $stage === null ? 0 : $this->fetchTable('Handovers')->find()->where([
+                'project_id' => $id, 'stage' => $stage,
+                'client_id' => $this->getCurrentUser()->id, 'decision IS' => null,
+            ])->count(),
         ]);
 
         return $stage;

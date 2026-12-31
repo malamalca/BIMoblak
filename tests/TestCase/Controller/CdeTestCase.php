@@ -85,6 +85,7 @@ abstract class CdeTestCase extends TestCase
      */
     protected function tearDown(): void
     {
+        $this->fetchTable('Handovers')->deleteAll(['project_id' => self::PROJECT]);
         $this->fetchTable('StageLinks')->deleteAll(['project_id' => self::PROJECT]);
         $this->fetchTable('Notifications')->deleteAll(['id >' => 0]);
         $this->fetchTable('ActivityLogs')->deleteAll(['id >' => 0]);

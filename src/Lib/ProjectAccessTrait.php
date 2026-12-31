@@ -214,7 +214,8 @@ trait ProjectAccessTrait
             $conditions['source_document_id'] = $doc->id;
         }
         $documents = $this->fetchTable('Documents')->find()->where($conditions)->orderByAsc('path')->select([
-            'id', 'path', 'document_no', 'title', 'document_type', 'location', 'responsible_id',
+            'id', 'path', 'document_no', 'title', 'document_type', 'responsible_id',
+            'edit_version', 'source_link', 'origin_revision_id',
             'source_document_id', 'reference_revision_id',
         ]);
         foreach ($documents as $other) {
@@ -520,6 +521,9 @@ trait ProjectAccessTrait
         $settings = $this->stages;
         if ($space?->disabled_stages || $space?->independent_review) {
             $settings = [$settings, $space->disabled_stages, $space->independent_review];
+        }
+        if ($space?->naming) {
+            $settings = [$settings, $space->naming];
         }
 
         return hash('sha256', json_encode($settings, JSON_THROW_ON_ERROR));

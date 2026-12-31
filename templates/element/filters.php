@@ -27,7 +27,7 @@ if ($tab !== 'catalog' || !$canWork) {
     <input type="hidden" name="tab" value="<?= h($tab) ?>">
     <input type="hidden" name="stage" value="<?= h($stage) ?>">
     <input type="search" name="q" value="<?= h($filters['q']) ?>"
-        aria-label="<?= h(__('Search')) ?>" placeholder="<?= h(__('Number, title or location')) ?>">
+        aria-label="<?= h(__('Search')) ?>" placeholder="<?= h(__('Number or title')) ?>">
     <?= $this->Form->select('discipline', array_combine($activeDisciplines, $activeDisciplines), [
         'empty' => __('All disciplines'), 'value' => $filters['discipline'],
         'aria-label' => __('Discipline'),

@@ -161,6 +161,7 @@ final class LinkedDocuments
             $title = mb_substr(($withPrices ? 'Predračun' : 'Popis del') . ' · ' . $data['title'], 0, 250);
             $type = $withPrices ? 'calculation' : 'schedule';
         }
+        $refused = null;
         $links = $this->fetchTable('SourceLinks');
         $links->getConnection()->transactional(function () use (
             $links,
@@ -174,6 +175,7 @@ final class LinkedDocuments
             $title,
             $type,
             $withPrices,
+            &$refused,
         ): void {
             $docs = $this->fetchTable('Documents');
             $link = $links->find()->where(['id' => $data['link']])->first();
@@ -205,8 +207,16 @@ final class LinkedDocuments
             $link->active = true;
             $link->credential = base64_encode(Security::encrypt($token, $this->key()));
             $links->saveOrFail($link);
-            $this->synchronize($link, $data);
+            try {
+                $this->synchronize($link, $data);
+            } catch (NamingException $e) {
+                // Keep the connection. The issues are imported after the card is corrected.
+                $refused = $e;
+            }
         });
+        if ($refused) {
+            throw $refused;
+        }
     }
 
     /**
@@ -263,7 +273,13 @@ final class LinkedDocuments
             throw new StorageException(__('Neveljaven vir {0}.', $this->provider));
         }
         $docs = $this->fetchTable('Documents');
-        $docs->getConnection()->transactional(function () use ($docs, $rows, $link): void {
+        $doc = $docs->find()->where(['source_link' => $link->id])->firstOrFail();
+        // Check before the transaction, so a refusal can keep a new connection.
+        $metadata = count($rows) > $doc->latest
+            ? (new NamingRules())->submission($doc, (new NamingRules())->load($doc->project_id))
+            : DocumentMetadata::current($doc);
+        $version = $doc->edit_version;
+        $docs->getConnection()->transactional(function () use ($docs, $rows, $link, $metadata, $version): void {
             $doc = $docs->find()->where(['source_link' => $link->id])->firstOrFail();
             if ($doc->source_type !== $this->provider || !$this->authorized($link, $doc)) {
                 throw new StorageException(__('Preverite pravice povezave, fazo in disciplino.'));
@@ -271,6 +287,9 @@ final class LinkedDocuments
             $revisions = $this->fetchTable('Revisions');
             $known = $revisions->find()->select(['number', 'source_revision'])
                 ->where(['document_id' => $doc->id])->all()->combine('number', 'source_revision')->toArray();
+            if ($doc->edit_version !== $version) {
+                throw new StorageException(__('Document changed. Reload and try again.'));
+            }
             if (count($rows) < $doc->latest || count($known) !== $doc->latest) {
                 throw new StorageException(__('V viru manjkajo izdaje.'));
             }
@@ -299,7 +318,7 @@ final class LinkedDocuments
                     'document_id' => $doc->id, 'source_revision' => $row['id'], 'number' => $n,
                     'author_id' => $link->actor_id, 'created' => DateTime::now(),
                     'purpose' => 'review', 'purpose_code' => 'review',
-                    'document_metadata' => DocumentMetadata::current($doc) + [
+                    'document_metadata' => $metadata + [
                         'source' => [
                             'with_prices' => $link->with_prices,
                             'date' => $row['date'], 'author' => $row['author'], 'description' => $row['description'],

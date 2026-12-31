@@ -3,9 +3,9 @@ declare(strict_types=1);
 
 /** @var \App\View\AppView $this */
 /** @var array<string, string> $site */
-$this->assign('title', 'Cenik');
-$this->assign('description', 'BIMoblak je na vašem strežniku brezplačen. Gostovanje pri nas stane 25 € na mesec '
-    . 'na podjetje, brez DDV.');
+$this->assign('title', 'Cenik CDE za BIM projekte');
+$this->assign('description', 'CDE za BIM projekte je na vašem strežniku brezplačen. Gostovanje skupnega podatkovnega '
+    . 'okolja pri nas stane 25 € na mesec na podjetje, brez DDV.');
 $rows = [
     ['Funkcije', 'Vse', 'Vse'],
     ['Strežnik in baza podatkov', 'Pri vas', 'Pri nas'],
@@ -16,7 +16,7 @@ $rows = [
 $subject = rawurlencode('Naročilo gostovanja BIMoblak');
 ?>
 <section class="page">
-    <h1>Enake funkcije, izberete samo gostovanje</h1>
+    <h1>Enak CDE, izberete samo gostovanje</h1>
     <?= $this->element('plans') ?>
 </section>
 

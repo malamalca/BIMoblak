@@ -34,7 +34,8 @@ class ProjectsTable extends Table
     {
         return $validator->requirePresence(['no', 'title'], 'create')
             ->scalar('no')->notEmptyString('no')->maxLength('no', 64)
-            ->scalar('title')->notEmptyString('title')->maxLength('title', 255)->boolean('active');
+            ->scalar('title')->notEmptyString('title')->maxLength('title', 255)->boolean('active')
+            ->date('retain_until', ['ymd'], 'Vnesite veljaven datum hrambe.')->allowEmptyDate('retain_until');
     }
 
     /**
@@ -58,7 +59,7 @@ class ProjectsTable extends Table
                 $query->epilog('FOR UPDATE');
             }
             $current = $query->first();
-            if (!$current || $current->no !== $project->no) {
+            if (!$current || $current->no !== $project->no || $current->retained()) {
                 return false;
             }
 
@@ -81,7 +82,7 @@ class ProjectsTable extends Table
                 'id IN' => $documents->find()->select('source_link')->where($scope + ['source_link IS NOT' => null]),
             ]);
             $documents->deleteAll($scope);
-            foreach (['Entries', 'SmbAssignments', 'ProjectsUsers', 'Spaces'] as $alias) {
+            foreach (['Handovers', 'Entries', 'SmbAssignments', 'ProjectsUsers', 'Spaces'] as $alias) {
                 $this->fetchTable($alias)->deleteAll($scope);
             }
 

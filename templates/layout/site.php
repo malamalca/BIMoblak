@@ -52,7 +52,7 @@ $links = ['features' => 'Funkcije', 'pricing' => 'Cenik', 'install' => 'Namestit
     <?= $this->fetch('content') ?>
 </main>
 <footer class="bottom">
-    <span>BIMoblak, skupno podatkovno okolje</span>
+    <span>BIMoblak, skupno podatkovno okolje (CDE) za BIM projekte</span>
     <nav aria-label="Povezave v nogi">
         <a href="<?= h($site['source']) ?>">Izvorna koda</a>
         <?= $this->Html->link('Namestitev', ['controller' => 'Site', 'action' => 'install']) ?>

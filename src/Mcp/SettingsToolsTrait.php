@@ -5,6 +5,7 @@ namespace App\Mcp;
 
 use App\Lib\CdeRole;
 use App\Lib\Location;
+use App\Lib\NamingRules;
 use App\Lib\Register;
 use App\Lib\StageLayout;
 use App\Lib\Storage\StorageInterface;
@@ -40,7 +41,7 @@ trait SettingsToolsTrait
                     'folder', 'disabled_stages', 'independent_review', 'scan_requested', 'scanned',
                     'verify_requested', 'integrity_report',
                 ]),
-            ];
+            ] + NamingRules::values($space?->naming);
         }
         if ($name === 'configure_cde_space') {
             return $this->configure($args);
@@ -145,6 +146,13 @@ trait SettingsToolsTrait
             $selection[$code] = $item['disciplines'] ?? $selection[$code] ?? CdeRole::disciplines();
             $statuses[$code] = $item['status'] ?? $existing[$code]['status'] ?? 'active';
         }
+        $naming = null;
+        $names = ['number_separator', 'number_fields', 'classification_system'];
+        if (array_intersect_key($args, array_flip($names))) {
+            // Omitted values keep their current setting.
+            $values = $args + NamingRules::values($space?->naming);
+            $naming = NamingRules::parse(...array_map(static fn($name) => $values[$name], $names));
+        }
         $independent = $args['independent_review'] ?? (bool)$space?->independent_review;
         $current = $this->stages + array_intersect_key($existing, array_flip($codes));
         $layout = StageLayout::select($current, $codes, $selection, $statuses);
@@ -161,16 +169,26 @@ trait SettingsToolsTrait
                 $selection,
                 $statuses,
                 $independent,
+                $naming,
             ): void {
                 $register = new Register($fs, $location);
                 if ($space) {
-                    $register->updateStages($space, $codes, $selection, $statuses, $independent);
+                    $register->updateStages($space, $codes, $selection, $statuses, $independent, $naming);
                 } else {
-                    $register->link($this->project->id, $args['folder'], $codes, $selection, $statuses, $independent);
+                    $register->link(
+                        $this->project->id,
+                        $args['folder'],
+                        $codes,
+                        $selection,
+                        $statuses,
+                        $independent,
+                        $naming,
+                    );
                 }
             });
         }
 
-        return ['stages' => $layout, 'independent_review' => $independent];
+        return ['stages' => $layout, 'independent_review' => $independent] +
+            NamingRules::values($naming ?? $space?->naming);
     }
 }

@@ -533,12 +533,12 @@ class ProjectSetupTest extends CdeTestCase
         $this->assertSame('Registriraj', I18n::getTranslator(locale: 'sl_SI')->translate('Register file'));
         $this->assertSame('Register', I18n::getTranslator(locale: 'sl_SI')->translate('Register'));
 
-        $all = ['documents', 'catalog', 'annotations', 'reviews', 'shared', 'published'];
+        $all = ['documents', 'catalog', 'annotations', 'reviews', 'shared', 'published', 'handovers'];
         $roles = [
             'administrator' => $all,
             'manager' => $all,
-            'contributor' => ['documents', 'catalog', 'annotations', 'shared', 'published'],
-            'reviewer' => ['catalog', 'annotations', 'reviews', 'shared', 'published'],
+            'contributor' => ['documents', 'catalog', 'annotations', 'shared', 'published', 'handovers'],
+            'reviewer' => ['catalog', 'annotations', 'reviews', 'shared', 'published', 'handovers'],
             'viewer' => [],
         ];
         foreach ($roles as $role => $expected) {

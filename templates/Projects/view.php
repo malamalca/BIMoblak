@@ -5,7 +5,8 @@ use App\Lib\Storage\StorageProvider;
 $this->assign('title', $project->title);
 $cde = ['controller' => 'Documents', $project->id];
 ?>
-<small><?= h($project->company->name . ' / ' . $project->no) ?><?= $project->active ? '' : ' · Arhiv' ?></small>
+<small><?= h($project->company->name . ' / ' . $project->no) ?><?= $project->active ? '' : ' · Arhiv' ?><?=
+    $project->retain_until ? ' · Hramba do ' . h($project->retain_until->i18nFormat('d. M. yyyy')) : '' ?></small>
 <div class="row"><h1><?= h($project->title) ?></h1>
 <?php if ($manage) : ?>
     <?= $this->Html->link('Uredi projekt', ['action' => 'edit', $project->id]) ?>
@@ -73,14 +74,19 @@ endif; ?>
 <?php if ($manage) : ?>
     <details class="editor delete-project">
         <summary class="danger">Izbriši projekt</summary>
-        <?= $this->Form->create(null, ['url' => ['action' => 'delete', $project->id]]) ?>
-        <p>Iz BIMoblaka boste trajno izbrisali projekt, članstva, register dokumentov, zgodovino revizij,
-            komentarje in dnevnik dejavnosti. Datoteke v zunanji shrambi bodo ostale nedotaknjene.</p>
-        <?= $this->Form->control('confirm_no', [
-            'label' => 'Za potrditev vpišite oznako projekta ' . $project->no,
-            'required' => true, 'autocomplete' => 'off',
-        ]) ?>
-        <?= $this->Form->button('Trajno izbriši projekt') ?>
-        <?= $this->Form->end() ?>
+        <?php if ($project->retained()) : ?>
+            <p>Rok hrambe še teče, zato projekta ni mogoče izbrisati do vključno
+                <?= h($project->retain_until->i18nFormat('d. M. yyyy')) ?>.</p>
+        <?php else : ?>
+            <?= $this->Form->create(null, ['url' => ['action' => 'delete', $project->id]]) ?>
+            <p>Iz BIMoblaka boste trajno izbrisali projekt, članstva, register dokumentov, zgodovino revizij,
+                komentarje in dnevnik dejavnosti. Datoteke v zunanji shrambi bodo ostale nedotaknjene.</p>
+            <?= $this->Form->control('confirm_no', [
+                'label' => 'Za potrditev vpišite oznako projekta ' . $project->no,
+                'required' => true, 'autocomplete' => 'off',
+            ]) ?>
+            <?= $this->Form->button('Trajno izbriši projekt') ?>
+            <?= $this->Form->end() ?>
+        <?php endif; ?>
     </details>
 <?php endif; ?>

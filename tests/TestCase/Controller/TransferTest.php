@@ -367,7 +367,7 @@ class TransferTest extends CdeTestCase
         $this->get($edit);
         $this->assertResponseContains('data-reference-search');
         $this->post($edit, [
-            'edit_version' => (string)$doc->edit_version, 'document_no' => 'A', 'title' => '', 'location' => '',
+            'edit_version' => (string)$doc->edit_version, 'document_no' => 'A', 'title' => '',
             'document_type' => 'drawing', 'reference_revision_id' => $found[0]['value'],
         ]);
         $this->assertSame($found[0]['value'], $documents->get($doc->id)->reference_revision_id);

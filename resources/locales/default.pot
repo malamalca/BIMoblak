@@ -696,7 +696,7 @@ msgstr ""
 msgid "Other"
 msgstr ""
 
-msgid "Check the document number, title and location."
+msgid "Check the document number and title."
 msgstr ""
 
 msgid "Enter a document number."
@@ -732,10 +732,7 @@ msgstr ""
 msgid "Responsible designer"
 msgstr ""
 
-msgid "Location"
-msgstr ""
-
-msgid "e.g. ground floor, north facade, building A"
+msgid "Additional settings"
 msgstr ""
 
 msgid "Source document"
@@ -765,7 +762,7 @@ msgstr ""
 msgid "Clear filters"
 msgstr ""
 
-msgid "Number, title or location"
+msgid "Number or title"
 msgstr ""
 
 msgid "All disciplines"
@@ -1763,4 +1760,139 @@ msgid "Overlap"
 msgstr ""
 
 msgid "Filter by model or element"
+msgstr ""
+
+msgid "Check the document number rules."
+msgstr ""
+
+msgid "Check the document number rule: {0}"
+msgstr ""
+
+msgid "Number {0} must have the form {1}."
+msgstr ""
+
+msgid "{0} is not an allowed code for {1}."
+msgstr ""
+
+msgid "Number {0} already belongs to another document."
+msgstr ""
+
+msgid "Enter the classification ({0})."
+msgstr ""
+
+msgid "Check the classification."
+msgstr ""
+
+msgid "Classification"
+msgstr ""
+
+msgid "Document numbers and classification"
+msgstr ""
+
+msgid "Optional. Checked on every submission. Enter one part of the number per line with its allowed codes. Use # for one digit and * for any value."
+msgstr ""
+
+msgid "Parts of the document number"
+msgstr ""
+
+msgid "Project: VILA\nDiscipline: ARC, STR\nType: DR, M3\nNumber: ####"
+msgstr ""
+
+msgid "Separator"
+msgstr ""
+
+msgid "Classification system"
+msgstr ""
+
+msgid "Handovers"
+msgstr ""
+
+msgid "New handover"
+msgstr ""
+
+msgid "Handover title"
+msgstr ""
+
+msgid "Client or their representative"
+msgstr ""
+
+msgid "Client"
+msgstr ""
+
+msgid "Choose"
+msgstr ""
+
+msgid "Requirements and acceptance criteria"
+msgstr ""
+
+msgid "Published revisions"
+msgstr ""
+
+msgid "Approve and hand over"
+msgstr ""
+
+msgid "This stage has no published revisions."
+msgstr ""
+
+msgid "Add the client to the project as a reviewer of this stage."
+msgstr ""
+
+msgid "Awaiting the client"
+msgstr ""
+
+msgid "Accepted"
+msgstr ""
+
+msgid "Approved"
+msgstr ""
+
+msgid "Client comment"
+msgstr ""
+
+msgid "Revisions"
+msgstr ""
+
+msgid "No longer published"
+msgstr ""
+
+msgid "Comment (required for rejection)"
+msgstr ""
+
+msgid "Accept"
+msgstr ""
+
+msgid "No handovers to display."
+msgstr ""
+
+msgid "Enter a handover title."
+msgstr ""
+
+msgid "Select at least one published revision."
+msgstr ""
+
+msgid "Choose a decision."
+msgstr ""
+
+msgid "Enter the reason for rejection."
+msgstr ""
+
+msgid "Some revisions are no longer published. Reject this handover and request a new one."
+msgstr ""
+
+msgid "This handover already has a decision."
+msgstr ""
+
+msgid "Enter at most 4000 characters."
+msgstr ""
+
+msgid "Choose the client or their representative."
+msgstr ""
+
+msgid "Handover approved."
+msgstr ""
+
+msgid "Decision saved."
+msgstr ""
+
+msgid "The decision is final."
 msgstr ""

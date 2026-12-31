@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Lib\LinkedDocuments;
+use App\Lib\NamingException;
 use App\Lib\StorageException;
 use Cake\Event\EventInterface;
 use Cake\Http\Exception\ForbiddenException;
@@ -124,6 +125,9 @@ abstract class SourceController extends PortalController
             } catch (StorageException $e) {
                 if ($background) {
                     return $this->response->withStatus(409);
+                }
+                if ($e instanceof NamingException) {
+                    return $this->correctNaming($id, $e);
                 }
                 $this->Flash->error($e->getMessage());
             }

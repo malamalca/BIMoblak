@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Lib\NamingException;
 use App\Lib\Register;
 use App\Lib\Storage\StorageInterface;
 use App\Lib\StorageException;
@@ -48,6 +49,8 @@ class RevisionsController extends PortalController
             $this->Flash->success(__('Revision submitted for review.'));
 
             return $this->redirect(['controller' => 'Reviews', 'action' => 'review', $id, $revision->id]);
+        } catch (NamingException $e) {
+            return $this->correctNaming($id, $e);
         } catch (StorageException $e) {
             $this->Flash->error($e->getMessage());
 
@@ -90,6 +93,8 @@ class RevisionsController extends PortalController
             $this->Flash->success(__('Revision submitted for review.'));
 
             return $this->redirect(['controller' => 'Reviews', 'action' => 'review', $id, $revision->id]);
+        } catch (NamingException $e) {
+            return $this->correctNaming($id, $e);
         } catch (StorageException $e) {
             $this->Flash->error($e->getMessage());
 

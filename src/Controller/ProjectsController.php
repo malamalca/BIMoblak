@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Lib\Location;
+use App\Lib\NamingRules;
 use App\Lib\Register;
 use App\Lib\StageLayout;
 use App\Lib\Storage\StorageInterface;
@@ -102,11 +103,22 @@ class ProjectsController extends PortalController
             $project->owner_id ?? $admin->company_id ?? (string)$this->request->getQuery('company'),
         );
         if ($this->request->is('post')) {
-            $table->patchEntity($project, [
+            $data = [
                 'no' => $this->field('no'), 'title' => $this->field('title'),
                 'active' => $this->field('active') !== '0',
-            ]);
+            ];
+            if ($this->request->getData('retain_until') !== null) {
+                $data['retain_until'] = $this->field('retain_until');
+            }
+            $retained = $project->retained() ? $project->retain_until : null;
+            $table->patchEntity($project, $data);
             $project->owner_id = $company->id;
+            // Only a system administrator can correct a date that is too late.
+            $until = $project->get('retain_until');
+            $shortened = $retained && (!$until || $until->lessThan($retained));
+            if ($shortened && !$admin->isSystem()) {
+                $project->setError('retain_until', 'Rok hrambe še teče. Lahko ga samo podaljšate.');
+            }
             if ($table->save($project)) {
                 $this->Flash->success('Projekt je shranjen.');
 
@@ -147,6 +159,11 @@ class ProjectsController extends PortalController
     {
         $this->request->allowMethod('post');
         $project = $this->project($id);
+        if ($project->retained()) {
+            $this->Flash->error('Rok hrambe še teče. Projekt ni izbrisan.');
+
+            return $this->redirect(['action' => 'view', $id]);
+        }
         if ($this->field('confirm_no') !== $project->no) {
             $this->Flash->error('Oznaka projekta se ne ujema. Projekt ni izbrisan.');
 
@@ -280,11 +297,17 @@ class ProjectsController extends PortalController
                     $statuses = (array)$this->request->getData('status', []);
                     $independent = $this->request->getData('independent_review', (int)$space?->independent_review);
                     $independent = (string)$independent === '1';
+                    $fields = $this->request->getData('number_fields');
+                    $naming = $fields === null ? null : NamingRules::parse(
+                        $this->request->getData('number_separator'),
+                        $fields,
+                        $this->request->getData('classification_system'),
+                    );
                     if ($space) {
-                        $register->updateStages($space, $codes, (array)$selection, $statuses, $independent);
+                        $register->updateStages($space, $codes, (array)$selection, $statuses, $independent, $naming);
                     } else {
                         $folder = (string)$this->request->getData('folder');
-                        $register->link($id, $folder, $codes, $selection, $statuses, $independent);
+                        $register->link($id, $folder, $codes, $selection, $statuses, $independent, $naming);
                     }
                 });
                 $this->Flash->success($space

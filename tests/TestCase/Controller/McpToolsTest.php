@@ -133,6 +133,7 @@ class McpToolsTest extends CdeTestCase
         $this->cdeCall('register_cde_document', $file + $write);
         $docs = $this->cdeCall('list_cde_documents', $stage);
         $doc = ['document_id' => $docs['items'][0]['document_id']];
+        $this->assertArrayNotHasKey('location', $docs['items'][0]['metadata']);
         $this->assertSame(0, $this->cdeCall('get_cde_document', $doc)['edit_version']);
         $update = $doc + ['edit_version' => 0, 'title' => 'Test drawing'];
         $this->cdeCall('update_cde_document', $update + $write);

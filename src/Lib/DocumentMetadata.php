@@ -42,7 +42,8 @@ final class DocumentMetadata
      */
     public static function defaults(string $path): array
     {
-        $stem = pathinfo($path, PATHINFO_FILENAME);
+        $stem = trim(pathinfo($path, PATHINFO_FILENAME));
+        [$number, $title] = self::splitFilename($stem);
         $type = match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
             'ifc', 'ifczip', 'pln', 'rvt' => 'model',
             'dwg', 'dxf' => 'drawing',
@@ -50,9 +51,32 @@ final class DocumentMetadata
         };
 
         return [
-            'document_no' => mb_substr($stem, 0, 100), 'title' => '', 'document_type' => $type,
-            'location' => '', 'responsible_id' => null, 'source_document_id' => null, 'reference_revision_id' => null,
+            'document_no' => mb_substr($number, 0, 100), 'title' => mb_substr($title, 0, 255), 'document_type' => $type,
+            'classification' => '', 'responsible_id' => null, 'source_document_id' => null,
+            'reference_revision_id' => null,
         ];
+    }
+
+    /**
+     * Prefer an explicit separator. A space or underscore alone needs a number-like first word.
+     * Digits after an underscore mean that it separates code fields, so the whole name stays a number.
+     * Keep internal hyphens in project codes and any further separators in the title.
+     *
+     * @return array{string, string}
+     */
+    private static function splitFilename(string $stem): array
+    {
+        if (preg_match('/^(.+?)\h+[-–—]\h+(.+)$/u', $stem, $parts)) {
+            return [$parts[1], $parts[2]];
+        }
+        if (
+            preg_match('/^([\p{L}\d.-]+)(?:\h+|_+(?=\D*$))([\p{L}\d].*)$/u', $stem, $parts) &&
+            preg_match('/\d/', $parts[1])
+        ) {
+            return [$parts[1], str_replace('_', ' ', $parts[2])];
+        }
+
+        return [$stem, ''];
     }
 
     /**
@@ -61,8 +85,18 @@ final class DocumentMetadata
     public static function current(EntityInterface $doc): array
     {
         $values = self::defaults($doc->path);
+        // Earlier registrations used the entire filename stem until the first manual edit.
+        $oldDefault = $doc->edit_version === 0 && !$doc->source_link && !$doc->origin_revision_id &&
+            ($doc->title ?? '') === '' &&
+            $doc->document_no === mb_substr(pathinfo($doc->path, PATHINFO_FILENAME), 0, 100);
+        if ($doc->document_no !== null && !$oldDefault) {
+            $values['document_no'] = $doc->document_no;
+            $values['title'] = $doc->title ?? '';
+        }
         foreach ($values as $key => $default) {
-            $values[$key] = $doc->get($key) ?? $default;
+            if (!in_array($key, ['document_no', 'title'], true)) {
+                $values[$key] = $doc->get($key) ?? $default;
+            }
         }
 
         return self::withoutDuplicateTitle($values);
@@ -73,7 +107,10 @@ final class DocumentMetadata
      */
     public static function submitted(EntityInterface $revision): array
     {
-        return self::withoutDuplicateTitle($revision->document_metadata ?? self::defaults($revision->storage_path));
+        $metadata = $revision->document_metadata ?? self::defaults($revision->storage_path);
+        unset($metadata['location']);
+
+        return self::withoutDuplicateTitle($metadata);
     }
 
     /**
@@ -107,10 +144,10 @@ final class DocumentMetadata
         array $current = [],
     ): array {
         $result = [];
-        foreach (['document_no' => 100, 'title' => 255, 'location' => 255] as $field => $limit) {
+        foreach (['document_no' => 100, 'title' => 255] as $field => $limit) {
             $value = $data[$field] ?? '';
             if (!is_string($value) || mb_strlen(trim($value)) > $limit || preg_match('/[\x00-\x1f\x7f]/', $value)) {
-                throw new StorageException(__('Check the document number, title and location.'));
+                throw new StorageException(__('Check the document number and title.'));
             }
             $result[$field] = trim($value);
         }
@@ -122,6 +159,13 @@ final class DocumentMetadata
             throw new StorageException(__('Choose a document type.'));
         }
         $result['document_type'] = $type;
+        if (array_key_exists('classification', $data)) {
+            $value = $data['classification'];
+            if (!is_string($value) || mb_strlen(trim($value)) > 64 || preg_match('/[\x00-\x1f\x7f]/', $value)) {
+                throw new StorageException(__('Check the classification.'));
+            }
+            $result['classification'] = trim($value);
+        }
         $choices = [
             'responsible_id' => $people,
             'source_document_id' => $sources,

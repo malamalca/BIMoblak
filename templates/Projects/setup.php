@@ -2,9 +2,11 @@
 declare(strict_types=1);
 
 use App\Lib\CdeRole;
+use App\Lib\NamingRules;
 use App\Lib\StageLayout;
 
 /** @var \App\View\AppView $this */
+$naming = NamingRules::values($space?->naming);
 $saved = $stages + ($space->disabled_stages ?? []);
 $templates = array_replace(CdeRole::stages(), array_map(fn($stage) => $stage['folder'], $saved));
 $disciplines = CdeRole::disciplines($saved);
@@ -53,6 +55,28 @@ foreach ($folders as $path) {
         'type' => 'checkbox', 'checked' => (bool)($space->independent_review ?? false),
         'label' => __('Require someone other than the submitter to approve sharing and publication'),
     ]) ?>
+    <details class="naming"<?= $space?->naming ? ' open' : '' ?>>
+        <summary>+ <?= h(__('Document numbers and classification')) ?></summary>
+        <p>
+            <?= h(__(
+                'Optional. Checked on every submission. Enter one part of the number per line with its allowed ' .
+                'codes. Use # for one digit and * for any value.',
+            )) ?>
+        </p>
+        <?= $this->Form->control('number_fields', [
+            'type' => 'textarea', 'rows' => 6, 'label' => __('Parts of the document number'),
+            'default' => $naming['number_fields'],
+            'placeholder' => __("Project: VILA\nDiscipline: ARC, STR\nType: DR, M3\nNumber: ####"),
+        ]) ?>
+        <?= $this->Form->control('number_separator', [
+            'label' => __('Separator'), 'options' => ['-' => '-', '_' => '_', '.' => '.'],
+            'default' => $naming['number_separator'],
+        ]) ?>
+        <?= $this->Form->control('classification_system', [
+            'label' => __('Classification system'), 'maxlength' => 64, 'required' => false,
+            'default' => $naming['classification_system'], 'placeholder' => 'CC-SI',
+        ]) ?>
+    </details>
     <div class="stage-list">
         <?php foreach ($templates as $code => $folder) : ?>
             <fieldset class="stage-row">

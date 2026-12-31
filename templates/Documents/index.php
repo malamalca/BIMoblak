@@ -22,6 +22,9 @@ if (!$viewer) {
     $tabs['shared'] = __('Shared');
 }
 $tabs['published'] = $viewer ? __('Authorized for construction') : __('Published');
+if (!$viewer) {
+    $tabs['handovers'] = __('Handovers') . (empty($handoverCount) ? '' : ' (' . $handoverCount . ')');
+}
 $register = [
     'catalog' => __('Documents'),
     'activity' => __('Revision history'),
@@ -85,6 +88,8 @@ $activeDisciplines = $stage === null ? [] : $stages[$stage]['disciplines'];
     <?= $this->element('feed', compact('id', 'url')) ?>
 <?php elseif ($tab === 'annotations') : ?>
     <?= $this->element('annotation_list', compact('id', 'url')) ?>
+<?php elseif ($tab === 'handovers') : ?>
+    <?= $this->element('handovers', compact('id')) ?>
 <?php elseif ($tab === 'catalog') : ?>
     <?= $this->element('catalog', compact('id', 'url', 'activeDisciplines')) ?>
 <?php elseif (in_array($tab, ['documents', 'models', 'trash'], true)) : ?>

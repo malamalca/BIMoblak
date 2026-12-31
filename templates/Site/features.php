@@ -2,9 +2,9 @@
 declare(strict_types=1);
 
 /** @var \App\View\AppView $this */
-$this->assign('title', 'Funkcije');
-$this->assign('description', 'Register dokumentov, pregledi s pripombami, modeli IFC, pogled za gradbišče in povezava '
-    . 'z vašo shrambo.');
+$this->assign('title', 'Funkcije CDE za BIM projekte');
+$this->assign('description', 'Kaj zna CDE za BIM projekte: register dokumentov, pregledi s pripombami BCF, modeli IFC '
+    . 'v brskalniku, pogled za gradbišče in povezava z vašo shrambo.');
 $groups = [
     ['idp', 'Register dokumentov', [
         'Ena oznaka, vse revizije' => 'Dokument ima številko, naziv, lokacijo in odgovornega projektanta. Ko '
@@ -60,7 +60,8 @@ $groups = [
 ?>
 <section class="page lead">
     <h1>Od oddaje načrta do potrditve za gradnjo</h1>
-    <p>Vse funkcije so vključene pri samostojnem in pri našem gostovanju.</p>
+    <p>BIMoblak je skupno podatkovno okolje (CDE) za BIM projekte. Vse funkcije so vključene pri
+        samostojnem in pri našem gostovanju.</p>
 </section>
 <?php foreach ($groups as [$color, $title, $items]) : ?>
     <section class="group">

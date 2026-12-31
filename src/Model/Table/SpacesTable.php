@@ -16,6 +16,7 @@ class SpacesTable extends Table
         parent::initialize($config);
         $this->setTable('cde_spaces');
         $this->getSchema()->setColumnType('stages', 'json');
+        $this->getSchema()->setColumnType('naming', 'json');
         $this->getSchema()->setColumnType('disabled_stages', 'json');
         $this->getSchema()->setColumnType('smb_report', 'json');
         $this->getSchema()->setColumnType('integrity_report', 'json');

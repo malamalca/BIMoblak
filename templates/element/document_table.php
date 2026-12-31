@@ -32,7 +32,7 @@ $register = in_array($tab, ['catalog', 'activity', 'archive'], true);
         $name = DocumentMetadata::label($meta);
         $designer = $names[$meta['responsible_id'] ?? ''] ?? null;
         $format = $linked ? 'BC' : strtoupper(pathinfo($path, PATHINFO_EXTENSION));
-        $attributes = [$row['discipline'], $types[$meta['document_type']], $meta['location']];
+        $attributes = [$row['discipline'], $types[$meta['document_type']]];
         if (!in_array(pathinfo($path, PATHINFO_FILENAME), [$meta['document_no'], $meta['title']], true)) {
             $attributes[] = basename($path);
         }

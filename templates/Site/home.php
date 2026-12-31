@@ -2,12 +2,18 @@
 declare(strict_types=1);
 
 /** @var \App\View\AppView $this */
-$this->assign('title', 'Projektna dokumentacija od IDZ do PID');
-$this->assign('description', 'Načrti, modeli in popisi vseh faz na enem mestu, z revizijami, pregledi in potrditvijo '
-    . 'za gradnjo. Datoteke ostanejo v vaši shrambi.');
+$this->assign('title', 'CDE za BIM projekte, skupno podatkovno okolje');
+$this->assign('description', 'BIMoblak je skupno podatkovno okolje (common data environment, CDE) za BIM projekte: '
+    . 'modeli IFC, načrti in popisi z revizijami, pregledi in potrditvijo za gradnjo.');
 $stages = [
     'IDZ' => 'Idejna zasnova', 'IDP' => 'Idejni projekt', 'DPP' => 'Projektni pogoji', 'DGD' => 'Gradbeno dovoljenje',
     'PZR' => 'Razpis', 'PZI' => 'Gradnja', 'PID' => 'Izvedena dela',
+];
+$states = [
+    ['V pripravi', 'WIP', 'Projektanti delajo v mapi faze. Ko je načrt pripravljen, ga oddajo v pregled.'],
+    ['V skupni rabi', 'Shared', 'Pregledovalec je revizijo odobril. Druge stroke jo uporabijo pri svojem delu.'],
+    ['Objavljeno', 'Published', 'Vodja projekta je revizijo objavil za določen namen, na primer za gradnjo.'],
+    ['Arhiv', 'Archive', 'Prejšnje revizije ostanejo na voljo skupaj s pripombami in odločitvami.'],
 ];
 $documents = [
     ['A.02 Tloris pritličja', 'R03', 'Objavljeno'],
@@ -18,9 +24,9 @@ $documents = [
 ?>
 <section class="hero">
     <div class="intro">
-        <h1>Vsa projektna <br>dokumentacija <br>od IDZ do PID</h1>
-        <p>Načrti, modeli in popisi vseh faz na enem mestu, z revizijami, pregledi in potrditvijo za gradnjo.
-            Datoteke ostanejo v vaši shrambi.</p>
+        <h1>CDE za BIM projekte <br>od IDZ do PID</h1>
+        <p>BIMoblak je skupno podatkovno okolje za modele, načrte in popise vseh faz. Vodi revizije, preglede in
+            potrditve za gradnjo, datoteke pa ostanejo v vaši shrambi.</p>
         <?= $this->Html->link('Začni uporabljati', ['controller' => 'Site', 'action' => 'pricing'], [
             'class' => 'button',
         ]) ?>
@@ -28,6 +34,20 @@ $documents = [
     <ol class="steps" aria-label="Faze projekta">
         <?php foreach ($stages as $code => $label) : ?>
             <li class="<?= h(strtolower($code)) ?>"><strong><?= h($code) ?></strong> <span><?= h($label) ?></span></li>
+        <?php endforeach; ?>
+    </ol>
+</section>
+
+<section class="band states">
+    <h2 class="large">V CDE ima vsaka revizija jasno stanje</h2>
+    <p>Skupno podatkovno okolje, angleško <span lang="en">common data environment</span> (CDE), je prostor, v katerem
+        ekipa BIM projekta deli, pregleduje in objavlja modele ter dokumentacijo.</p>
+    <ol class="columns">
+        <?php foreach ($states as [$name, $term, $text]) : ?>
+            <li>
+                <h3><?= h($name) ?> <span lang="en"><?= h($term) ?></span></h3>
+                <p><?= h($text) ?></p>
+            </li>
         <?php endforeach; ?>
     </ol>
 </section>
@@ -104,6 +124,6 @@ $documents = [
 </section>
 
 <section class="page">
-    <h2 class="large">Enake funkcije, izberete samo gostovanje</h2>
+    <h2 class="large">Enak CDE, izberete samo gostovanje</h2>
     <?= $this->element('plans') ?>
 </section>

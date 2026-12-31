@@ -3,8 +3,9 @@ declare(strict_types=1);
 
 /** @var \App\View\AppView $this */
 /** @var array<string, string> $site */
-$this->assign('title', 'Namestitev');
-$this->assign('description', 'Kaj potrebujete za BIMoblak na svojem strežniku in kako ga namestite.');
+$this->assign('title', 'Namestitev CDE na svoj strežnik');
+$this->assign('description', 'Kako na svoj strežnik namestite BIMoblak, odprtokodno skupno podatkovno okolje (CDE) za '
+    . 'BIM projekte.');
 $docs = $site['source'] . '/blob/main/';
 ?>
 <section class="page lead">

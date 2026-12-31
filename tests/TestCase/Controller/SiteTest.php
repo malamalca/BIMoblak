@@ -24,7 +24,9 @@ class SiteTest extends TestCase
     public static function pages(): array
     {
         return [
-            ['/', 'od IDZ do PID'], ['/funkcije', 'Register dokumentov'], ['/cenik', 'na mesec na podjetje, brez DDV'],
+            ['/', '<title>CDE za BIM projekte, skupno podatkovno okolje'],
+            ['/', 'common data environment'], ['/funkcije', 'skupno podatkovno okolje (CDE) za BIM projekte'],
+            ['/cenik', 'na mesec na podjetje, brez DDV'],
             ['/namestitev', 'migrations migrate'], ['/zasebnost', 'bimoblak_csrf'],
         ];
     }

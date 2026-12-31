@@ -130,7 +130,7 @@ final class CdeMcpEvents implements EventListenerInterface
         $tools[] = new CdeTool('register_cde_document', 'Assign a permanent ID to a WIP file.', $file, write: true);
         $tools[] = new CdeTool('update_cde_document', 'Edit selected metadata fields or relink a moved WIP file. '
             . 'Use an empty string to clear a link.', $doc + ['edit_version' => $int], [
-                'document_no' => $str, 'title' => $str, 'location' => $str, 'path' => $str,
+                'document_no' => $str, 'title' => $str, 'classification' => $str, 'path' => $str,
                 'document_type' => $str + ['enum' => array_keys(DocumentMetadata::types())],
                 'responsible_id' => $str, 'source_document_id' => $str, 'reference_revision_id' => $str,
             ], write: true);
@@ -298,14 +298,19 @@ final class CdeMcpEvents implements EventListenerInterface
         $tools[] = new CdeTool(
             'configure_cde_space',
             'Link an available folder or edit stages by settings version. '
-            . 'Omitted stages remain unchanged. Set enabled=false to disable a stage.',
+            . 'Omitted stages remain unchanged. Set enabled=false to disable a stage. number_fields has one part of '
+            . 'the document number per line, such as Discipline: ARC, STR. In a code # is one digit and * any value. '
+            . 'Numbers and classification are checked on submission. Empty values remove the rules.',
             $project + ['version' => $str, 'stages' => ['type' => 'array', 'items' => [
                 'type' => 'object', 'required' => ['code'], 'properties' => [
                     'code' => $str, 'enabled' => $bool, 'disciplines' => ['type' => 'array', 'items' => $str],
                     'status' => $str + ['enum' => ['planned', 'active', 'hold', 'completed']],
                 ],
             ]]],
-            ['folder' => $str, 'independent_review' => $bool],
+            [
+                'folder' => $str, 'independent_review' => $bool, 'number_fields' => $str,
+                'number_separator' => $str + ['enum' => ['-', '_', '.']], 'classification_system' => $str,
+            ],
             write: true,
             external: true,
             admin: true,

@@ -6,6 +6,7 @@ namespace App\Test\TestCase\Controller;
 use App\Model\Table\ProjectsTable;
 use App\Test\TestCase\RenderedFormTrait;
 use Cake\Event\EventInterface;
+use Cake\I18n\Date;
 use Cake\I18n\DateTime;
 use Cake\Utility\Text;
 use Dom\HTMLDocument;
@@ -90,6 +91,59 @@ class ProjectLifecycleTest extends CdeTestCase
         $this->assertFalse($this->fetchTable('Projects')->exists(['id' => self::PROJECT]));
     }
 
+    public function testRetentionDateBlocksDeletion(): void
+    {
+        $projects = $this->fetchTable(ProjectsTable::class);
+        $today = Date::today();
+        $edit = '/projects/edit/' . self::PROJECT;
+        $view = '/projects/view/' . self::PROJECT;
+        $remove = '/projects/delete/' . self::PROJECT;
+        $data = ['no' => '2022-02', 'title' => 'Second Project Title', 'active' => '1'];
+        $retain = fn(string $date) => $this->post($edit, $data + ['retain_until' => $date]);
+        $saved = static fn() => $projects->get(self::PROJECT)->retain_until?->format('Y-m-d');
+        $this->login(USER_ADMIN);
+        $this->get($edit);
+        $this->submitRenderedForm('form[action*="/projects/edit/"]', $data + ['retain_until' => $today->format('Y-m-d')]);
+        $this->assertRedirect($view);
+        $this->assertSame($today->format('Y-m-d'), $saved());
+        $this->enableSecurityToken();
+
+        // The last day still counts, also when the project is archived or a stale page asks for deletion.
+        $this->post('/projects/archive/' . self::PROJECT);
+        $this->get($view);
+        $this->assertResponseContains('Hramba do ' . $today->i18nFormat('d. M. yyyy'));
+        $this->assertResponseNotContains('/projects/delete/');
+        $this->post($remove, ['confirm_no' => '2022-02']);
+        $this->assertRedirect($view);
+        $stale = $projects->get(self::PROJECT);
+        $stale->retain_until = null;
+        $this->assertFalse($projects->deleteProject($stale));
+        $this->assertTrue($projects->exists(['id' => self::PROJECT]));
+
+        // A company administrator can only extend a running date.
+        $later = $today->addYears(10)->format('Y-m-d');
+        $retain($later);
+        $this->assertSame($later, $saved());
+        foreach (['', $today->format('Y-m-d'), $today->subDays(1)->format('Y-m-d'), 'jutri', '2026-02-31'] as $date) {
+            $retain($date);
+            $this->assertResponseOk();
+            $this->assertSame($later, $saved(), $date);
+        }
+        $this->post($edit, ['title' => 'Nov naziv'] + $data);
+        $this->assertRedirect($view);
+        $this->assertSame($later, $saved());
+
+        // A system administrator can correct a wrong date.
+        $this->fetchTable('Users')->updateAll(['role' => 'system', 'company_id' => null], ['id' => USER_ADMIN]);
+        $this->login(USER_ADMIN);
+        $retain($today->subDays(1)->format('Y-m-d'));
+        $this->assertRedirect($view);
+        $this->get($view);
+        $this->assertResponseContains('/projects/delete/');
+        $this->post($remove, ['confirm_no' => '2022-02']);
+        $this->assertFalse($projects->exists(['id' => self::PROJECT]));
+    }
+
     public function testFailedProjectDeleteRestoresDependentRows(): void
     {
         $this->link();
@@ -133,6 +187,9 @@ class ProjectLifecycleTest extends CdeTestCase
             'project_id' => self::PROJECT, 'stage' => 'DGD', 'revision_id' => $revision->id,
             'actor_id' => USER_ADMIN, 'created' => DateTime::now(),
         ]));
+        /** @var \App\Model\Table\HandoversTable $handovers */
+        $handovers = $this->fetchTable('Handovers');
+        $handovers->approve(self::PROJECT, 'PZI', 'PZI', null, [$revision->id], USER_COMMON, USER_ADMIN);
         $sources = $this->fetchTable('SourceLinks');
         $source = $sources->saveOrFail($sources->newEntity([
             'id' => Text::uuid(), 'source_project' => Text::uuid(), 'actor_id' => USER_ADMIN, 'credential' => 'test',
@@ -142,7 +199,7 @@ class ProjectLifecycleTest extends CdeTestCase
         $this->post('/projects/archive/' . self::PROJECT);
         $tables = [
             'ProjectsUsers', 'Entries', 'Documents', 'Revisions', 'ActivityLogs', 'ReviewEvents',
-            'Notifications', 'SmbAssignments', 'StageLinks', 'SourceLinks',
+            'Notifications', 'SmbAssignments', 'StageLinks', 'SourceLinks', 'Handovers',
         ];
         foreach ($tables as $table) {
             $this->assertGreaterThan(0, $this->fetchTable($table)->find()->count(), $table);

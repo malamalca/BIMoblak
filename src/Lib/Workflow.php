@@ -98,7 +98,7 @@ final class Workflow
             $id = $revision->document->project_id;
             $doc = $this->register($id, $stage, $path, $actor, true);
             $meta = DocumentMetadata::submitted($revision);
-            $fields = array_flip(['document_no', 'title', 'document_type', 'location']);
+            $fields = array_flip(['document_no', 'title', 'document_type', 'classification']);
             $doc->patch(array_intersect_key($meta, $fields));
             $doc->origin_revision_id = $revision->id;
             $table->saveOrFail($doc);
@@ -164,6 +164,13 @@ final class Workflow
                 'project_id' => $entry->project_id, 'path_key' => hash('sha256', $entry->stage . '/' . $entry->path),
             ])->first();
             $this->previousRevision($known, $entry, $code, $reissue);
+            $naming = new NamingRules();
+            $rules = $naming->load($entry->project_id);
+            if ($rules) {
+                // Register the file before the check, so a refused submission has a card to correct.
+                $known ??= $this->register($entry->project_id, $entry->stage, $entry->path, $author);
+                $naming->submission($known, $rules);
+            }
             $staged = $this->projectRoot . '/_CDE_STORAGE/_STAGING/' . str_replace('-', '', Text::uuid()) . '/' .
                 basename($known ? self::destination($known, $stage) : $entry->path);
             $this->station->uploadStream(dirname($staged), basename($staged), $stream, true);
@@ -182,8 +189,12 @@ final class Workflow
                 $reissue,
                 $author,
                 $reviewer,
+                $naming,
+                $rules,
             ): EntityInterface {
+                $rules = $rules ? $naming->load($entry->project_id, true) : [];
                 $doc = $this->register($entry->project_id, $entry->stage, $entry->path, $author);
+                $metadata = $naming->submission($doc, $rules);
                 // Another submission may have finished during the transfer.
                 $this->previousRevision($doc, $entry, $code, $reissue);
                 $target = self::destination($doc, $stage);
@@ -217,7 +228,7 @@ final class Workflow
                     'size' => $entry->size, 'mtime' => $entry->mtime, 'checksum' => $entry->checksum,
                     'author_id' => $author, 'created' => DateTime::now(), 'purpose' => $purpose,
                     'purpose_code' => $code,
-                    'document_metadata' => DocumentMetadata::current($doc), 'reviewer_id' => $reviewer,
+                    'document_metadata' => $metadata, 'reviewer_id' => $reviewer,
                 ]);
                 $revisions->saveOrFail($revision, ['atomic' => false]);
                 (new Journal())->revision($revision->id, $author, 'submitted');

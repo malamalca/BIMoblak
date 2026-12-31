@@ -1,0 +1,193 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Test\TestCase\Controller;
+
+use App\Test\TestCase\RenderedFormTrait;
+use Cake\Datasource\EntityInterface;
+
+/** Approval of a set of revisions and the decision of the client. */
+class HandoversTest extends CdeTestCase
+{
+    use RenderedFormTrait;
+
+    private const PAGE = '/handovers/index/' . self::PROJECT . '?stage=PZI';
+    private const APPROVE = '/handovers/approve/' . self::PROJECT . '/';
+    private const DECIDE = '/handovers/decide/' . self::PROJECT . '/';
+
+    private function member(string $role = 'reviewer', array $stages = ['PZI']): void
+    {
+        $this->login(USER_ADMIN);
+        $this->post('/projects/user/' . self::PROJECT . '/' . USER_COMMON, [
+            'cde_role' => $role, 'cde_stages' => $stages, 'cde_discipline' => 'ARC',
+        ]);
+        $this->assertRedirect();
+    }
+
+    private function publish(string $path): EntityInterface
+    {
+        $this->login(USER_ADMIN);
+        $this->post('/revisions/submit-working/' . self::PROJECT . '/PZI', [
+            'path' => $path, 'size' => '4', 'mtime' => '500', 'purpose' => 'tender',
+        ]);
+        $revisions = $this->fetchTable('Revisions');
+        $revision = $revisions->find()->contain(['Documents'])->where(['Documents.path' => $path])
+            ->orderByDesc('Revisions.number')->firstOrFail();
+        $release = '/revisions/release/' . self::PROJECT . '/' . $revision->id;
+        $this->post($release . '/shared');
+        $this->post($release . '/published');
+        $this->assertNotNull($revisions->get($revision->id)->published_at);
+
+        return $revision;
+    }
+
+    private function approve(array $revisions, array $changes = []): ?EntityInterface
+    {
+        $this->login(USER_ADMIN);
+        $this->post(self::APPROVE . 'PZI', $changes + [
+            'title' => 'PZI za razpis', 'criteria' => "EIR 4.2\n<b>PDF</b>", 'client_id' => USER_COMMON,
+            'revisions' => array_column($revisions, 'id'),
+        ]);
+
+        return $this->fetchTable('Handovers')->find()->orderByDesc('approved')->first();
+    }
+
+    public function testApprovalAndAcceptance(): void
+    {
+        $this->link();
+        $this->get(self::PAGE);
+        $this->assertResponseContains(__('This stage has no published revisions.'));
+        $plan = $this->publish('ARC/Plan.pdf');
+        $model = $this->publish('STR/Frame.ifc');
+        $this->login(USER_ADMIN);
+        $this->get(self::PAGE);
+        $this->assertResponseContains(__('Add the client to the project as a reviewer of this stage.'));
+        $this->member();
+        $this->get(self::PAGE);
+        $this->assertResponseOk();
+        // The rendered form also proves that the signed fields match.
+        $this->submitRenderedForm('form[action*="/handovers/approve/"]', [
+            'title' => 'PZI za razpis', 'criteria' => "EIR 4.2\n<b>PDF</b>", 'client_id' => USER_COMMON,
+            'revisions' => [$plan->id, $model->id],
+        ]);
+        $this->assertRedirect(self::PAGE);
+        $handover = $this->fetchTable('Handovers')->find()->firstOrFail();
+        $this->assertSame([$plan->id, $model->id], $handover->revisions);
+        $this->assertSame(USER_ADMIN, $handover->approved_by);
+        $this->assertNull($handover->decision);
+
+        // The approver sees the record but cannot decide for the client.
+        $this->get(self::PAGE);
+        $this->assertResponseContains('&lt;b&gt;PDF&lt;/b&gt;');
+        $this->assertResponseNotContains('/handovers/decide/');
+        $this->enableSecurityToken();
+        $this->post(self::DECIDE . $handover->id, ['decision' => 'accepted']);
+        $this->assertResponseCode(403);
+
+        $this->login(USER_COMMON);
+        $this->get('/documents/index/' . self::PROJECT . '?stage=PZI&tab=shared');
+        $this->assertResponseContains(__('Handovers') . ' (1)');
+        $this->get(self::PAGE);
+        $this->assertResponseNotContains('/handovers/approve/');
+        $this->assertResponseContains('/reviews/review/' . self::PROJECT . '/' . $plan->id);
+        $this->submitRenderedForm('form[action*="/handovers/decide/"]', ['decision' => 'accepted', 'comment' => '']);
+        $this->assertRedirect(self::PAGE);
+        $saved = $this->fetchTable('Handovers')->get($handover->id);
+        $this->assertSame('accepted', $saved->decision);
+        $this->assertNotNull($saved->decided);
+
+        // The decision is final and a new revision leaves the record unchanged.
+        $this->enableSecurityToken();
+        $this->post(self::DECIDE . $handover->id, ['decision' => 'rejected', 'comment' => 'Pozno']);
+        $this->assertEquals($saved, $this->fetchTable('Handovers')->get($handover->id));
+        $this->contents[self::ROOT . '/ARC/Plan.pdf'] = 'next';
+        $next = $this->publish('ARC/Plan.pdf');
+        $this->assertSame(2, $next->number);
+        $this->login(USER_COMMON);
+        $this->get(self::PAGE);
+        $this->assertResponseContains('Plan · R01');
+        $this->assertResponseNotContains('Plan · R02');
+        $this->assertResponseContains(__('No longer published'));
+        $this->assertSame([$plan->id, $model->id], $this->fetchTable('Handovers')->get($handover->id)->revisions);
+    }
+
+    public function testRejectionNeedsReason(): void
+    {
+        $this->link();
+        $this->member();
+        $plan = $this->publish('ARC/Plan.pdf');
+        $handover = $this->approve([$plan]);
+        $this->contents[self::ROOT . '/ARC/Plan.pdf'] = 'next';
+        $next = $this->publish('ARC/Plan.pdf');
+        $handovers = $this->fetchTable('Handovers');
+        $this->login(USER_COMMON);
+        // Revision 1 has been replaced, so the approved set is no longer valid.
+        foreach ([['accepted', 'V redu'], ['rejected', ' '], ['other', 'x'], [['accepted'], 'x']] as $data) {
+            $this->post(self::DECIDE . $handover->id, ['decision' => $data[0], 'comment' => $data[1]]);
+            $this->assertRedirect(self::PAGE);
+            $this->assertNull($handovers->get($handover->id)->decision);
+        }
+        $this->post(self::DECIDE . $handover->id, ['decision' => 'rejected', 'comment' => 'Manjka prerez']);
+        $this->assertSame('Manjka prerez', $handovers->get($handover->id)->comment);
+
+        // The corrected set is a separate record with its own decision.
+        $this->approve([$next]);
+        $second = $handovers->find()->where(['decision IS' => null])->firstOrFail();
+        $this->login(USER_COMMON);
+        $this->post(self::DECIDE . $second->id, ['decision' => 'accepted']);
+        $this->assertSame('rejected', $handovers->get($handover->id)->decision);
+        $this->assertSame('accepted', $handovers->get($second->id)->decision);
+    }
+
+    public function testInvalidApprovals(): void
+    {
+        $this->link();
+        $this->member();
+        $plan = $this->publish('ARC/Plan.pdf');
+        $this->post('/revisions/submit-working/' . self::PROJECT . '/PZI', [
+            'path' => 'STR/Frame.ifc', 'size' => '4', 'mtime' => '500', 'purpose' => 'tender',
+        ]);
+        $draft = $this->fetchTable('Revisions')->find()->where(['id !=' => $plan->id])->firstOrFail();
+        foreach (
+            [
+                ['title' => ' '], ['title' => ['x']], ['title' => str_repeat('x', 256)], ['revisions' => []],
+                ['revisions' => ''], ['revisions' => [$plan->id, $draft->id]], ['revisions' => [['x']]],
+                ['client_id' => USER_ADMIN], ['client_id' => ''], ['client_id' => ['x']],
+                ['criteria' => str_repeat('x', 4001)],
+            ] as $changes
+        ) {
+            $this->assertNull($this->approve([$plan], $changes), json_encode($changes));
+            $this->assertRedirect(self::PAGE);
+        }
+        $this->post(self::APPROVE . 'XXX', ['title' => 'x']);
+        $this->assertResponseCode(403);
+        $this->login(USER_COMMON);
+        $this->post(self::APPROVE . 'PZI', ['title' => 'x']);
+        $this->assertResponseCode(403);
+        $this->assertSame(0, $this->fetchTable('Handovers')->find()->count());
+    }
+
+    public function testAccessFollowsStageAndRole(): void
+    {
+        $this->link();
+        $this->member();
+        $handover = $this->approve([$this->publish('ARC/Plan.pdf')]);
+        $this->member('reviewer', ['DGD']);
+        $this->login(USER_COMMON);
+        $this->get(self::PAGE);
+        $this->assertResponseCode(403);
+        $this->post(self::DECIDE . $handover->id, ['decision' => 'accepted']);
+        $this->assertResponseCode(403);
+        $this->member('viewer');
+        $this->login(USER_COMMON);
+        $this->get(self::PAGE);
+        $this->assertResponseCode(403);
+        $this->post(self::DECIDE . $handover->id, ['decision' => 'accepted']);
+        $this->assertResponseCode(403);
+        $this->member('contributor');
+        $this->login(USER_COMMON);
+        $this->get(self::PAGE);
+        $this->assertResponseOk();
+        $this->assertNull($this->fetchTable('Handovers')->get($handover->id)->decision);
+    }
+}

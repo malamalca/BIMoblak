@@ -22,7 +22,7 @@ foreach ($rows as $path => $item) {
     $searchable = $path;
     if ($document && $q !== '') {
         $meta = DocumentMetadata::current($document);
-        $searchable .= ' ' . $meta['document_no'] . ' ' . $meta['title'] . ' ' . $meta['location'];
+        $searchable .= ' ' . $meta['document_no'] . ' ' . $meta['title'];
     }
     if (
         ($flat && $item->is_folder) || ($tab === 'models' && !$isModel($path)) ||

@@ -5,6 +5,7 @@ use App\Lib\CdeRole;
 use App\Lib\DocumentCatalog;
 use App\Lib\DocumentMetadata;
 use App\Lib\LinkedDocuments;
+use App\Lib\NamingRules;
 use App\Lib\Viewer\IfcViewer;
 use App\Lib\Viewer\PdfViewer;
 use App\Lib\Viewer\ThumbnailInterface;
@@ -18,6 +19,8 @@ $catalog = [
     '?' => ['stage' => $stage, 'tab' => $viewer ? 'published' : 'catalog'],
 ];
 $types = DocumentMetadata::types();
+$classification = $metadata['classification'] ?? '';
+$system = $space->naming['system'] ?? '';
 $source = $metadata['source_document_id'] ?? '';
 $reference = $metadata['reference_revision_id'] ?? '';
 $latest = $rows[0] ?? null;
@@ -83,10 +86,12 @@ $loading = $preview instanceof PdfViewer ? __('Loading PDF…') : __('Loading pr
                 <dt><?= h(__('Responsible designer')) ?></dt>
                 <dd><?= h($names[$metadata['responsible_id'] ?? ''] ?? '—') ?></dd>
             </div>
+            <?php if ($classification !== '') : ?>
             <div>
-                <dt><?= h(__('Location')) ?></dt>
-                <dd><?= h($metadata['location'] !== '' ? $metadata['location'] : '—') ?></dd>
+                <dt><?= h(__('Classification')) ?></dt>
+                <dd><?= h($classification) ?></dd>
             </div>
+            <?php endif; ?>
         </dl>
         <?php if ($origin) : ?>
             <p><?= h(__('Copied from')) ?> ·
@@ -192,7 +197,8 @@ $loading = $preview instanceof PdfViewer ? __('Loading PDF…') : __('Loading pr
         </dl>
     </details>
     <?php if ($editable) : ?>
-        <details class="document-section"<?= $proposed || $this->getRequest()->is('post') ? ' open' : '' ?>>
+        <?php $open = $proposed || $this->getRequest()->is('post') || $this->getRequest()->getQuery('edit'); ?>
+        <details class="document-section"<?= $open ? ' open' : '' ?>>
             <summary><?= h($readOnly ? __('Document details') : __('Edit details')) ?></summary>
             <?= $this->Form->create(null, ['class' => 'metadata']) ?>
             <fieldset <?= $readOnly ? 'disabled' : '' ?>>
@@ -210,33 +216,46 @@ $loading = $preview instanceof PdfViewer ? __('Loading PDF…') : __('Loading pr
                     'label' => __('Document type'),
                     'options' => $types, 'default' => $metadata['document_type'],
                 ]) ?>
-                <?= $this->Form->control('responsible_id', [
-                    'label' => __('Responsible designer'),
-                    'options' => $choices($people, $metadata['responsible_id']),
-                    'empty' => '—', 'default' => $metadata['responsible_id'],
-                ]) ?>
-                <?= $this->Form->control('location', [
-                    'label' => __('Location'), 'default' => $metadata['location'], 'maxlength' => 255,
-                    'placeholder' => __('e.g. ground floor, north facade, building A'),
-                ]) ?>
-                <?php if ($isExport || $source !== '') : ?>
-                    <?= $this->Form->control('source_document_id', [
-                        'label' => __('Source document'),
-                        'options' => $choices($sources, $source), 'empty' => '—', 'default' => $source,
+                <?php if ($system !== '' || $classification !== '') : ?>
+                    <?= $this->Form->control('classification', [
+                        'label' => __('Classification') . ($system === '' ? '' : ' (' . $system . ')'),
+                        'default' => $classification, 'maxlength' => 64, 'required' => false,
                     ]) ?>
                 <?php endif; ?>
-                <?= $this->Form->control('reference_revision_id', [
-                    'label' => __('Reference revision'), 'options' => $choices($references, $reference),
-                    'empty' => '—', 'default' => $reference,
-                ]) ?>
-                <?php if (count($references) >= 50) : ?>
-                    <input type="search" hidden data-target="reference-revision-id"
-                        data-reference-search="<?= $this->Url->build([
-                            'controller' => 'Documents', 'action' => 'references', $id, $doc->id,
-                        ]) ?>" aria-label="<?= h(__('Search reference revisions')) ?>"
-                        placeholder="<?= h(__('Search reference revisions')) ?>">
-                <?php endif; ?>
             </div>
+            <?php if (!empty($space->naming['fields'])) : ?>
+                <p><small><?= h(__('Document number') . ' · ' . implode(' · ', explode(
+                    "\n",
+                    NamingRules::values($space->naming)['number_fields'],
+                )) . ' · ' . __('Separator') . ' ' . $space->naming['separator']) ?></small></p>
+            <?php endif; ?>
+            <details<?= $this->getRequest()->is('post') ? ' open' : '' ?>>
+                <summary>+ <?= h(__('Additional settings')) ?></summary>
+                <div class="metadata-fields">
+                    <?= $this->Form->control('responsible_id', [
+                        'label' => __('Responsible designer'),
+                        'options' => $choices($people, $metadata['responsible_id']),
+                        'empty' => '—', 'default' => $metadata['responsible_id'],
+                    ]) ?>
+                    <?php if ($isExport || $source !== '') : ?>
+                        <?= $this->Form->control('source_document_id', [
+                            'label' => __('Source document'),
+                            'options' => $choices($sources, $source), 'empty' => '—', 'default' => $source,
+                        ]) ?>
+                    <?php endif; ?>
+                    <?= $this->Form->control('reference_revision_id', [
+                        'label' => __('Reference revision'), 'options' => $choices($references, $reference),
+                        'empty' => '—', 'default' => $reference,
+                    ]) ?>
+                    <?php if (count($references) >= 50) : ?>
+                        <input type="search" hidden data-target="reference-revision-id"
+                            data-reference-search="<?= $this->Url->build([
+                                'controller' => 'Documents', 'action' => 'references', $id, $doc->id,
+                            ]) ?>" aria-label="<?= h(__('Search reference revisions')) ?>"
+                            placeholder="<?= h(__('Search reference revisions')) ?>">
+                    <?php endif; ?>
+                </div>
+            </details>
             <?php if (!$doc->source_link) : ?>
             <details<?= $this->getRequest()->getData('path', $proposed ?? $doc->path) !== $doc->path ? ' open' : '' ?>>
                 <summary>+ <?= h(__('Relink a moved or renamed file')) ?></summary>

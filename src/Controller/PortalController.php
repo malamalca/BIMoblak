@@ -5,11 +5,13 @@ namespace App\Controller;
 
 use App\Lib\CdeRole;
 use App\Lib\LinkedDocuments;
+use App\Lib\NamingException;
 use App\Lib\ProjectActionsTrait;
 use App\Lib\StageLayout;
 use App\Lib\StorageException;
 use Cake\Datasource\EntityInterface;
 use Cake\Event\EventInterface;
+use Cake\Http\Response;
 
 abstract class PortalController extends AppController
 {
@@ -41,6 +43,18 @@ abstract class PortalController extends AppController
             ->select(['id', 'no', 'title'])->orderByDesc('no');
 
         return $projects->all()->toList();
+    }
+
+    /**
+     * Open the card where the refused number or classification can be corrected.
+     */
+    protected function correctNaming(string $id, NamingException $e): ?Response
+    {
+        $this->Flash->error($e->getMessage());
+
+        return $this->redirect([
+            'controller' => 'Documents', 'action' => 'document', $id, $e->documentId, '?' => ['edit' => 1],
+        ]);
     }
 
     /**

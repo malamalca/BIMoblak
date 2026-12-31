@@ -5,6 +5,7 @@ namespace App\Test\TestCase\Controller;
 
 use App\Command\NotifyCommand;
 use App\Command\ScanCommand;
+use App\Lib\DocumentMetadata;
 use Cake\Console\Arguments;
 use Cake\Console\ConsoleIo;
 use Cake\Core\Configure;
@@ -615,9 +616,36 @@ class RevisionsTest extends CdeTestCase
         $this->assertRedirect();
     }
 
-    /**
-     * @return void
-     */
+    public function testRegisterFilenameDefaultsAndManualChanges(): void
+    {
+        $this->linkLegacy();
+        $stem = 'A.01.01 - Tloris pritličja';
+        $this->tree[self::ROOT . '/ARC/05_EXPORT'] = [$stem . '.pdf' => 4];
+        $this->scan(1000);
+        $this->scan(1060);
+        $docs = $this->fetchTable('Documents');
+        $doc = $docs->find()->firstOrFail();
+        $this->assertSame('A.01.01', $doc->document_no);
+        $this->assertSame('Tloris pritličja', $doc->title);
+
+        // Simulate an untouched registration from before filename splitting was introduced.
+        $docs->updateAll(['document_no' => $stem, 'title' => '', 'location' => 'North wing'], ['id' => $doc->id]);
+        $url = self::URL . 'document/' . self::PROJECT . '/' . $doc->id;
+        $this->get($url);
+        $this->assertResponseContains('value="A.01.01"');
+        $this->assertResponseContains('value="Tloris pritličja"');
+        $this->assertResponseNotContains('North wing');
+        $this->post($url, [
+            'edit_version' => '0', 'document_no' => $stem, 'title' => '', 'document_type' => 'drawing',
+        ]);
+        $this->assertRedirect();
+        $this->scan(1120);
+        $current = DocumentMetadata::current($docs->get($doc->id));
+        $this->assertSame($stem, $current['document_no']);
+        $this->assertSame('', $current['title']);
+        $this->assertArrayNotHasKey('location', $current);
+    }
+
     public function testRegisterMetadataAndRelink(): void
     {
         $this->link();
@@ -653,6 +681,9 @@ class RevisionsTest extends CdeTestCase
         $this->assertNull($page->querySelector('details[open] .metadata'));
         $this->assertNull($page->querySelector('.published-download'));
         $this->assertNotNull($page->querySelector('.metadata-fields label + select[name=document_type]'));
+        $this->assertNull($page->querySelector('[name=location]'));
+        $this->assertCount(3, $page->querySelectorAll('fieldset > .metadata-fields > .input'));
+        $this->assertNotNull($page->querySelector('fieldset > details:not([open]) select[name=responsible_id]'));
         $data = [
             'edit_version' => '0', 'document_no' => 'A101', 'title' => 'Ground floor',
             'location' => 'North wing', 'responsible_id' => USER_ADMIN, 'document_type' => 'drawing',
@@ -664,7 +695,8 @@ class RevisionsTest extends CdeTestCase
         $this->assertSame(0, $saved->latest);
         $this->assertSame('PZI', $saved->stage);
         $this->assertSame(USER_ADMIN, $saved->responsible_id);
-        $this->get($catalog . '&q=north&discipline=ARC&type=drawing&state=wip');
+        $this->assertNull($saved->location);
+        $this->get($catalog . '&q=ground&discipline=ARC&type=drawing&state=wip');
         $this->assertResponseOk();
         $this->assertResponseContains('Ground floor');
         $this->get($catalog . '&q=A101&discipline=STR');
@@ -733,6 +765,7 @@ class RevisionsTest extends CdeTestCase
         ]);
         $revision = $this->fetchTable('Revisions')->find()->firstOrFail();
         $this->assertSame('Issued title', $revision->document_metadata['title']);
+        $this->assertArrayNotHasKey('location', $revision->document_metadata);
         $this->assertSame($source->id, $revision->document_metadata['source_document_id']);
         $this->tree[self::ROOT . '/ARC/05_EXPORT'] = ['Renamed.pdf' => 4];
         $this->post($base . $doc->id, [

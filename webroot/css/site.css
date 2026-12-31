@@ -182,6 +182,12 @@ main:has(> .band:last-child) + .bottom { border-top: 0; }
 .columns p { margin-top: 8px; }
 .columns + .button { margin-top: 44px; }
 
+.states { background: var(--ink); }
+.states .columns { grid-template-columns: repeat(4, 1fr); gap: 32px clamp(20px, 2.6vw, 40px); }
+.states > p { max-width: 38em; margin-top: 24px; font-size: clamp(17px, 1.5vw, 20px); }
+.states h3 span { display: block; font-size: 16px; font-weight: 400; }
+.states p + .columns { margin-top: clamp(32px, 3.4vw, 48px); }
+
 .page { padding: clamp(48px, 6vw, 96px) var(--side); }
 .page.lead p { max-width: 32em; margin-top: 28px; font-size: clamp(17px, 1.5vw, 20px); }
 .page > .button { margin-top: 32px; }
@@ -234,8 +240,12 @@ pre code { font-size: 15px; overflow-wrap: normal; }
     .steps { height: 270px; margin-top: 36px; }
     .steps span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .group > :last-child { flex-basis: 100%; }
+    .states .columns { grid-template-columns: 1fr; }
     .compare table { font-size: 15px; line-height: 1.35; }
     .compare th, .compare td { padding-right: 12px; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+    .states .columns { grid-template-columns: 1fr 1fr; }
 }
 @media (min-width: 761px) {
     .reverse > :first-child { order: 1; }
@@ -279,7 +289,7 @@ pre code { font-size: 15px; overflow-wrap: normal; }
         body::before { display: none; }
     }
     @media screen and (prefers-reduced-motion: no-preference) {
-        .split > *, .band > h2, .columns > *, .plan, .group dl > div {
+        .split > *, .band > h2, .states > p, .columns > *, .plan, .group dl > div {
             animation: appear ease-out both;
             animation-timeline: view();
             animation-range: entry 0 entry 120px;

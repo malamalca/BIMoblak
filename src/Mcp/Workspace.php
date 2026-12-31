@@ -335,7 +335,7 @@ final class Workspace
         if ($args['edit_version'] !== $doc->edit_version) {
             throw new StorageException(__('Document changed. Reload and try again.'));
         }
-        $fields = ['document_no', 'title', 'document_type', 'location'];
+        $fields = ['document_no', 'title', 'document_type'];
         $data = $args + array_intersect_key($metadata, array_flip($fields));
         $values = DocumentMetadata::validate($data, $people, $sources, $references, $metadata);
         $path = $this->relinkPath($doc, $args['path'] ?? $doc->path, $layout, $discipline);

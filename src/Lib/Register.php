@@ -100,6 +100,7 @@ final class Register
         ?array $selection = null,
         array $statuses = [],
         bool $independent = false,
+        ?array $naming = null,
     ): void {
         $spaces = $this->fetchTable('Spaces');
         $stages = StageLayout::select([], $codes, $selection, $statuses);
@@ -109,26 +110,33 @@ final class Register
         ) {
             throw new StorageException(__('Choose an available folder and at least one stage.'));
         }
-        $this->attach($projectId, $folder, $stages, $independent);
+        $this->attach($projectId, $folder, $stages, $independent, $naming);
     }
 
     /**
      * Both new and manually linked folders use the same project layout.
      */
-    private function attach(string $projectId, string $folder, array $stages, bool $independent = false): void
-    {
+    private function attach(
+        string $projectId,
+        string $folder,
+        array $stages,
+        bool $independent = false,
+        ?array $naming = null,
+    ): void {
         $spaces = $this->fetchTable('Spaces');
         $space = $spaces->newEmptyEntity();
         $space->project_id = $projectId;
         $space->folder = $folder;
         $space->location_key = $this->location->key($folder);
         $space->independent_review = $independent;
+        $space->naming = $naming ?: null;
         $space->stages = (new ProjectFolders($this->station))->provision($this->location->project($space), $stages);
         $spaces->saveOrFail($space);
     }
 
     /**
      * Provision additions before activating them. Invalidate any scan using the previous layout.
+     * Omitted naming rules stay unchanged. An empty array removes them.
      */
     public function updateStages(
         EntityInterface $space,
@@ -136,13 +144,18 @@ final class Register
         array $selection,
         array $statuses = [],
         ?bool $independent = null,
+        ?array $naming = null,
     ): void {
         $current = StageLayout::read($space->stages);
         $disabled = StageLayout::read($space->disabled_stages ?? []);
         $restored = array_intersect_key($disabled, array_flip(array_filter($codes, 'is_string')));
         $stages = StageLayout::select($current + $restored, $codes, $selection, $statuses);
         $independent ??= (bool)$space->independent_review;
-        if ($current === $stages && $independent === (bool)$space->independent_review) {
+        $naming ??= $space->naming ?? [];
+        if (
+            $current === $stages && $independent === (bool)$space->independent_review &&
+            $naming === ($space->naming ?? [])
+        ) {
             return;
         }
         $project = $this->location->project($space);
@@ -161,7 +174,7 @@ final class Register
             [
                 'stages' => $stages, 'generation' => $space->generation + 1,
                 'disabled_stages' => array_diff_key($removed + $disabled, $stages),
-                'independent_review' => $independent,
+                'independent_review' => $independent, 'naming' => $naming ?: null,
             ],
             ['project_id' => $space->project_id, 'generation' => $space->generation],
         );
