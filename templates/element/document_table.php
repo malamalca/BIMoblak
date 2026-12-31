@@ -74,20 +74,19 @@ $register = in_array($tab, ['catalog', 'activity', 'archive'], true);
                 <?= $this->element('states', ['id' => $id, 'versions' => $row['states']]) ?>
                 <?php $source = $linked ? ($compositeLinks[$row['doc']->source_link] ?? null) : null; ?>
                 <?php if ($source && !$readOnly) : ?>
-                    <?php if ($source->active) : ?>
-                        <?= $this->Form->postButton('Osveži izdaje', [
-                            'controller' => 'Bimcomposites', 'action' => 'manage', $id, $stage,
-                            '?' => ['from' => 'catalog'],
-                        ], [
-                            'data' => ['link' => $source->id, 'operation' => 'refresh'],
-                            'form' => [
-                                'class' => 'source-refresh',
-                                'data-check-revision' => LinkedDocuments::needsRefresh($source)
-                                    ? (string)$row['doc']->latest : null,
-                            ],
-                        ]) ?>
-                    <?php else : ?>
+                    <?php if (!$source->active) : ?>
                         <small>Uvoz je ustavljen</small>
+                    <?php elseif (LinkedDocuments::needsRefresh($source)) : ?>
+                        <?= $this->Form->create(null, [
+                            'url' => [
+                                'controller' => 'Bimcomposites', 'action' => 'manage', $id, $stage,
+                                '?' => ['from' => 'catalog'],
+                            ],
+                            'hidden' => true, 'data-check-revision' => (string)$row['doc']->latest,
+                        ]) ?>
+                        <?= $this->Form->hidden('link', ['value' => $source->id]) ?>
+                        <?= $this->Form->hidden('operation', ['value' => 'refresh']) ?>
+                        <?= $this->Form->end() ?>
                     <?php endif; ?>
                 <?php endif; ?>
                 <?php if ($tab !== 'catalog') : ?>

@@ -80,9 +80,9 @@ abstract class SourceController extends PortalController
         if ($this->request->is('post')) {
             $service = new LinkedDocuments(static::PROVIDER);
             $key = $this->field('link');
-            $catalog = $key !== '' && $this->field('operation') === 'refresh' &&
-                $this->request->getQuery('from') === 'catalog';
-            $background = $catalog && $this->request->is('ajax');
+            $document = $key !== '' ? $query->where(['source_link' => $key])->select(['id'])->first() : null;
+            $from = $key !== '' && $this->field('operation') === 'refresh' ? $this->request->getQuery('from') : null;
+            $background = $from === 'catalog' && $this->request->is('ajax');
             try {
                 if ($key === '') {
                     $discipline = $this->field('discipline');
@@ -99,7 +99,7 @@ abstract class SourceController extends PortalController
                         $this->field('with_prices') === '1',
                     );
                     $this->Flash->success(__('Povezava z {0} je vzpostavljena.', static::PROVIDER));
-                } elseif ($query->where(['source_link' => $key])->count()) {
+                } elseif ($document) {
                     $link = $table->get($key);
                     if ($this->field('operation') === 'pause') {
                         $table->updateAll(['active' => false], ['id' => $key]);
@@ -112,7 +112,7 @@ abstract class SourceController extends PortalController
                         }
                         if ($background) {
                             // A webhook or another tab may already have refreshed this document.
-                            $latest = $query->select(['latest'])->firstOrFail()->latest;
+                            $latest = $this->fetchTable('Documents')->get($document->id)->latest;
 
                             return $this->response->withType('json')->withStringBody(json_encode(compact('latest')));
                         }
@@ -128,9 +128,13 @@ abstract class SourceController extends PortalController
                 $this->Flash->error($e->getMessage());
             }
 
-            if ($catalog) {
+            if ($from === 'document' && $document) {
+                return $this->redirect(['controller' => 'Documents', 'action' => 'document', $id, $document->id]);
+            }
+            if ($from === 'catalog') {
                 return $this->redirect([
-                    'controller' => 'Documents', 'action' => 'index', $id, '?' => ['tab' => 'catalog', 'stage' => $stage],
+                    'controller' => 'Documents', 'action' => 'index', $id,
+                    '?' => ['tab' => 'catalog', 'stage' => $stage],
                 ]);
             }
 

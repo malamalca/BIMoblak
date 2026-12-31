@@ -17,7 +17,7 @@ Ena povezava predstavlja seznam konstrukcij enega projekta in ene faze v BIMcomp
 3. Preverite najnovejšo izdajo v registru. Povezavo lahko vzpostavite že pred prvo izdajo. Fazi se morata ujemati. Izvorna IZP je dovoljena tudi v DPP. Ključ »Brez faze« bere samo izdaje brez faze.
 4. V BIMcomposites izdajte naslednjo revizijo. BIMcomposites takoj obvesti BIMoblak. Že odprti register osvežite s tipko F5.
 
-Če obvestilo ne prispe (na primer pri delu na localhostu), register ob odprtju za vodjo ali skrbnika v ozadju preveri prikazane aktivne povezave BIMcomposites, pri katerih je od zadnje uspešne osvežitve minilo vsaj 30 sekund. Ob novi izdaji se stran ponovno naloži. Za takojšen uvoz v vrstici dokumenta izberite **Osveži izdaje**. Prva uvožena izdaja je označena kot **R01 · V pregledu**.
+Če obvestilo ne prispe (na primer pri delu na localhostu), register ob odprtju za vodjo ali skrbnika v ozadju preveri prikazane aktivne povezave BIMcomposites, pri katerih je od zadnje uspešne osvežitve minilo vsaj 30 sekund. Ob novi izdaji se stran ponovno naloži. Za takojšen uvoz v registru odprite **Podatki dokumenta** (ikona ⓘ) in ob oznaki BIMcomposites izberite **Osveži izdaje**. Prva uvožena izdaja je označena kot **R01 · V pregledu**.
 
 ## Kaj se prenese
 

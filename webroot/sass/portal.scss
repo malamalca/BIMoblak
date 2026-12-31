@@ -410,11 +410,10 @@ small { color: #6a6e78; margin-left: 6px; font-size: 11px; }
     div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0; }
     a { overflow-wrap: anywhere; }
 }
-.export-folders form, form.source-refresh {
+.export-folders form {
     margin: 0; flex: none;
     button[type="submit"] { padding: 4px 8px; background: var(--accent-faint); border: 0; color: var(--accent-link); font-size: 12px; }
 }
-.document-register .source-refresh { margin-top: 4px; }
 .working {
     td:last-child { padding-right: 0; }
     td small { display: block; margin: 3px 0 0; }
@@ -699,11 +698,14 @@ small { color: #6a6e78; margin-left: 6px; font-size: 11px; }
     dd { margin: 3px 0 0; font-size: 14px; }
     .document-links {
         display: flex;
+        align-items: center;
         flex-wrap: wrap;
         gap: 8px;
         margin: 16px 0;
-        a { padding: 7px 12px; border-radius: 7px; background: var(--accent-faint); font-size: 13px; }
-        a:hover { background: var(--accent-soft-hover); }
+        form { margin: 0; }
+        button { border: 0; color: var(--accent-link); }
+        a, button { padding: 7px 12px; border-radius: 7px; background: var(--accent-faint); font-size: 13px; }
+        a:hover, button:hover { background: var(--accent-soft-hover); }
         .published-download { background: var(--accent-link); color: #fff; font-weight: 500; }
         .published-download:hover { background: var(--accent-dark); }
     }

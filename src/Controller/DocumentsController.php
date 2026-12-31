@@ -199,7 +199,8 @@ class DocumentsController extends PortalController
                     }
                     if ($ids) {
                         $this->set('compositeLinks', $this->fetchTable('SourceLinks')->find()
-                            ->select(['id', 'synced', 'active'])->where(['id IN' => $ids])->all()->indexBy('id')->toArray());
+                            ->select(['id', 'synced', 'active'])->where(['id IN' => $ids])
+                            ->all()->indexBy('id')->toArray());
                     }
                 }
                 $this->set(compact('catalog', 'names', 'conflicts'));
@@ -285,6 +286,10 @@ class DocumentsController extends PortalController
         }
         $this->set('proposed', $proposed);
         $metadata = $editable ? DocumentMetadata::current($doc) : DocumentMetadata::submitted($rows[0]);
+        if ($doc->source_link && $this->role->managesFiles()) {
+            $this->set('sourceLink', $this->fetchTable('SourceLinks')->find()
+                ->select(['id', 'active'])->where(['id' => $doc->source_link])->first());
+        }
         if (!$doc->source_link && $this->role->managesFiles() && $editable && $doc->shared) {
             $this->set('sharedRevision', array_find($rows, fn($row) => $row->number === $doc->shared));
             $this->set('publicToken', $table::publicToken($doc));

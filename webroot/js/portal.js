@@ -209,9 +209,6 @@ async function checkCompositeRevisions() {
     let edited = false;
     document.addEventListener('input', () => { edited = true; }, {once: true});
     for (const form of forms) {
-        const button = form.querySelector('button');
-        button.disabled = true;
-        button.setAttribute('aria-busy', 'true');
         try {
             const response = await fetch(form.action, {
                 method: 'POST', mode: 'same-origin', redirect: 'error', body: new FormData(form),
@@ -232,10 +229,7 @@ async function checkCompositeRevisions() {
         } catch {
             const notice = document.createElement('small');
             notice.textContent = 'Osvežitev izdaj ni uspela.';
-            form.append(notice);
-        } finally {
-            button.disabled = false;
-            button.removeAttribute('aria-busy');
+            form.replaceWith(notice);
         }
     }
 }

@@ -210,8 +210,11 @@ class BimcompositesTest extends CdeTestCase
         $this->assertResponseContains('Seznam konstrukcij');
         $this->assertResponseContains($first->id);
         $this->assertResponseNotContains('bimcomposites.js');
+        $this->assertResponseNotContains('Osveži izdaje');
         $this->get('/documents/document/' . self::PROJECT . '/' . $first->document_id);
         $this->assertResponseOk();
+        $this->assertResponseContains('Osveži izdaje');
+        $this->assertResponseContains(self::MANAGE . '?from=document');
         $this->assertResponseNotContains('/files/download/');
         foreach (['/previews/preview-revision/', '/reviews/review/'] as $path) {
             $this->mockContent();
@@ -260,10 +263,18 @@ class BimcompositesTest extends CdeTestCase
         $this->assertResponseOk();
         $this->assertResponseContains('Seznam konstrukcij');
         $this->assertResponseNotContains('bimcomposites.js');
+        $doc = $this->fetchTable('Documents')->find()->firstOrFail();
+        $document = '/documents/document/' . self::PROJECT . '/' . $doc->id;
+        $this->get($document);
+        $this->assertResponseOk();
+        $this->assertResponseContains('Čakanje na prvo izdajo');
+        $this->assertResponseContains('Osveži izdaje');
         $this->cleanupMockResponses();
         $this->mockClientGet(self::URL_BASE, $this->newClientResponse(200, [], json_encode($this->manifest(true))));
-        $this->post(self::MANAGE, ['operation' => 'refresh', 'link' => self::LINK]);
-        $this->assertRedirect();
+        $this->post(self::MANAGE . '?from=document', ['operation' => 'refresh', 'link' => self::LINK]);
+        $this->assertRedirect($document);
+        $this->get($document);
+        $this->assertResponseContains('R02');
         $this->assertSame(2, $this->fetchTable('Revisions')->find()->count());
         $first = $this->fetchTable('Revisions')->find()->where(['number' => 1])->firstOrFail();
         $path = '/previews/preview-revision/' . self::PROJECT . '/' . $first->id;
@@ -291,6 +302,11 @@ class BimcompositesTest extends CdeTestCase
         $this->get(self::CATALOG);
         $this->assertResponseOk();
         $this->assertResponseContains('data-check-revision="0"');
+        $this->assertResponseNotContains('Osveži izdaje');
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $form = $page->querySelector('form[hidden][data-check-revision]');
+        $this->assertNotNull($form);
+        $this->assertNotNull($form->querySelector('input[name="operation"][value="refresh"]'));
         $this->assertResponseContains('class="tag wip"');
         $this->assertResponseContains(self::MANAGE . '?from=catalog');
         $this->assertResponseNotContains(str_repeat('b', 64));
@@ -331,6 +347,10 @@ class BimcompositesTest extends CdeTestCase
         $this->assertRedirect();
         $this->assertFalse($this->fetchTable('SourceLinks')->get(self::LINK)->active);
         $this->get(self::CATALOG);
+        $this->assertResponseContains('Uvoz je ustavljen');
+        $this->assertResponseNotContains('Osveži izdaje');
+        $doc = $this->fetchTable('Documents')->find()->firstOrFail();
+        $this->get('/documents/document/' . self::PROJECT . '/' . $doc->id);
         $this->assertResponseContains('Uvoz je ustavljen');
         $this->assertResponseNotContains('Osveži izdaje');
         $this->configRequest(['headers' => ['X-Requested-With' => 'XMLHttpRequest']]);

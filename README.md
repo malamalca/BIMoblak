@@ -84,6 +84,8 @@ Vzorci enot za systemd so v `config/systemd`. Prilagodite poti in uporabnika str
 
 ## Razvoj
 
+[Predlog povezave z Archicadom](docs/Archicad.md) opisuje dodatek za oddajo načrtov, povezovanje revizij in paketov izdaj ter prenos pripomb v Archicad.
+
 `composer cs` preveri slog CakePHP v mapah `src`, `templates` in `tests`. `composer stan` izvede PHPStan na ravni 5 za `src`.
 
 Slovenski prevodi so v `resources/locales/sl_SI/default.po`. Po spremembi prevodov osvežite predpomnilnik z `php bin/cake.php cache clear _cake_translations_`.

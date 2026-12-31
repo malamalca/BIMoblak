@@ -4,6 +4,7 @@ declare(strict_types=1);
 use App\Lib\CdeRole;
 use App\Lib\DocumentCatalog;
 use App\Lib\DocumentMetadata;
+use App\Lib\LinkedDocuments;
 use App\Lib\Viewer\IfcViewer;
 use App\Lib\Viewer\PdfViewer;
 use App\Lib\Viewer\ThumbnailInterface;
@@ -96,8 +97,21 @@ $loading = $preview instanceof PdfViewer ? __('Loading PDF…') : __('Loading pr
             ) ?></p>
         <?php endif; ?>
         <?php if ($doc->source_link) : ?>
-            <p><?= h($doc->source_type) ?> ·
-                <?= $latest ? $this->Html->link($caption, $open) : 'Čakanje na prvo izdajo' ?></p>
+            <div class="document-links">
+                <span><?= h($doc->source_type) ?></span>
+                <?= $latest ? $this->Html->link($caption, $open) : 'Čakanje na prvo izdajo' ?>
+                <?php if (isset($sourceLink) && !$readOnly) : ?>
+                    <?php if ($sourceLink->active) : ?>
+                        <?= $this->Form->postButton('Osveži izdaje', [
+                            'controller' => $doc->source_type === LinkedDocuments::QUANTS
+                                ? 'Bimquants' : 'Bimcomposites',
+                            'action' => 'manage', $id, $stage, '?' => ['from' => 'document'],
+                        ], ['data' => ['link' => $sourceLink->id, 'operation' => 'refresh']]) ?>
+                    <?php else : ?>
+                        <small>Uvoz je ustavljen</small>
+                    <?php endif; ?>
+                <?php endif; ?>
+            </div>
         <?php elseif ($published || $editable) : ?>
             <div class="document-links">
                 <?php if ($published) : ?>

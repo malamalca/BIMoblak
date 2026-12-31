@@ -96,6 +96,11 @@ class BimquantsTest extends CdeTestCase
         $this->assertResponseContains('Popis del · Fasada');
         $this->assertResponseContains('Popis del · Temelji');
         $this->assertResponseContains(self::MANAGE);
+        $details = '/documents/document/' . self::PROJECT . '/' . $docs[self::STR]->id;
+        $this->get($details);
+        $this->assertResponseOk();
+        $this->assertResponseContains('Osveži izdaje');
+        $this->assertResponseContains(self::MANAGE . '?from=document');
         $this->get(self::MANAGE);
         $this->assertResponseOk();
         $this->assertResponseContains('STR-01');
@@ -111,6 +116,9 @@ class BimquantsTest extends CdeTestCase
         $this->assertResponseContains('Popis del · Temelji');
         $this->assertResponseNotContains('Popis del · Fasada');
         $this->assertResponseNotContains(self::MANAGE);
+        $this->get($details);
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('Osveži izdaje');
         $hidden = $this->fetchTable('Revisions')->find()
             ->where(['document_id' => $docs[self::ARC]->id])->firstOrFail();
         $this->get('/previews/preview-revision/' . self::PROJECT . '/' . $hidden->id);
