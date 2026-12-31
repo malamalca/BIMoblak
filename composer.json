@@ -2,6 +2,7 @@
     "name": "bimoblak/app",
     "type": "project",
     "description": "BIMoblak – projektno okolje CDE",
+    "license": "MIT",
     "require": {
         "php": "^8.4",
         "ext-gd": "*",

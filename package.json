@@ -1,6 +1,7 @@
 {
   "name": "bimoblak",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "build:ifc": "node resources/ifc/build.mjs",
     "build:markdown": "node resources/markdown/build.mjs",
