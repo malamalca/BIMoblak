@@ -14,14 +14,9 @@
     border-radius: 8px;
     font-size: 13px;
 }
-.project-overview .phase-picker a:hover { background: #f4f6fb; text-decoration: none; }
-.project-overview .phase-picker [aria-current] { background: #eaf1ff; border-color: #9ab6ff; }
-.project-overview .phase-picker [aria-current] strong { color: #204fbc; }
-.project-overview .phase-state { display: inline-flex; gap: 5px; align-items: center; font-size: 12px; }
-.project-overview .phase-state::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #959ba7; }
-.project-overview .phase-state.active::before { background: #238253; }
-.project-overview .phase-state.completed::before { background: #2e62f0; }
-.project-overview .phase-state.hold::before { background: #c97b11; }
+.project-overview .phase-picker a:hover { background: var(--accent-head); text-decoration: none; }
+.project-overview .phase-picker [aria-current] { background: var(--accent-soft); border-color: var(--accent-line-strong); }
+.project-overview .phase-picker [aria-current] strong { color: var(--accent-text); }
 .project-overview .phase-info, .project-overview .muted, .project-overview small {
     display: block;
     margin: 0;
@@ -34,7 +29,7 @@
 .project-overview .metrics {
     display: flex;
     margin-top: 10px;
-    background: #f6f8fc;
+    background: var(--accent-head);
     border-radius: 10px;
     padding: 14px 0;
     font-size: 13px;
@@ -47,8 +42,8 @@
 }
 .project-overview .task-totals { margin-bottom: 12px; }
 .project-overview .task-totals b {
-    color: #204fbc;
-    background: #eaf1ff;
+    color: var(--accent-text);
+    background: var(--accent-soft);
     border-radius: 6px;
     padding: 2px 7px;
     margin-left: 4px;

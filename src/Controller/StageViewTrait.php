@@ -24,9 +24,10 @@ trait StageViewTrait
     {
         $this->openProject($id);
         $this->viewBuilder()->setTemplatePath('Documents')->setTemplate('index');
-        $default = $this->role === CdeRole::Viewer && isset($this->stages['PZI'])
-            ? 'PZI' : array_key_first($this->stages);
-        $stage = $this->request->getQuery('stage') ?? $default;
+        $stage = $this->request->getQuery('stage');
+        if ($stage === null || $stage === '') {
+            $stage = $this->defaultStage();
+        }
         if ($stage !== null) {
             if (!is_string($stage)) {
                 throw new ForbiddenException();

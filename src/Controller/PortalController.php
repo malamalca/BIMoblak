@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Lib\CdeRole;
 use App\Lib\LinkedDocuments;
 use App\Lib\ProjectActionsTrait;
 use App\Lib\StageLayout;
@@ -71,6 +72,18 @@ abstract class PortalController extends AppController
     }
 
     /**
+     * Prefer an active assignment. Construction viewers can only see issues from PZI.
+     */
+    protected function defaultStage(): ?string
+    {
+        if ($this->role === CdeRole::Viewer && isset($this->stages['PZI'])) {
+            return 'PZI';
+        }
+
+        return array_find_key($this->stages, StageLayout::active(...)) ?? array_key_first($this->stages);
+    }
+
+    /**
      * Use the current document's stage and the signed-in member's own assignment in the header.
      */
     public function beforeRender(EventInterface $event): void
@@ -80,7 +93,7 @@ abstract class PortalController extends AppController
             return;
         }
         $stage = $this->viewBuilder()->getVar('stage') ?? $this->request->getQuery('stage');
-        $stage = is_string($stage) && isset($this->stages[$stage]) ? $stage : array_key_first($this->stages);
+        $stage = is_string($stage) && isset($this->stages[$stage]) ? $stage : $this->defaultStage();
         if ($this->viewBuilder()->getVar('allStages')) {
             $stage = null;
         }

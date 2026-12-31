@@ -18,7 +18,7 @@
 }
 .administration .tag {
     padding: 3px 8px;
-    background: #f0f3fa;
+    background: var(--accent-head);
     border-radius: 6px;
     color: #535b68;
     font-size: 12px;
@@ -43,8 +43,8 @@
 .administration select[multiple] { height: auto; }
 .administration .danger, .administration .error-message { color: #b12236; }
 .administration .message.danger { background: #ffeff0; }
-.administration .secondary { background: #edf3ff; border-color: #edf3ff; color: #2456ce; }
-.administration .secondary:hover { background: #dce7ff; }
+.administration .secondary { background: var(--accent-faint); border-color: var(--accent-faint); color: var(--accent-link); }
+.administration .secondary:hover { background: var(--accent-soft-hover); }
 
 .administration .project-row {
     color: inherit;
@@ -54,8 +54,8 @@
 }
 .administration .project-row div { flex: 1; min-width: 0; }
 .administration .project-row:is(:hover, :focus-visible) {
-    background: #f4f6fb;
-    color: #204fbc;
+    background: var(--accent-head);
+    color: var(--accent-text);
     text-decoration: none;
     border-radius: 7px;
 }

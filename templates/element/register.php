@@ -98,12 +98,18 @@ $manageExports = $role->managesFiles() && !$readOnly;
     </div>
 <?php endif; ?>
 <?php if (!$flat) : ?>
-    <p>
-        <?= $this->Html->link('WIP' . ($home ? ' / ' . $home : ''), $wipUrl([])) ?>
+    <nav class="folder-path" aria-label="<?= h(__('Folder path')) ?>">
+        <svg aria-hidden="true"><use href="#folder"/></svg>
+        <?= $this->Html->link('WIP' . ($home ? ' / ' . $home : ''), $wipUrl([]), [
+            'aria-current' => $folder === $home ? 'page' : null,
+        ]) ?>
         <?php $part = $home; ?>
         <?php foreach (array_filter(explode('/', substr($folder, strlen($home))), 'strlen') as $name) : ?>
             <?php $part = ltrim($part . '/' . $name, '/'); ?>
-            / <?= $this->Html->link($name, $wipUrl(['folder' => $part])) ?>
+            <svg class="step" aria-hidden="true"><use href="#arrow"/></svg>
+            <?= $this->Html->link($name, $wipUrl(['folder' => $part]), [
+                'aria-current' => $part === $folder ? 'page' : null,
+            ]) ?>
         <?php endforeach; ?>
         <?php if (in_array($folder, $exportFolders, true)) : ?>
             <span class="export-folder">
@@ -111,7 +117,7 @@ $manageExports = $role->managesFiles() && !$readOnly;
                 <?= h(__('Export folder')) ?>
             </span>
         <?php endif; ?>
-    </p>
+    </nav>
 <?php endif; ?>
 <?php if ($q !== '') : ?>
     <p><?= h($q) ?>

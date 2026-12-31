@@ -66,7 +66,7 @@ $account = $page === 'Users' && $this->getRequest()->getParam('action') === 'acc
             ) ?>
         </nav>
     <?php endif; ?>
-    <?= $this->Flash->render() ?>
+    <div class="flashes"><?= $this->Flash->render() ?></div>
     <?= $this->fetch('content') ?>
 </main>
 </body>

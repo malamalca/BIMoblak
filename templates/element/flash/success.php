@@ -1,1 +1,5 @@
-<p class="message authorized" role="status"><?= h($message) ?></p>
+<div class="flash success" role="status">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+    <p><?= h($message) ?></p>
+    <button type="button" aria-label="<?= h(__('Close')) ?>" hidden>×</button>
+</div>

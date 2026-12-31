@@ -931,6 +931,9 @@ msgstr "Registriraj"
 msgid "Folders"
 msgstr "Mape"
 
+msgid "Folder path"
+msgstr "Pot mape"
+
 msgid "Team and permissions"
 msgstr "Ekipa in pravice"
 
@@ -1016,7 +1019,7 @@ msgid "Stage reference added"
 msgstr "Dodana referenca faze"
 
 msgid "Planned"
-msgstr "Načrtovana"
+msgstr "Predvidena"
 
 msgid "Active"
 msgstr "Aktivna"

@@ -18,6 +18,23 @@ document.addEventListener('keydown', function (event) {
     }
 });
 
+// Confirmations leave on their own unless someone is reading them. Errors stay until they are closed.
+for (const flash of document.querySelectorAll('.flash')) {
+    const close = flash.querySelector('button');
+    close.hidden = false;
+    close.addEventListener('click', () => flash.remove());
+    if (flash.matches('.success')) {
+        let timer;
+        const wait = () => {
+            clearTimeout(timer);
+            timer = setTimeout(() => flash.remove(), 6000);
+        };
+        for (const type of ['pointerenter', 'focusin']) flash.addEventListener(type, () => clearTimeout(timer));
+        for (const type of ['pointerleave', 'focusout']) flash.addEventListener(type, wait);
+        wait();
+    }
+}
+
 const publicLink = document.querySelector('details#public-link');
 if (publicLink && location.hash === '#public-link') {
     publicLink.open = true;

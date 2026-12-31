@@ -162,7 +162,7 @@ class ScanTest extends CdeTestCase
         $this->assertResponseContains('export-folder/');
         $this->get($index . '&folder=' . $path);
         $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
-        $this->assertNotNull($page->querySelector('p > .export-folder use[href="#folder-export"]'));
+        $this->assertNotNull($page->querySelector('.folder-path > .export-folder use[href="#folder-export"]'));
         $this->scan(1000);
         $this->assertSame(1, $this->scan(1060));
         $entry = $this->fetchTable('Entries')->find()->firstOrFail();

@@ -106,7 +106,7 @@ class WorkingFilesTest extends CdeTestCase
         $this->get($index . '&folder=ARC/Models');
         $this->assertResponseContains('title="ARC/Models/House.ifc"');
         $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
-        $home = $page->querySelector('p a[href*="tab=documents"]')->getAttribute('href');
+        $home = $page->querySelector('.folder-path a[href*="tab=documents"]')->getAttribute('href');
         $this->get($home);
         $this->assertResponseContains('title="ARC/Plan.pdf"');
         $this->assertResponseNotContains('title="Readme.pdf"');
@@ -665,5 +665,35 @@ class WorkingFilesTest extends CdeTestCase
         $io = $this->createMock(ConsoleIo::class);
         $io->expects($this->never())->method('out');
         (new ScanCommand())->execute($args, $io);
+    }
+
+    public function testFolderPathMarksTheOpenFolder(): void
+    {
+        $this->link();
+        $url = '/files/index/' . self::PROJECT . '?tab=documents&stage=PZI';
+        foreach (['' => ['WIP'], '&folder=ARC/Models' => ['WIP', 'ARC', 'Models']] as $query => $names) {
+            $this->get($url . $query);
+            $this->assertResponseOk();
+            $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+            $links = iterator_to_array($page->querySelectorAll('.folder-path a'));
+            $this->assertSame($names, array_map(static fn($link) => trim($link->textContent), $links));
+            $current = $page->querySelectorAll('.folder-path [aria-current]');
+            $this->assertCount(1, $current);
+            $this->assertSame(end($links), $current->item(0));
+        }
+    }
+
+    public function testFlashMessagesFloatAndCanBeClosed(): void
+    {
+        $this->login(USER_ADMIN);
+        $this->session(['Flash' => ['flash' => [
+            ['message' => '<b>Napaka</b>', 'key' => 'flash', 'element' => 'flash/error', 'params' => []],
+        ]]]);
+        $this->get('/projects');
+        $this->assertResponseOk();
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $flash = $page->querySelector('.flashes > .flash.failure[role="alert"]');
+        $this->assertSame('<b>Napaka</b>', $flash?->querySelector('p')->textContent);
+        $this->assertSame(__('Close'), $flash->querySelector('button')->getAttribute('aria-label'));
     }
 }

@@ -420,6 +420,45 @@ class ProjectSetupTest extends CdeTestCase
         $this->assertResponseNotContains('R02');
     }
 
+    public function testStageMenuAndDefaultStage(): void
+    {
+        $this->link();
+        $spaces = $this->fetchTable('Spaces');
+        $stages = $spaces->get(self::PROJECT)->stages;
+        $stages['DGD']['status'] = 'completed';
+        $stages['PID'] = ['folder' => '05_PID', 'disciplines' => [], 'status' => 'planned'];
+        $spaces->updateAll(['stages' => $stages], ['project_id' => self::PROJECT]);
+
+        $this->get('/projects/overview/' . self::PROJECT);
+        $this->assertResponseOk();
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $this->assertSame('Vse faze', trim($page->querySelector('.stages summary')->textContent));
+        $this->get($page->querySelector('.account a[href*="tab=documents"]')->getAttribute('href'));
+        $this->assertResponseOk();
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $this->assertSame('PZI', trim($page->querySelector('.stages summary')->textContent));
+        $this->assertNotNull($page->querySelector('.stages a[aria-current] .active'));
+        foreach (['DGD' => 'completed', 'PZI' => 'active', 'PID' => 'planned'] as $code => $status) {
+            $label = $page->querySelector('.stages a[href*="stage=' . $code . '"] .phase-state.' . $status);
+            $this->assertSame(StageLayout::statuses()[$status], $label?->textContent);
+        }
+        $this->get($page->querySelector('.stages a[href*="stage=DGD"]')->getAttribute('href'));
+        $this->assertResponseOk();
+        $this->assertResponseContains('<summary>DGD<');
+        $this->assertResponseContains(__('This stage is read-only.'));
+
+        $register = self::URL . 'index/' . self::PROJECT . '?tab=catalog';
+        $this->get($register . '&stage=');
+        $this->assertResponseOk();
+        $this->assertResponseContains('<summary>PZI<');
+        $stages['PZI']['status'] = 'hold';
+        $spaces->updateAll(['stages' => $stages], ['project_id' => self::PROJECT]);
+        $this->get($register);
+        $this->assertResponseOk();
+        $this->assertResponseContains('<summary>DGD<');
+        $this->assertResponseContains('class="phase-state hold"');
+    }
+
     public function testExistingLinksAndStageNavigation(): void
     {
         $this->link();

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use App\Lib\CdeRole;
+use App\Lib\StageLayout;
 
 /** @var \App\View\AppView $this */
 $id = $project->id;
@@ -26,19 +27,23 @@ $view = fn(string $page) => $this->stageUrl($id, ['stage' => $stage, 'tab' => $p
         </div>
     </details>
 <?php endif; ?>
-<?php if ($stage) : ?>
+<?php if ($stages) : ?>
+    <?php $statuses = StageLayout::statuses(); ?>
     <details class="menu stages">
-        <summary><?= h($stage) ?><svg aria-hidden="true"><use href="#arrow"/></svg></summary>
+        <summary><?= h($stage ?? 'Vse faze') ?><svg aria-hidden="true"><use href="#arrow"/></svg></summary>
         <div>
             <?php foreach ($stages as $code => $layout) : ?>
-                <?= $this->Html->link(
-                    $code,
-                    $this->stageUrl($id, ['stage' => $code, 'tab' => $tab ?? null]),
-                    ['aria-current' => $code === $stage ? 'true' : null],
-                ) ?>
+                <?php $status = $layout['status'] ?? 'active'; ?>
+                <a href="<?= $this->Url->build($this->stageUrl($id, ['stage' => $code, 'tab' => $tab ?? null])) ?>"
+                    <?= $code === $stage ? 'aria-current="true"' : '' ?>>
+                    <?= h($code) ?>
+                    <span class="phase-state <?= h($status) ?>"><?= h($statuses[$status]) ?></span>
+                </a>
             <?php endforeach; ?>
         </div>
     </details>
+<?php endif; ?>
+<?php if ($stage) : ?>
     <?php $noticeCount = count($unseen) > 99 ? '99+' : (string)count($unseen); ?>
     <?php $noticeLabel = $unseen
         ? __('New notifications: {0}', $noticeCount)

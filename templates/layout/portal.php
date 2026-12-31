@@ -14,7 +14,8 @@ if (isset($project)) {
 }
 ?>
 <!doctype html>
-<html data-theme="light" lang="<?= h(substr(I18n::getLocale(), 0, 2)) ?>">
+<html data-theme="light"<?= empty($stage) ? '' : ' data-scheme="' . h(StageLayout::color($stage)) . '"' ?>
+    lang="<?= h(substr(I18n::getLocale(), 0, 2)) ?>">
 <head>
     <?= $this->Html->charset() ?>
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -108,7 +109,7 @@ if (isset($project)) {
         <p class="message"><?= h(StageLayout::statuses()[$stages[$stage]['status']]) ?>
             · <?= h(__('This stage is read-only.')) ?></p>
     <?php endif; ?>
-    <?= $this->Flash->render() ?>
+    <div class="flashes"><?= $this->Flash->render() ?></div>
     <?= $this->fetch('content') ?>
 </main>
 </body>

@@ -3,11 +3,29 @@ declare(strict_types=1);
 
 namespace App\Lib;
 
+use Cake\Core\Configure;
+
 /**
  * Stage layouts are stored in cde_spaces.stages. The original format mapped codes to folder names.
  */
 final class StageLayout
 {
+    /**
+     * Color schemes from portal.scss. Cde.stageColors adds codes or replaces these defaults.
+     */
+    private const array COLORS = [
+        'IDZ' => 'olive', 'IDP' => 'magenta', 'DPP' => 'amber', 'DGD' => 'violet',
+        'PZR' => 'petrol', 'PZI' => 'green', 'PID' => 'blue',
+    ];
+
+    /**
+     * Custom stages stay neutral until the configuration assigns them a scheme.
+     */
+    public static function color(string $stage): string
+    {
+        return ((array)Configure::read('Cde.stageColors') + self::COLORS)[$stage] ?? 'slate';
+    }
+
     /**
      * Legacy stages are active until their lifecycle is explicitly changed.
      */
