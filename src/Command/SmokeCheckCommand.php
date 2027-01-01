@@ -5,6 +5,7 @@ namespace App\Command;
 
 use App\Lib\LinkedDocuments;
 use App\Lib\Location;
+use App\Lib\NotificationMail;
 use App\Lib\Storage\StorageProvider;
 use App\Lib\StorageException;
 use App\Service\OAuthService;
@@ -16,8 +17,8 @@ use Cake\Core\Configure;
 use Cake\Database\Connection;
 use Cake\Database\Schema\Collection;
 use Cake\Datasource\ConnectionManager;
-use Cake\Mailer\TransportFactory;
 use Cake\Utility\Security;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -264,15 +265,12 @@ class SmokeCheckCommand extends Command
         if (Configure::read('Mcp.enabled')) {
             $this->result($io, OAuthService::isConfigured(), 'MCP OAuth', 'Preverite config/oauth_local.php.', true);
         }
-        $from = (string)Configure::read('App.fromEmail.from');
-        $this->result(
-            $io,
-            filter_var($from, FILTER_VALIDATE_EMAIL) && !str_ends_with($from, '.invalid') &&
-                !str_ends_with($from, '@example.com') && TransportFactory::getConfig('default') !== null,
-            'Poštna konfiguracija',
-            'Preverite App.fromEmail in EmailTransport.default.',
-            true,
-        );
+        try {
+            NotificationMail::create();
+            $this->result($io, true, 'Poštna konfiguracija');
+        } catch (RuntimeException $e) {
+            $this->result($io, false, 'Poštna konfiguracija', $e->getMessage(), true);
+        }
         if (Configure::read('Site.enabled')) {
             $this->result(
                 $io,

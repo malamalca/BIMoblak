@@ -6,6 +6,7 @@ namespace App\Command;
 use App\Lib\Audience;
 use App\Lib\Issue;
 use App\Lib\Journal;
+use App\Lib\NotificationMail;
 use Cake\Command\Command;
 use Cake\Console\Arguments;
 use Cake\Console\ConsoleIo;
@@ -13,7 +14,6 @@ use Cake\Core\Configure;
 use Cake\Datasource\EntityInterface;
 use Cake\I18n\DateTime;
 use Cake\Log\Log;
-use Cake\Mailer\Mailer;
 use Cake\Routing\Router;
 use Throwable;
 
@@ -112,8 +112,7 @@ class NotifyCommand extends Command
             '',
             ($withdrawal ? __('Notifications') : __('Open revision')) . ' · ' . $url,
         ]);
-        (new Mailer('default'))->setEmailFormat('text')
-            ->setFrom([Configure::read('App.fromEmail.from') => Configure::read('App.fromEmail.name')])
+        NotificationMail::create()
             ->setTo($recipient->email)
             ->setSubject('BIMoblak · ' . $event->stage . ' · ' . $label)
             ->deliver($text);

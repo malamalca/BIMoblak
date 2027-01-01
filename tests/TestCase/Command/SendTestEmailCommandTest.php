@@ -4,25 +4,52 @@ declare(strict_types=1);
 namespace App\Test\TestCase\Command;
 
 use Cake\Console\TestSuite\ConsoleIntegrationTestTrait;
-use Cake\Core\Configure;
+use Cake\Mailer\Mailer;
 use Cake\Mailer\TransportFactory;
 use Cake\TestSuite\EmailTrait;
 use Cake\TestSuite\TestCase;
+use Cake\TestSuite\TestEmailTransport;
+use Cake\Utility\Hash;
 
 class SendTestEmailCommandTest extends TestCase
 {
     use ConsoleIntegrationTestTrait;
     use EmailTrait;
 
-    public function testDelivery(): void
+    private array $profile;
+
+    /**
+     * @inheritDoc
+     */
+    protected function setUp(): void
     {
-        Configure::write('App.fromEmail', ['from' => 'portal@example.test', 'name' => 'BIMoblak']);
+        parent::setUp();
+        $this->profile = Mailer::getConfig('default');
+    }
+
+    /**
+     * @inheritDoc
+     */
+    protected function tearDown(): void
+    {
+        Mailer::drop('default');
+        Mailer::setConfig('default', $this->profile);
+        parent::tearDown();
+    }
+
+    public function testLocalSenderReplacesBaseProfile(): void
+    {
+        $config = require CONFIG . 'app.php';
+        $sender = ['info@example.test' => 'BIMoblak'];
+        $email = Hash::merge($config['Email'], ['default' => ['from' => $sender]]);
+        Mailer::drop('default');
+        Mailer::setConfig('default', $email['default']);
         $this->exec('send test email user@example.test');
         $this->assertExitSuccess();
         $this->assertOutputContains('user@example.test');
         $this->assertMailCount(1);
         $this->assertMailSentTo('user@example.test');
-        $this->assertMailSentFrom('portal@example.test');
+        $this->assertSame($sender, TestEmailTransport::getMessages()[0]->getFrom());
         $this->assertMailSubjectContains('Testno sporočilo');
         $this->assertMailContainsText('preizkus pošiljanja');
     }
@@ -37,16 +64,28 @@ class SendTestEmailCommandTest extends TestCase
 
     public function testUnconfiguredSender(): void
     {
-        Configure::write('App.fromEmail.from', 'noreply@example.invalid');
+        Mailer::drop('default');
+        Mailer::setConfig('default', ['transport' => 'default', 'from' => 'noreply@example.invalid']);
         $this->exec('send test email user@example.test');
         $this->assertExitError();
-        $this->assertErrorContains('App.fromEmail');
+        $this->assertErrorContains('Email.default.from');
+        $this->assertNoMailSent();
+    }
+
+    public function testMultipleSenders(): void
+    {
+        Mailer::drop('default');
+        Mailer::setConfig('default', [
+            'transport' => 'default', 'from' => ['first@example.test' => 'One', 'second@example.test' => 'Two'],
+        ]);
+        $this->exec('send test email user@example.test');
+        $this->assertExitError();
+        $this->assertErrorContains('Email.default.from vsebuje več naslovov');
         $this->assertNoMailSent();
     }
 
     public function testMissingTransport(): void
     {
-        Configure::write('App.fromEmail.from', 'portal@example.test');
         $config = TransportFactory::getConfig('default');
         TransportFactory::drop('default');
         try {

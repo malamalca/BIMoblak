@@ -42,7 +42,6 @@ return [
         'jsBaseUrl' => 'js/',
         // Exact addresses of reverse proxies in front of the application, separated by commas.
         'trustedProxies' => array_filter(array_map('trim', explode(',', (string)env('TRUSTED_PROXIES', '')))),
-        'fromEmail' => ['from' => env('MAIL_FROM', 'noreply@example.invalid'), 'name' => 'BIMoblak'],
         'paths' => [
             'plugins' => [ROOT . DS . 'plugins' . DS],
             'templates' => [ROOT . DS . 'templates' . DS],
@@ -106,7 +105,8 @@ return [
     'Email' => [
         'default' => [
             'transport' => 'default',
-            'from' => ['noreply@example.invalid' => 'BIMoblak'],
+            // A scalar is replaced by the local address map instead of merging two senders.
+            'from' => env('MAIL_FROM', 'noreply@example.invalid'),
         ],
     ],
     // An upload arrives as base64 inside JSON and needs about four times its size in memory.

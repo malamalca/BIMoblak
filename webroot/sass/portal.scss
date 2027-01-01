@@ -659,10 +659,6 @@ small { color: #6a6e78; margin-left: 6px; font-size: 11px; }
     .revision-status {
         width: 28px;
         svg { width: 16px; height: 16px; stroke-width: 2; }
-        &.shared-published {
-            width: 41px;
-            svg { width: 33px; }
-        }
     }
     .handover-empty { color: #8794a5; }
     .handover-icon {

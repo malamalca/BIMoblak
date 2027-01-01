@@ -5,11 +5,16 @@ use Cake\Cache\Cache;
 use Cake\Cache\Engine\ArrayEngine;
 use Cake\Core\Configure;
 use Cake\Log\Log;
+use Cake\Mailer\Mailer;
 use Cake\TestSuite\ConnectionHelper;
 use Migrations\TestSuite\Migrator;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 require dirname(__DIR__) . '/config/bootstrap.php';
+
+// Keep the test profile independent of the installation's sender and transport name.
+Mailer::drop('default');
+Mailer::setConfig('default', ['transport' => 'default', 'from' => ['portal@example.test' => 'Test portal']]);
 
 // Keep expected test failures out of the application log and attempt counters out of the application cache.
 foreach (['error', 'debug'] as $name) {

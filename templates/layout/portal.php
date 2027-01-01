@@ -55,9 +55,11 @@ if (isset($project)) {
     <symbol id="revision-published" viewBox="0 0 24 24">
         <path d="M3 9h5l11-5v15L8 14H3a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1ZM8 9v5m-4 0 2 7h4l-2-7m14-4v3"/>
     </symbol>
-    <symbol id="revision-shared-published" viewBox="0 0 50 24">
-        <use href="#revision-shared" width="24" height="24" color="#204fbc"/>
-        <use href="#revision-published" x="26" width="24" height="24"/>
+    <symbol id="revision-shared-published" viewBox="0 0 24 24">
+        <path d="M4 10 16 4v12ZM6 11l2 10h4l-2-8M20 7q3 3 0 6" stroke="currentColor" stroke-width="2.2"/>
+        <g fill="#204fbc" stroke="none">
+            <circle cx="4" cy="10" r="3"/><circle cx="16" cy="4" r="3"/><circle cx="16" cy="16" r="3"/>
+        </g>
     </symbol>
     <symbol id="revision-archive" viewBox="0 0 24 24">
         <rect x="2" y="4" width="20" height="5" rx="1"/>

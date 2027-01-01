@@ -44,7 +44,15 @@ Ukaz preveri aplikacijo in pet parov časovnikov ter servisov BIMoblaka. Za samo
 
 Skripta za nadgradnjo po migracijah in čiščenju predpomnilnikov preveri aplikacijo (`--scope app`), vključno s stolpci za BIMcomposites in BIMquants ter nastavitvami map Synology. Opravila preveri po ponovnem zagonu časovnikov. `WARN` je opozorilo, pri `FAIL` se skripta konča z napako. Možnost `--no-smoke` izpusti oba pregleda, `--no-check` pa samo preverjanje HTTP. Za [ponastavitev pravic na Ubuntuju](docs/Ubuntu.md#13-ponastavitev-pravic-in-preverjanje-namestitve) kot lastnik kode zaženite `bash bin/reset-permissions.sh`.
 
-Za preizkus pošte zamenjajte naslov v spodnjem ukazu s svojim. Ukaz pošlje eno sporočilo z nastavitvami obvestil CDE. Čakajoča obvestila ostanejo v vrsti. Prejem preverite v nabiralniku.
+Testna pošta in obvestila CDE uporabljajo istega pošiljatelja. V `config/app_local.php` nastavite en naslov v `Email.default.from`. Če naslova v tej datoteki ne nastavite, osnovna konfiguracija prebere `MAIL_FROM`.
+
+```php
+'Email' => [
+    'default' => ['transport' => 'default', 'from' => ['info@domena.si' => 'BIMoblak']],
+],
+```
+
+Za preizkus pošte zamenjajte naslov v spodnjem ukazu s svojim. Ukaz pošlje eno sporočilo. Čakajoča obvestila ostanejo v vrsti. Prejem preverite v nabiralniku.
 
 ```bash
 sudo -u www-data php bin/cake.php send test email ime@domena.si
@@ -100,7 +108,7 @@ Za ročno povezavo v razdelku **Moj račun** ustvarite osebni žeton za branje a
 
 ## CDE scheduled tasks
 
-Vzorci enot za systemd so v `config/systemd`. Prilagodite poti in uporabnika strežnika. Vsako minuto zaženite `php bin/cake.php cde scan` in `php bin/cake.php cde notify`. Za pošto nastavite `App.fullBaseUrl`, `App.fromEmail` in `EmailTransport`. Vsako minuto zaženite tudi `php bin/cake.php cde verify --requested`, ki izvede preverjanja, zahtevana v portalu. Ponoči zaženite `php bin/cake.php cde verify` in `php bin/cake.php cleanup`. Zadnji pobriše potekle povezave OAuth in MCP ter stare datoteke predpomnilnika. Sinhronizacijo pravic SMB vklopite ločeno na NAS.
+Vzorci enot za systemd so v `config/systemd`. Prilagodite poti in uporabnika strežnika. Vsako minuto zaženite `php bin/cake.php cde scan` in `php bin/cake.php cde notify`. Za pošto nastavite `App.fullBaseUrl`, `Email.default.from` in `EmailTransport`. Vsako minuto zaženite tudi `php bin/cake.php cde verify --requested`, ki izvede preverjanja, zahtevana v portalu. Ponoči zaženite `php bin/cake.php cde verify` in `php bin/cake.php cleanup`. Zadnji pobriše potekle povezave OAuth in MCP ter stare datoteke predpomnilnika. Sinhronizacijo pravic SMB vklopite ločeno na NAS.
 
 ## Razvoj
 

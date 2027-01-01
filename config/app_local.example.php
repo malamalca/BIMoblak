@@ -8,9 +8,11 @@ return [
     'Datasources' => ['default' => ['password' => env('BIMOBLAK_DB_PASSWORD')]],
     'App' => [
         'fullBaseUrl' => 'https://bimoblak.example.com',
-        'fromEmail' => ['from' => 'noreply@example.com', 'name' => 'BIMoblak'],
         // Exact addresses of a reverse proxy that ends HTTPS, for example ['127.0.0.1'].
         'trustedProxies' => [],
+    ],
+    'Email' => [
+        'default' => ['transport' => 'default', 'from' => ['noreply@example.com' => 'BIMoblak']],
     ],
     // Public pages of bimoblak.com. Without them the root address opens the sign-in.
     'Site' => ['enabled' => false],

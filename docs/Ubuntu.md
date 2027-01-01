@@ -156,8 +156,10 @@ $config = [
     ]],
     'App' => [
         'fullBaseUrl' => 'https://' . getenv('DOMAIN'),
-        'fromEmail' => ['from' => getenv('MAIL_FROM'), 'name' => 'BIMoblak'],
         'trustedProxies' => [],
+    ],
+    'Email' => [
+        'default' => ['transport' => 'default', 'from' => [getenv('MAIL_FROM') => 'BIMoblak']],
     ],
     // Javne strani s cenikom so namenjene samo bimoblak.com.
     'Site' => ['enabled' => false],

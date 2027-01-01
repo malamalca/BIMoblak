@@ -53,6 +53,7 @@ class ReviewsTest extends CdeTestCase
             $this->assertSame('failed', $queue->find()->firstOrFail()->status);
             $this->assertMailCount(1);
             $this->assertMailSentTo('user@arhim.si');
+            $this->assertMailSentFrom('portal@example.test');
             $this->assertMailContainsText('https://portal.example.test/reviews/review/' . self::PROJECT);
             $this->assertMailContainsText($revision->id);
             $this->login(USER_COMMON);
