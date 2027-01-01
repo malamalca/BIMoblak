@@ -122,16 +122,23 @@ class HandoversTest extends CdeTestCase
         $this->assertNotNull($link?->querySelector('.archive'));
         $icon = $link->parentElement->querySelector('.handover-icon.is-unpublished');
         $this->assertNotNull($icon);
-        $this->assertSame(__('No longer published'), trim($icon->textContent));
+        $this->assertSame('', trim($icon->textContent));
         $detail = $page->getElementById($icon->getAttribute('popovertarget'));
         $this->assertTrue($detail->hasAttribute('popover'));
         $this->assertStringContainsString('R01 · ' . __('Accepted'), $detail->textContent);
+        $this->assertStringContainsString(__('No longer published'), $detail->textContent);
         $this->assertStringContainsString('PZI za razpis', $detail->textContent);
         $this->assertNotNull($detail->querySelector('time'));
         $modelLink = $page->querySelector('.revision-states a[href$="/' . $model->id . '"]');
         $this->assertNotNull($modelLink->parentElement->querySelector('.handover-icon.is-accepted'));
         $this->assertSame(2, $page->querySelectorAll('.handover-icon')->length);
         $this->assertNull($page->querySelector('.handover-status:not([popover])'));
+        $this->get('/documents/index/' . self::PROJECT . '?stage=PZI&tab=catalog');
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $states = $page->querySelector('.revision-states a[href$="/' . $next->id . '"]')->parentElement;
+        $numbers = $states->querySelectorAll('.open-label.revision');
+        $this->assertSame('R01', trim($numbers->item(0)->textContent));
+        $this->assertSame('R02', trim($numbers->item(1)->textContent));
     }
 
     public function testRejectionNeedsReason(): void
@@ -181,7 +188,7 @@ class HandoversTest extends CdeTestCase
         $this->approve([$plan], ['title' => 'Nova predaja s prilogo']);
         $url = '/previews/preview-revision/' . self::PROJECT . '/' . $plan->id;
         $this->get($url);
-        $this->assertResponseContains('Dodajte prilogo');
+        $this->assertResponseNotContains('Dodajte prilogo');
         $this->assertResponseContains('Nova predaja s prilogo');
         $this->assertResponseContains(__('Awaiting the client'));
         $second = $this->fetchTable('Handovers')->find()->where(['decision IS' => null])->firstOrFail();
@@ -192,13 +199,18 @@ class HandoversTest extends CdeTestCase
         $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
         $button = $page->querySelector('.revision-button');
         $this->assertNotNull($button);
-        $this->assertSame(2, $button->querySelectorAll('.handover-icon')->length);
-        foreach (['rejected' => 'Dodajte prilogo', 'accepted' => 'Prejeto'] as $decision => $comment) {
-            $icon = $button->querySelector('.handover-icon.is-' . $decision);
-            $this->assertNotNull($icon);
-            $detail = $page->getElementById($icon->getAttribute('popovertarget'));
-            $this->assertStringContainsString($comment, $detail->textContent);
-        }
+        $this->assertSame(1, $button->querySelectorAll('.handover-icon')->length);
+        $icon = $button->querySelector('.handover-icon.is-accepted');
+        $this->assertNotNull($icon);
+        $detail = $page->getElementById($icon->getAttribute('popovertarget'));
+        $this->assertStringContainsString('Prejeto', $detail->textContent);
+        $this->assertResponseNotContains('Dodajte prilogo');
+        $this->get($url);
+        $this->assertResponseContains('R01 · ' . __('Accepted'));
+        $this->assertResponseNotContains('Dodajte prilogo');
+        $this->get(self::PAGE);
+        $this->assertResponseContains('Dodajte prilogo');
+        $this->assertResponseContains('Nova predaja s prilogo');
         $this->member('viewer');
         $this->login(USER_COMMON);
         $this->get($url);

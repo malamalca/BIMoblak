@@ -356,13 +356,22 @@ sudo systemctl enable --now bimoblak-cde-scan.timer \
   bimoblak-cde-verify-requested.timer bimoblak-cde-verify.timer
 ```
 
-Po nastavitvi SMTP vklopi obvestila. Ukaz pošlje čakajoča obvestila. Preizkusi obvestilo na svojem testnem projektu in preveri prejem v nabiralniku.
+Po nastavitvi SMTP preizkusi pošiljanje na svoj naslov. Zamenjaj naslov v ukazu in preveri prejem v nabiralniku. Testno sporočilo ne sproži pošiljanja čakajočih obvestil.
+
+```bash
+sudo -u www-data php bin/cake.php send test email ime@domena.si
+```
+
+Nato vklopi obvestila. Ukaz `cde notify` pošlje čakajoča obvestila.
 
 ```bash
 sudo -u www-data php bin/cake.php cde notify &&
 sudo systemctl enable --now bimoblak-cde-notify.timer
 systemctl list-timers --all 'bimoblak-*'
+sudo -u www-data php bin/cake.php smoke_check --scope systemd
 ```
+
+Pregled preveri pet časovnikov BIMoblaka in njihove servise. Servis vrste `oneshot` po uspešni izvedbi običajno miruje. Oznaka `WARN` opozori na izklopljeno opravilo ali manjkajoč podatek o zadnjem zagonu. Ustavljen omogočen časovnik ali neuspešen servis vklopljenega opravila dobi oznako `FAIL`. Za podrobnosti uporabi na primer `journalctl -u bimoblak-cde-scan.service`.
 
 ## 11. Varnostne kopije in diagnostika
 
@@ -436,6 +445,6 @@ sudo -u www-data php bin/cake.php smoke_check
 
 Bit [setgid na imeniku](https://man7.org/linux/man-pages/man2/mkdir.2.html) prenese skupino na nove datoteke in podimenike. Deploy že nastavi [umask](https://man7.org/linux/man-pages/man2/umask.2.html) na `0027`. Za ročno posodobitev uporabi `(umask 0027 && git pull --ff-only)`. Privzeti ACL lahko spremeni rezultat. Git beleži izvedljivost datotek, zato za skripte uporabi `bash bin/deploy.sh` in `php bin/cake.php`.
 
-Za samostojen pregled zaženi samo `sudo -u www-data php bin/cake.php smoke_check`. Preveri PHP CLI, lokalne nastavitve, pravice, migracije, dejanske tabele in ključne stolpce ter preslikavo podjetij na mape NAS. Ne pošilja e-pošte in ne preverja prijave v zunanje storitve. Za PHP-FPM in delovanje spletne strani uporabi še preverjanja iz 8. koraka.
+Za samostojen pregled zaženi samo `sudo -u www-data php bin/cake.php smoke_check`. Preveri PHP CLI, lokalne nastavitve, pravice, migracije, dejanske tabele in ključne stolpce, preslikavo podjetij na mape NAS ter opravila systemd iz 10. koraka. Ne pošilja e-pošte in ne preverja prijave v zunanje storitve. Za PHP-FPM in delovanje spletne strani uporabi še preverjanja iz 8. koraka.
 
 `WARN` omogoča nadaljevanje. `FAIL` vrne izhodno kodo 1 in ustavi nadgradnjo pred ponovnim zagonom časovnikov. Možnost `--no-smoke` izpusti ta pregled, `--no-check` pa izpusti le zahtevo HTTP na `/login`.

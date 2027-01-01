@@ -56,6 +56,7 @@ sudo() {
     fi
     echo "$*" >> "$TRACE"
     if [[ "$SCENARIO" == smoke && "$2" == smoke_check ]]; then return 1; fi
+    if [[ "$SCENARIO" == broken_jobs && "$*" == *"smoke_check --scope systemd"* ]]; then return 1; fi
     [[ "$SCENARIO" != failed || "$2" != migrations ]]
 }
 systemctl() {
@@ -105,8 +106,9 @@ run normal --pull || error normal
 ordered 'stop bimoblak-cde-scan.timer' 'stop bimoblak-cleanup.timer' \
     'stop bimoblak.service' 'ActiveState --value bimoblak-cde-scan.service' \
     'git pull --ff-only' 'composer install --no-dev' 'bin/cake.php migrations migrate --no-lock' \
-    'cache clear_all' 'schema_cache clear' 'bin/cake.php smoke_check' 'reload php8.5-fpm' 'https://example.test/login' \
-    'start bimoblak-cde-scan.timer bimoblak-cleanup.timer bimoblak.service'
+    'cache clear_all' 'schema_cache clear' 'smoke_check --scope app' 'reload php8.5-fpm' 'https://example.test/login' \
+    'start bimoblak-cde-scan.timer bimoblak-cleanup.timer bimoblak.service' \
+    'smoke_check --scope systemd --unit-prefix bimoblak'
 [[ $(grep -c 'ActiveState --value bimoblak-cde-scan.service' "$TRACE") == 2 ]] || error wait
 absent '^(start|stop) .*bimoblak-(cde-scan.service|cde-notify.timer|cde-verify.timer)| other.timer'
 run recovery || error recovery
@@ -123,6 +125,9 @@ grep -q 'sudo systemctl start bimoblak-cde-scan.timer' "$work/log" || error reco
 if run smoke --no-check; then error smoke; fi
 ordered 'schema_cache clear' 'bin/cake.php smoke_check'
 absent '^reload|^start |^curl'
+if run broken_jobs; then error systemd; fi
+ordered 'start bimoblak-cde-scan.timer' 'smoke_check --scope systemd'
+if grep -q 'original start command' "$work/log"; then error 'jobs already resumed'; fi
 run normal --no-smoke || error skip
 absent 'smoke_check'
 ordered 'schema_cache clear' 'https://example.test/login'

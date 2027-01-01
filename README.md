@@ -40,7 +40,15 @@ cd /var/www/bimoblak.com
 sudo -u www-data php bin/cake.php smoke_check
 ```
 
-Deploy sam zažene ta pregled po migracijah in čiščenju predpomnilnikov. Preveri tudi dejanske stolpce za BIMcomposites in BIMquants ter nastavitve map Synology. Pregled uporablja lokalne nastavitve in poizvedbe za branje. `WARN` je opozorilo, `FAIL` ustavi nadgradnjo. Možnost `--no-smoke` izpusti pregled, `--no-check` pa samo preverjanje HTTP. Za [ponastavitev pravic na Ubuntuju](docs/Ubuntu.md#13-ponastavitev-pravic-in-preverjanje-namestitve) kot lastnik kode zaženite `bash bin/reset-permissions.sh`.
+Ukaz preveri aplikacijo in pet parov časovnikov ter servisov BIMoblaka. Za samostojen pregled opravil uporabite `bin/cake smoke_check --scope systemd`. Pri preimenovanih enotah dodajte `--unit-prefix IME`. Pregled samo bere stanje. Na sistemih brez systemd izpiše opozorilo.
+
+Skripta za nadgradnjo po migracijah in čiščenju predpomnilnikov preveri aplikacijo (`--scope app`), vključno s stolpci za BIMcomposites in BIMquants ter nastavitvami map Synology. Opravila preveri po ponovnem zagonu časovnikov. `WARN` je opozorilo, pri `FAIL` se skripta konča z napako. Možnost `--no-smoke` izpusti oba pregleda, `--no-check` pa samo preverjanje HTTP. Za [ponastavitev pravic na Ubuntuju](docs/Ubuntu.md#13-ponastavitev-pravic-in-preverjanje-namestitve) kot lastnik kode zaženite `bash bin/reset-permissions.sh`.
+
+Za preizkus pošte zamenjajte naslov v spodnjem ukazu s svojim. Ukaz pošlje eno sporočilo z nastavitvami obvestil CDE. Čakajoča obvestila ostanejo v vrsti. Prejem preverite v nabiralniku.
+
+```bash
+sudo -u www-data php bin/cake.php send test email ime@domena.si
+```
 
 ### Strežnik
 

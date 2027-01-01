@@ -68,8 +68,7 @@ abstract class PortalController extends AppController
     }
 
     /**
-     * Index every handover of the visible revisions in one stage query. A decision belongs
-     * to the exact set handed over, independently of publication and later replacements.
+     * Show the most recent action for each visible revision. The handover page keeps the full history.
      */
     protected function handoverStatuses(string $stage, array $revisions): void
     {
@@ -88,12 +87,13 @@ abstract class PortalController extends AppController
         $byRevision = [];
         $records = $this->fetchTable('Handovers')->find()
             ->select(['id', 'title', 'approved', 'decision', 'decided', 'comment', 'revisions'])
-            ->where(['project_id' => $this->project->id, 'stage' => $stage])
-            ->orderByDesc('approved')->orderByAsc('id');
+            ->where(['project_id' => $this->project->id, 'stage' => $stage]);
+        $action = $records->func()->coalesce(['decided' => 'identifier', 'approved' => 'identifier']);
+        $records->orderByDesc($action)->orderByDesc('approved')->orderByAsc('decision')->orderByAsc('id');
         foreach ($records as $record) {
             foreach ($record->revisions as $revisionId) {
                 if (isset($visible[$revisionId])) {
-                    $byRevision[$revisionId][] = $record;
+                    $byRevision[$revisionId] ??= $record;
                 }
             }
         }

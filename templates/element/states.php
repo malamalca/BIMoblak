@@ -19,6 +19,7 @@ foreach (DocumentCatalog::labels() as $key => $label) {
         $reviews[$version->id]['states'][$key] = $label;
     }
 }
+usort($reviews, static fn($a, $b) => $a['revision']->number <=> $b['revision']->number);
 if (!empty($menu)) {
     foreach ($reviews as $review) {
         $version = $review['revision'];
@@ -39,14 +40,14 @@ if (!empty($menu)) {
         <?php
         $version = $review['revision'];
         $number = sprintf('R%02d', $version->number);
-        $decisions = $handoversByRevision[$version->id] ?? [];
+        $handover = $handoversByRevision[$version->id] ?? null;
         $description = __('Review {0}', $number) . ' · ' . implode(', ', $review['states']);
         $count = $noteCounts[$version->id] ?? 0;
         if ($count) {
             $description .= ' · ' . __('Open annotations') . ' ' . $count;
         }
         ?>
-        <?php if ($decisions) : ?>
+        <?php if ($handover) : ?>
             <div class="revision-button">
         <?php endif; ?>
         <a href="<?= $this->Url->build(['controller' => 'Reviews', 'action' => 'review', $id, $version->id]) ?>"
@@ -67,7 +68,7 @@ if (!empty($menu)) {
                 </span>
             <?php endif; ?>
         </a>
-        <?php if ($decisions) : ?>
+        <?php if ($handover) : ?>
             <span class="handover-icons">
                 <?= $this->element('handover_status', ['version' => $version, 'icons' => true]) ?>
             </span>

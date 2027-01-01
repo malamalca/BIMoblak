@@ -11,6 +11,7 @@ use App\Service\OAuthService;
 use Cake\Command\Command;
 use Cake\Console\Arguments;
 use Cake\Console\ConsoleIo;
+use Cake\Console\ConsoleOptionParser;
 use Cake\Core\Configure;
 use Cake\Database\Connection;
 use Cake\Database\Schema\Collection;
@@ -24,6 +25,8 @@ use Throwable;
  */
 class SmokeCheckCommand extends Command
 {
+    private const JOBS = ['cde-scan', 'cde-notify', 'cde-verify-requested', 'cde-verify', 'cleanup'];
+
     private const TABLES = [
         'users', 'companies', 'company_storages', 'projects', 'projects_users', 'cde_spaces', 'cde_entries',
         'cde_documents', 'cde_revisions', 'cde_review_events', 'cde_activity_logs',
@@ -47,7 +50,20 @@ class SmokeCheckCommand extends Command
      */
     public static function getDescription(): string
     {
-        return 'Preveri namestitev BIMoblaka brez sprememb podatkov in povezovanja z zunanjimi storitvami.';
+        return 'Preveri namestitev BIMoblaka ter lokalne servise in časovnike systemd brez sprememb podatkov.';
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function buildOptionParser(ConsoleOptionParser $parser): ConsoleOptionParser
+    {
+        return parent::buildOptionParser($parser)
+            ->addOption('scope', [
+                'choices' => ['all', 'app', 'systemd'], 'default' => 'all',
+                'help' => 'Preglej vse, samo aplikacijo ali samo opravila systemd.',
+            ])
+            ->addOption('unit-prefix', ['default' => 'bimoblak', 'help' => 'Predpona enot systemd.']);
     }
 
     /**
@@ -56,6 +72,22 @@ class SmokeCheckCommand extends Command
     public function execute(Arguments $args, ConsoleIo $io): int
     {
         $this->counts = ['OK' => 0, 'WARN' => 0, 'FAIL' => 0];
+        if ($args->getOption('scope') !== 'systemd') {
+            $this->application($io);
+        }
+        if ($args->getOption('scope') !== 'app') {
+            $this->systemd($io, (string)$args->getOption('unit-prefix'));
+        }
+        $io->out(sprintf('%d OK, %d WARN, %d FAIL', ...array_values($this->counts)));
+
+        return $this->counts['FAIL'] ? static::CODE_ERROR : static::CODE_SUCCESS;
+    }
+
+    /**
+     * Run before starting scheduled jobs during deployment.
+     */
+    private function application(ConsoleIo $io): void
+    {
         $this->configuration($io);
         try {
             /** @var \Cake\Database\Connection $db */
@@ -67,10 +99,121 @@ class SmokeCheckCommand extends Command
             // Database messages can include credentials, hostnames or query values.
             $this->result($io, false, 'Baza ali branje sheme (' . $e::class . ')');
         }
+    }
 
-        $io->out(sprintf('%d OK, %d WARN, %d FAIL', ...array_values($this->counts)));
+    /**
+     * Read only the state fields for the five scheduled jobs. Never start a job or print its environment.
+     *
+     * @param list<string> $units Unit names.
+     */
+    protected function readSystemd(array $units): ?string
+    {
+        if (PHP_OS_FAMILY !== 'Linux' || !is_dir('/run/systemd/system')) {
+            return null;
+        }
+        if (
+            !function_exists('proc_open') || !is_executable('/usr/bin/systemctl') || !is_executable('/usr/bin/timeout')
+        ) {
+            return '';
+        }
+        $command = [
+            '/usr/bin/timeout', '8s', '/usr/bin/systemctl', 'show', '--no-pager', '--all',
+            '--property=Id,LoadState,ActiveState,SubState,UnitFileState,Unit,Type,Result',
+            '--property=ExecMainStartTimestampMonotonic',
+            '--', ...$units,
+        ];
+        $descriptors = [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']];
+        // phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged
+        $process = @proc_open($command, $descriptors, $pipes);
+        if (!is_resource($process)) {
+            return '';
+        }
+        $output = stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+        // A missing unit can give a non-zero exit code alongside useful results for the other units.
+        $exit = proc_close($process);
 
-        return $this->counts['FAIL'] ? static::CODE_ERROR : static::CODE_SUCCESS;
+        return $exit === 124 ? '' : (string)$output;
+    }
+
+    /**
+     * An installation can deliberately leave a job disabled until storage or mail is configured.
+     */
+    private function systemd(ConsoleIo $io, string $prefix): void
+    {
+        if (!preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/D', $prefix)) {
+            $this->result($io, false, 'systemd', 'Neveljavna predpona enot.');
+
+            return;
+        }
+        $units = [];
+        foreach (self::JOBS as $job) {
+            $units[] = "$prefix-$job.timer";
+            $units[] = "$prefix-$job.service";
+        }
+        $output = $this->readSystemd($units);
+        if ($output === null) {
+            $this->result($io, false, 'systemd', 'Sistem ne uporablja systemd. Opravila niso preverjena.', true);
+
+            return;
+        }
+        $states = [];
+        foreach (explode("\n\n", trim($output)) as $block) {
+            $fields = [];
+            foreach (explode("\n", $block) as $line) {
+                if (str_contains($line, '=')) {
+                    [$key, $value] = explode('=', $line, 2);
+                    $fields[$key] = $value;
+                }
+            }
+            if (isset($fields['Id'])) {
+                $states[$fields['Id']] = $fields;
+            }
+        }
+        if (!$states) {
+            $this->result($io, false, 'systemd', 'Branje ni uspelo. Preverite systemctl, timeout in proc_open.');
+
+            return;
+        }
+        foreach (self::JOBS as $job) {
+            $timer = "$prefix-$job.timer";
+            $service = "$prefix-$job.service";
+            $clock = $states[$timer] ?? [];
+            $enabled = in_array($clock['UnitFileState'] ?? '', ['enabled', 'enabled-runtime'], true);
+            $active = ($clock['ActiveState'] ?? '') === 'active';
+            $required = $active || $enabled || ($clock['ActiveState'] ?? '') === 'failed';
+            if (($clock['LoadState'] ?? '') !== 'loaded') {
+                $this->result($io, false, $timer, 'Časovnik ni naložen.', !$required);
+            } elseif (!$active || !in_array($clock['SubState'] ?? '', ['waiting', 'running'], true)) {
+                $this->result($io, false, $timer, 'Časovnik ne teče.', !$required);
+            } elseif (($clock['Unit'] ?? '') !== $service) {
+                $this->result($io, false, $timer, 'Preverite povezavo s ' . $service);
+            } else {
+                $this->result($io, $enabled, $timer, 'Časovnik teče, a ni omogočen.', true);
+            }
+            $this->service($io, $service, $states[$service] ?? [], $required);
+        }
+    }
+
+    /**
+     * A successful oneshot normally returns to inactive/dead between timer events.
+     */
+    private function service(ConsoleIo $io, string $name, array $state, bool $required): void
+    {
+        $active = $state['ActiveState'] ?? '';
+        if (($state['LoadState'] ?? '') !== 'loaded' || ($state['Type'] ?? '') !== 'oneshot') {
+            $this->result($io, false, $name, 'Preverite namestitev servisa in Type=oneshot.', !$required);
+        } elseif ($active === 'failed' || ($state['Result'] ?? '') !== 'success') {
+            $this->result($io, false, $name, 'Preverite journalctl -u ' . $name, !$required);
+        } elseif (in_array($active, ['activating', 'active'], true)) {
+            $this->result($io, true, $name . ' (v teku)');
+        } elseif ($active !== 'inactive') {
+            $this->result($io, false, $name, 'Nepričakovano stanje servisa.', !$required);
+        } elseif ((int)($state['ExecMainStartTimestampMonotonic'] ?? 0) === 0) {
+            $this->result($io, false, $name, 'Ni podatka o zadnjem zagonu.', true);
+        } else {
+            $this->result($io, true, $name . ' (zadnji zagon uspešen)');
+        }
     }
 
     /**

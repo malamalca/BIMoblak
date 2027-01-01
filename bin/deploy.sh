@@ -190,7 +190,7 @@ cake schema_cache clear
 
 if (( DO_SMOKE )); then
     step "smoke_check"
-    cake smoke_check
+    cake smoke_check --scope app
 fi
 
 if (( DO_RESTART )); then
@@ -235,5 +235,10 @@ done
 if (( ${#resume[@]} )); then
     step "Resume services and timers"
     sudo systemctl start "${resume[@]}"
+    STOPPED=()
+fi
+if (( DO_SMOKE )); then
+    step "Check services and timers"
+    cake smoke_check --scope systemd --unit-prefix "$APP_NAME"
 fi
 step "Done"

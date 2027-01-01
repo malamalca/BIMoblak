@@ -314,7 +314,7 @@ Open **Predaja** in the stage menu. A project manager enters a title, chooses th
 
 The client is a project member who can review this stage, usually with the reviewer role. The approver cannot choose themselves. Only the chosen client can accept or reject the handover, once. Rejection requires a reason. Acceptance requires every revision to be still published. The record never changes, so prepare a new handover after a correction. Later revisions do not replace the ones in the record.
 
-In the register and WIP, each revision button shows its handovers, newest first. A green check means accepted, a red cross means rejected and a clock means pending. An accepted revision that has been replaced or withdrawn shows **No longer published**. Hover over the icon, focus it with Tab or tap it to see the original decision and any client comment. Select the title to open the handover record.
+In the register and WIP, revision buttons appear in ascending numerical order. Each revision shows only its latest handover action. A green check means accepted, a red cross means rejected and a clock means pending. A grey minus marks an accepted revision that has been replaced or withdrawn. Hover over the icon, focus it with Tab or tap it to see **No longer published**, the decision and any client comment. Select the title to open the handover record and browse earlier decisions.
 
 Previews show the handover details and any rejection reason directly. A rejection does not revoke publication. If the drawing must no longer be used, a manager can choose **Published → Revoke publication** and give a reason. Sharing is controlled separately.
 
