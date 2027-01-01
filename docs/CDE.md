@@ -50,6 +50,18 @@ The application reaches files through `App\Lib\Storage\StorageInterface`. To add
 - To include folders like `_p2026`, enter `/Projects/_p{{year}}`. The last part is a template for the entire folder name and `{{year}}` matches four digits. Plain years remain available. The base path, existing links and automatic creation of new projects stay unchanged. Update the [DSM agent](../nas/README.md) before using nested paths with SMB sync. This works with every provider.
 - The dedicated account needs list, read, folder creation and upload permissions. Only the application should write to `_CDE_STORAGE`, `02_SHARED` and `03_PUBLISHED`. Restrict `_CDE_STORAGE` to the service account and trusted administrators. Grant eligible SMB users read-only access to the release folders. Verify inherited access separately. The WIP sync task does not configure these protected ACLs. Keep it separate from NAS administration. The optional [DSM task](../nas/README.md) manages dedicated CDE groups and folder ACLs. Use a test project to verify the permissions before inviting collaborators.
 
+### Recover a storage password
+
+In a private interactive terminal on the application server, run the following command with the company UUID from **Podjetja**.
+
+```sh
+php bin/cake.php cde password COMPANY_UUID
+```
+
+Sign in with an active BIMoblak system administrator account or an administrator account of that company. The password prompt hides input. The command displays the saved Synology service password or Nextcloud app password once and logs the administrator and company IDs. It refuses redirected input or output. Avoid recorded sessions and clear the terminal scrollback afterwards. Hidden input uses PowerShell on Windows and `stty` on Linux.
+
+The command reads the stored value without contacting the storage server. If the original `Security.salt` is unavailable or the password has changed on the server, set a new password and update **Shramba**. For SharePoint and Dropbox, renew the application secret or reconnect the account in **Shramba**.
+
 ### Check the storage server
 
 Create an empty test folder that the service account can write to, outside linked projects. Then run this as the web server user:
