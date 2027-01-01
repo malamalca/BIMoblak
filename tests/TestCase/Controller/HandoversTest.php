@@ -27,18 +27,18 @@ class HandoversTest extends CdeTestCase
         $this->assertRedirect();
     }
 
-    private function publish(string $path): EntityInterface
+    private function publish(string $path, string $purpose = 'tender'): EntityInterface
     {
         $this->login(USER_ADMIN);
         $this->post('/revisions/submit-working/' . self::PROJECT . '/PZI', [
-            'path' => $path, 'size' => '4', 'mtime' => '500', 'purpose' => 'tender',
+            'path' => $path, 'size' => '4', 'mtime' => '500', 'purpose' => $purpose,
         ]);
         $revisions = $this->fetchTable('Revisions');
         $revision = $revisions->find()->contain(['Documents'])->where(['Documents.path' => $path])
             ->orderByDesc('Revisions.number')->firstOrFail();
         $release = '/revisions/release/' . self::PROJECT . '/' . $revision->id;
         $this->post($release . '/shared');
-        $this->post($release . '/published');
+        $this->post($release . '/published', ['construction' => $purpose === 'construction' ? '1' : '0']);
         $this->assertNotNull($revisions->get($revision->id)->published_at);
 
         return $revision;
@@ -140,6 +140,37 @@ class HandoversTest extends CdeTestCase
         $this->post(self::DECIDE . $second->id, ['decision' => 'accepted']);
         $this->assertSame('rejected', $handovers->get($handover->id)->decision);
         $this->assertSame('accepted', $handovers->get($second->id)->decision);
+        $this->login(USER_ADMIN);
+        $this->get('/previews/preview-revision/' . self::PROJECT . '/' . $next->id);
+        $this->assertResponseOk();
+        $this->assertResponseContains('R02 · ' . __('Accepted'));
+        $this->assertResponseNotContains('Manjka prerez');
+        $this->get('/documents/index/' . self::PROJECT . '?stage=PZI&tab=published');
+        $this->assertResponseContains('R02 · ' . __('Accepted'));
+        $this->assertResponseNotContains('Manjka prerez');
+    }
+
+    public function testMoreThanOneHandoverAndNoDisclosureToSiteViewers(): void
+    {
+        $this->link();
+        $this->member();
+        $plan = $this->publish('ARC/Plan.pdf', 'construction');
+        $first = $this->approve([$plan]);
+        $this->login(USER_COMMON);
+        $this->post(self::DECIDE . $first->id, ['decision' => 'rejected', 'comment' => 'Dodajte prilogo']);
+        $this->approve([$plan], ['title' => 'Nova predaja s prilogo']);
+        $url = '/previews/preview-revision/' . self::PROJECT . '/' . $plan->id;
+        $this->get($url);
+        $this->assertResponseContains('Dodajte prilogo');
+        $this->assertResponseContains('Nova predaja s prilogo');
+        $this->assertResponseContains(__('Awaiting the client'));
+        $this->member('viewer');
+        $this->login(USER_COMMON);
+        $this->get($url);
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('Dodajte prilogo');
+        $this->assertResponseNotContains('Nova predaja s prilogo');
+        $this->assertResponseNotContains('handover-status');
     }
 
     public function testHandoverStatusAndReplacementAtTheSamePath(): void
