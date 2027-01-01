@@ -38,6 +38,11 @@ if (is_string($search) && $search !== '') {
         <?php endforeach; ?>
         <?= h($filename) ?>
     </h1>
+    <?php if ($draft) : ?>
+        <p class="revision-states"><span class="tag wip"><?= h(__('In preparation')) ?></span></p>
+    <?php elseif ($last) : ?>
+        <?= $this->element('handover_status', ['version' => $last]) ?>
+    <?php endif; ?>
     <?php if ($viewer) : ?>
         <?= $this->element($viewer->element(), [
             'primary' => $path . ' · ' . ($trash ? __('Moved to Trash') : __('Working copy')),

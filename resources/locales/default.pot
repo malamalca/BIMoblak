@@ -1849,6 +1849,9 @@ msgstr ""
 msgid "Client comment"
 msgstr ""
 
+msgid "Reason for rejection"
+msgstr ""
+
 msgid "Revisions"
 msgstr ""
 

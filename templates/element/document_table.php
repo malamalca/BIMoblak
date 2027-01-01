@@ -29,6 +29,7 @@ $register = in_array($tab, ['catalog', 'activity', 'archive'], true);
         $path = $row['filename'];
         $linked = !empty($row['doc']->source_link);
         $working = !$linked && $row['working'] && !array_key_exists('missing', $row['states']);
+        $draft = $working && array_key_exists('wip', $row['states']);
         $name = DocumentMetadata::label($meta);
         $designer = $names[$meta['responsible_id'] ?? ''] ?? null;
         $format = $linked ? 'BC' : strtoupper(pathinfo($path, PATHINFO_EXTENSION));
@@ -71,7 +72,7 @@ $register = in_array($tab, ['catalog', 'activity', 'archive'], true);
                 </a>
             </td>
             <td>
-                <?= $this->element('states', ['id' => $id, 'versions' => $row['states']]) ?>
+                <?= $this->element('states', ['id' => $id, 'versions' => $draft ? ['wip' => null] : $row['states']]) ?>
                 <?php $source = $linked ? ($compositeLinks[$row['doc']->source_link] ?? null) : null; ?>
                 <?php if ($source && !$readOnly) : ?>
                     <?php if (!$source->active) : ?>
@@ -104,7 +105,7 @@ $register = in_array($tab, ['catalog', 'activity', 'archive'], true);
                 <?php endif; ?>
             </td>
             <td>
-                <?php if ($revision) : ?>
+                <?php if ($revision && !$draft) : ?>
                     <?= h(Issue::purpose($revision)) ?>
                     <small><?= h(Issue::usage($revision)) ?></small>
                 <?php else : ?>
@@ -181,7 +182,7 @@ $register = in_array($tab, ['catalog', 'activity', 'archive'], true);
                     <?php endif; ?>
                     <?php if ($tab === 'catalog' && $working && !$readOnly && !isset($conflicts[$row['doc']->id])) : ?>
                         <?php $canSubmit = !$entry &&
-                            (!$revision || ReviewWorkflow::canResubmit($revision, $row['doc'])); ?>
+                            ($draft || !$revision || ReviewWorkflow::canResubmit($revision, $row['doc'])); ?>
                         <?php if ($entry?->ready && $entry->checksum && !$entry->read_failed) : ?>
                             <?= $this->element('submit_revision', [
                                 'id' => $id, 'item' => $entry, 'last' => $row['revision'], 'direct' => false,

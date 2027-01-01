@@ -153,6 +153,10 @@ $manageExports = $role->managesFiles() && !$readOnly;
         $marked = $item->is_folder && in_array($path, $exportFolders, true);
         $doc = $documents[$path] ?? null;
         $versions = $doc && !$trash ? ($currentStates[$doc->id] ?? []) : [];
+        $last = $doc && !$trash ? ($latest[$doc->id] ?? null) : null;
+        if ($last && (isset($pendingUploads[$path]) || $last->size !== $item->size || $last->mtime !== $item->mtime)) {
+            $versions = ['wip' => null];
+        }
         $open = $item->is_folder ? __('Open') : ($trash ? __('Preview') : __('WIP preview'));
         $target = $item->is_folder ? $wipUrl(['folder' => $path]) : [
             'controller' => 'Previews', 'action' => 'preview', $id, $stage,

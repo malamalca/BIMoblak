@@ -65,3 +65,8 @@ if (!empty($menu)) {
         </a>
     <?php endforeach; ?>
 </div>
+<?php foreach ($reviews as $review) : ?>
+    <?php if (!empty($handoversByRevision[$review['revision']->id])) : ?>
+        <?= $this->element('handover_status', ['version' => $review['revision']]) ?>
+    <?php endif; ?>
+<?php endforeach; ?>

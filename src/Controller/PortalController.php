@@ -68,6 +68,39 @@ abstract class PortalController extends AppController
     }
 
     /**
+     * Index every handover of the visible revisions in one stage query. A decision belongs
+     * to the exact set handed over, independently of publication and later replacements.
+     */
+    protected function handoverStatuses(string $stage, array $revisions): void
+    {
+        if ($this->role === CdeRole::Viewer) {
+            return;
+        }
+        $visible = [];
+        foreach ($revisions as $revision) {
+            if ($revision->published_at) {
+                $visible[$revision->id] = true;
+            }
+        }
+        if (!$visible) {
+            return;
+        }
+        $byRevision = [];
+        $records = $this->fetchTable('Handovers')->find()
+            ->select(['id', 'title', 'decision', 'comment', 'revisions'])
+            ->where(['project_id' => $this->project->id, 'stage' => $stage])
+            ->orderByDesc('approved')->orderByAsc('id');
+        foreach ($records as $record) {
+            foreach ($record->revisions as $revisionId) {
+                if (isset($visible[$revisionId])) {
+                    $byRevision[$revisionId][] = $record;
+                }
+            }
+        }
+        $this->set('handoversByRevision', $byRevision);
+    }
+
+    /**
      * Called only with a revision returned by revision(), including release-only readers.
      */
     protected function linkedContent(EntityInterface $revision): void

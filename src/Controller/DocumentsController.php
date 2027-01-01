@@ -185,6 +185,7 @@ class DocumentsController extends PortalController
                     $filters['state'],
                     $exports,
                     $this->space?->scanned !== null,
+                    $data['pendingUploads'],
                 );
                 $names = $this->names(array_map(static fn($row) => $row['metadata']['responsible_id'], $catalog));
                 $catalog = DocumentCatalog::filter($catalog, $filters, $names);
@@ -274,6 +275,7 @@ class DocumentsController extends PortalController
         if (!$editable && (!$rows || $this->request->is('post'))) {
             throw new ForbiddenException();
         }
+        $this->handoverStatuses($stage, $rows);
         $proposed = $this->request->getQuery('relink');
         if (
             !$editable || !is_string($proposed) || !$this->permits($stage, $proposed) || !$rows ||

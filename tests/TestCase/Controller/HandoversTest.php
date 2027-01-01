@@ -5,6 +5,9 @@ namespace App\Test\TestCase\Controller;
 
 use App\Test\TestCase\RenderedFormTrait;
 use Cake\Datasource\EntityInterface;
+use Dom\HTMLDocument;
+use Laminas\Diactoros\Stream;
+use Laminas\Diactoros\UploadedFile;
 
 /** Approval of a set of revisions and the decision of the client. */
 class HandoversTest extends CdeTestCase
@@ -137,6 +140,72 @@ class HandoversTest extends CdeTestCase
         $this->post(self::DECIDE . $second->id, ['decision' => 'accepted']);
         $this->assertSame('rejected', $handovers->get($handover->id)->decision);
         $this->assertSame('accepted', $handovers->get($second->id)->decision);
+    }
+
+    public function testHandoverStatusAndReplacementAtTheSamePath(): void
+    {
+        $this->link();
+        $this->member();
+        $plan = $this->publish('ARC/Plan.pdf');
+        $handover = $this->approve([$plan]);
+        $index = '/documents/index/' . self::PROJECT . '?stage=PZI';
+        $working = '/files/index/' . self::PROJECT . '?stage=PZI&folder=ARC';
+        $preview = '/previews/preview/' . self::PROJECT . '/PZI?path=ARC%2FPlan.pdf';
+        $snapshot = '/previews/preview-revision/' . self::PROJECT . '/' . $plan->id;
+        $published = $index . '&tab=published';
+        $catalog = $index . '&tab=catalog';
+        $this->get($catalog);
+        $this->assertResponseContains(__('Awaiting the client'));
+        $this->login(USER_COMMON);
+        $this->post(self::DECIDE . $handover->id, ['decision' => 'rejected', 'comment' => "Manjka <prerez>\nDrugi razlog"]);
+        $this->assertRedirect(self::PAGE);
+        $this->login(USER_ADMIN);
+        $card = '/documents/document/' . self::PROJECT . '/' . $plan->document_id;
+        $review = '/reviews/review/' . self::PROJECT . '/' . $plan->id;
+        foreach ([$working, $catalog, $published, $card, $preview, $snapshot, $review] as $url) {
+            $this->get($url);
+            $this->assertResponseOk();
+            $this->assertResponseContains('#handover-' . $handover->id);
+            $this->assertResponseContains('R01 · ' . __('Rejected'));
+            $this->assertResponseContains("Manjka &lt;prerez&gt;\nDrugi razlog");
+            $this->assertResponseNotContains('Manjka <prerez>');
+        }
+
+        // The replacement has different bytes but an identical path, size and timestamp.
+        $file = ['path' => 'ARC/Plan.pdf', 'size' => '4', 'mtime' => '500'];
+        $this->post('/files/recycle/' . self::PROJECT . '/PZI/trash', $file);
+        $this->assertRedirect();
+        $stream = new Stream('php://temp', 'w+b');
+        $stream->write('next');
+        $stream->rewind();
+        $upload = new UploadedFile($stream, 4, UPLOAD_ERR_OK, 'Plan.pdf');
+        $this->configRequest(['files' => ['file' => $upload]]);
+        $this->post('/files/upload/' . self::PROJECT . '/PZI', ['folder' => 'ARC', 'file' => $upload]);
+        $this->assertRedirect();
+        $this->replaceRequest([]);
+        $this->assertSame('next', $this->contents[self::ROOT . '/ARC/Plan.pdf']);
+        foreach ([$working, $catalog, $preview] as $url) {
+            $this->get($url);
+            $this->assertResponseOk();
+            $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+            $this->assertSame(__('In preparation'), $page->querySelector('.revision-states .wip')?->textContent);
+            $this->assertNull($page->querySelector('.revision-states a'));
+            $this->assertResponseNotContains('Drugi razlog');
+            $this->assertResponseContains(__('Submit revision'));
+        }
+        $this->get($published);
+        $this->assertResponseContains('Drugi razlog');
+        $this->post('/revisions/submit-working/' . self::PROJECT . '/PZI', $file + [
+            'reissue' => $plan->id, 'purpose' => 'tender',
+        ]);
+        $next = $this->fetchTable('Revisions')->find()->where(['number' => 2])->firstOrFail();
+        $this->assertSame($plan->document_id, $next->document_id);
+        $this->get($working);
+        $this->assertFileLinks([[$next, ['In review']], [$plan, ['Shared', 'Published']]]);
+        $this->get($preview);
+        $this->assertResponseNotContains('Drugi razlog');
+        $this->get($snapshot);
+        $this->assertResponseContains('Drugi razlog');
     }
 
     public function testInvalidApprovals(): void

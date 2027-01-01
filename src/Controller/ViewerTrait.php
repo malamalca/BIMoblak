@@ -14,6 +14,9 @@ trait ViewerTrait
      */
     private function prepareViewer(string $stage, string|EntityInterface $file): void
     {
+        if (!is_string($file)) {
+            $this->handoverStatuses($stage, [$file]);
+        }
         $viewer = ViewerRegistry::resolve($file);
         $this->set('viewer', $viewer);
         if (!$viewer instanceof IfcViewer) {

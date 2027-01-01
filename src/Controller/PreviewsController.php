@@ -8,7 +8,9 @@ use App\Lib\Register;
 use App\Lib\Review\ReviewWorkflow;
 use App\Lib\StageLayout;
 use App\Lib\StorageException;
+use App\Model\Table\ActivityLogsTable;
 use Cake\Cache\Cache;
+use Cake\Datasource\EntityInterface;
 use Cake\Http\Exception\ForbiddenException;
 use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
@@ -37,8 +39,16 @@ class PreviewsController extends PortalController
             }
         }
         $formOnly = $this->request->getQuery('submission') === '1';
+        $key = ['project_id' => $id, 'path_key' => hash('sha256', $code . '/' . $path)];
+        $last = isset($query['trash']) ? null : $this->fetchTable('Revisions')->find()->contain(['Documents'])
+            ->where([
+                'Documents.project_id' => $id, 'Documents.stage' => $code, 'Documents.path_key' => $key['path_key'],
+                'Revisions.number = Documents.latest',
+            ])->first();
+        $draft = $last && $this->fetchTable(ActivityLogsTable::class)
+            ->pendingUploads($id, $code, [$last->document_id => $last]);
         try {
-            $submission = $this->workingSubmission($code, $query);
+            $submission = $this->workingSubmission($code, $query, $key, $last, $draft);
         } catch (StorageException $e) {
             // A metadata failure must not block opening the preview or download link.
             $submission = null;
@@ -54,6 +64,10 @@ class PreviewsController extends PortalController
 
             return;
         }
+        if ($last && !$draft && $this->canReadRevision($last)) {
+            $this->handoverStatuses($code, [$last]);
+        }
+        $this->set(compact('draft', 'last'));
         $this->prepareViewer($code, $path);
         $this->set([
             'id' => $id, 'project' => $this->project, 'stage' => $code, 'path' => $path,
@@ -115,23 +129,24 @@ class PreviewsController extends PortalController
      * Bind the signed form and the preview download to the same working file version.
      * Register rows without a scan request this form only when the user expands the action.
      */
-    private function workingSubmission(string $stage, array &$query): ?array
-    {
+    private function workingSubmission(
+        string $stage,
+        array &$query,
+        array $key,
+        ?EntityInterface $last,
+        bool &$draft,
+    ): ?array {
         if (isset($query['trash']) || !$this->project->active || !StageLayout::active($this->stages[$stage])) {
             return null;
         }
         $path = $query['path'];
-        $key = ['project_id' => $this->project->id, 'path_key' => hash('sha256', $stage . '/' . $path)];
-        $doc = $this->fetchTable('Documents')->find()->where($key)->first();
-        $last = $doc?->latest ? $this->fetchTable('Revisions')->find()->contain(['Documents'])
-            ->where(['Revisions.document_id' => $doc->id, 'Revisions.number' => $doc->latest])->firstOrFail() : null;
         if (!isset($query['size'], $query['mtime'])) {
             $source = $this->fileRoot($stage, false) . '/' . $path;
             [$query['size'], $query['mtime']] = $this->withStorage(fn($fs) => $fs->metadata($source));
         }
         $size = (int)$query['size'];
         $mtime = (int)$query['mtime'];
-        $unchanged = $last && $last->size === $size && $last->mtime === $mtime;
+        $draft = $draft || ($last && ($last->size !== $size || $last->mtime !== $mtime));
         $entry = null;
         if (Register::isExport($path, $this->stages[$stage])) {
             $entry = $this->fetchTable('Entries')->find()->where($key + ['is_folder' => false])->first();
@@ -142,10 +157,10 @@ class PreviewsController extends PortalController
                 return null;
             }
             if ($entry && $last) {
-                $unchanged = $last->checksum === $entry->checksum;
+                $draft = $last->checksum !== $entry->checksum;
             }
         }
-        if ($size < 1 || ($unchanged && !ReviewWorkflow::canResubmit($last, $doc))) {
+        if ($size < 1 || ($last && !$draft && !ReviewWorkflow::canResubmit($last, $last->document))) {
             return null;
         }
         $item = $entry ?? (object)compact('path', 'size', 'mtime');

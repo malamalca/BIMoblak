@@ -1910,6 +1910,9 @@ msgstr "Odobreno"
 msgid "Client comment"
 msgstr "Komentar naročnika"
 
+msgid "Reason for rejection"
+msgstr "Razlog za zavrnitev"
+
 msgid "Revisions"
 msgstr "Revizije"
 

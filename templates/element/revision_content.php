@@ -6,6 +6,7 @@ use App\Lib\Workflow;
 /** @var \App\View\AppView $this */
 $unshared = array_any($events, fn($event) => $event->action === 'unshared');
 ?>
+<?= $this->element('handover_status', ['version' => $revision]) ?>
 <?php if ($revision->source_revision) : ?>
     <?= $this->element($viewer->element(), ['review' => !empty($annotate) && !empty($sourceContent)]) ?>
 <?php elseif ($viewer) : ?>

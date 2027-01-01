@@ -6,6 +6,7 @@ namespace App\Controller;
 use App\Lib\CdeRole;
 use App\Lib\DocumentCatalog;
 use App\Lib\Review\ReviewPolicy;
+use App\Model\Table\ActivityLogsTable;
 use App\Model\Table\ReviewEventsTable;
 use Cake\Cache\Cache;
 use Cake\Http\Exception\ForbiddenException;
@@ -119,13 +120,21 @@ trait StageViewTrait
             }
         }
         $user = $this->getCurrentUser();
+        $pendingUploads = [];
+        if ($this->canWork && in_array($tab, ['documents', 'models', 'catalog'], true)) {
+            $pendingUploads = $this->fetchTable(ActivityLogsTable::class)->pendingUploads($id, $stage, $latest);
+            $this->set(compact('pendingUploads'));
+        }
+        if (in_array($tab, ['documents', 'models', 'catalog', 'shared', 'published', 'archive', 'activity'], true)) {
+            $this->handoverStatuses($stage, $history);
+        }
         $reviews = array_filter($history, fn($r) => ReviewPolicy::mine($r, $this->role, $user->id));
         $this->set(compact('reviews', 'latest', 'currentStates'));
         if ($tab !== 'annotations') {
             $this->openNotes();
         }
 
-        return compact('history', 'reviews', 'latest');
+        return compact('history', 'reviews', 'latest', 'pendingUploads');
     }
 
     /**

@@ -88,6 +88,7 @@ final class DocumentCatalog
         string $state,
         array $exports,
         bool $scanned,
+        array $pendingUploads = [],
     ): array {
         $rows = [];
         foreach ($documents as $doc) {
@@ -114,7 +115,13 @@ final class DocumentCatalog
             if ($row['working']) {
                 $doc = $row['doc'];
                 $entry = $exports[$doc->path] ?? null;
-                if (!$entry && $scanned && Register::isExport($doc->path, $stage)) {
+                if (
+                    isset($pendingUploads[$doc->path]) &&
+                    (!$entry?->ready || $entry->checksum !== $row['revision']?->checksum)
+                ) {
+                    $row['states']['wip'] = null;
+                    $row['states']['changed'] = null;
+                } elseif (!$entry && $scanned && Register::isExport($doc->path, $stage)) {
                     $row['states']['missing'] = null;
                 } elseif (!$doc->latest) {
                     $row['states']['wip'] = null;
