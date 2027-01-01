@@ -278,8 +278,6 @@ form[data-notices] { margin: 0; }
     label:has(input[type="checkbox"]) { display: flex; align-items: center; gap: 8px; cursor: pointer; }
     input[type="checkbox"] { margin: 0; flex: none; }
     .stage-options, .discipline-options {
-        display: flex;
-        flex-wrap: wrap;
         gap: 6px;
         margin: 8px 0;
         label {
@@ -292,9 +290,15 @@ form[data-notices] { margin: 0; }
             &:hover, &:focus-within { border-color: var(--accent); }
         }
     }
-    .stage-options label { flex: 1 1 94px; min-width: 0; justify-content: center; padding-block: 10px; }
+    .discipline-options { display: flex; flex-wrap: wrap; }
+    .stage-options {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(74px, 100%), 1fr));
+        label { box-sizing: border-box; width: 100%; min-width: 0; justify-content: center; padding: 10px 6px; }
+    }
     .stage-list {
         display: grid;
+        align-items: start;
         gap: 14px;
         grid-template-columns: repeat(auto-fit, minmax(min(345px, 100%), 1fr));
     }
@@ -327,8 +331,7 @@ form[data-notices] { margin: 0; }
     summary { width: fit-content; color: var(--accent-link); font-size: 13px; }
     details[open] > summary svg { transform: rotate(180deg); }
     .add-discipline {
-        &[open] { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; }
-        summary { flex-basis: 100%; }
+        .discipline-entry { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
         .input { flex: 1 1 130px; min-width: 0; }
         input { margin: 0; text-transform: uppercase; }
         button { margin: 0; width: auto; font-size: 13px; }
@@ -361,11 +364,12 @@ form[data-notices] { margin: 0; }
         output { font-weight: 600; color: var(--accent-text); margin-left: 4px; }
         button { margin-left: auto; }
     }
-    .setup { scroll-margin: 70px; }
+    .setup :is(input, select, textarea, summary, button) { scroll-margin-bottom: 80px; }
     @media (max-width: 480px) {
         .stage-heading { padding: 10px 12px; }
         .stage-heading select { width: 170px; }
         .discipline-list { padding: 10px 12px; }
+        .discipline-options label { padding-inline: 7px; }
     }
 }
 input, fieldset, select { max-width: 100%; margin-bottom: 0; }

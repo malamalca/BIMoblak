@@ -91,12 +91,14 @@ foreach ($folders as $path) {
                         </div>
                         <details class="add-discipline">
                             <summary>+ <?= h(__('Add discipline')) ?></summary>
-                            <?= $this->Form->control('additional.' . $code, [
-                                'type' => 'text', 'label' => __('Discipline code'), 'maxlength' => 24,
-                                'autocomplete' => 'off', 'placeholder' => 'GEO', 'id' => 'discipline-' . $code,
-                                'data-invalid' => __('Enter a valid discipline code.'),
-                            ]) ?>
-                            <button type="button" hidden><?= h(__('Add discipline')) ?></button>
+                            <div class="discipline-entry">
+                                <?= $this->Form->control('additional.' . $code, [
+                                    'type' => 'text', 'label' => __('Discipline code'), 'maxlength' => 24,
+                                    'autocomplete' => 'off', 'placeholder' => 'GEO', 'id' => 'discipline-' . $code,
+                                    'data-invalid' => __('Enter a valid discipline code.'),
+                                ]) ?>
+                                <button type="button" hidden><?= h(__('Add discipline')) ?></button>
+                            </div>
                             <p>
                                 <?= h(__(
                                     'Start with a letter. Use A–Z, digits, underscores or hyphens. Save the ' .

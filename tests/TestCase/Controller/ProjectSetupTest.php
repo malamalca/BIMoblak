@@ -10,6 +10,7 @@ use App\Lib\StageLayout;
 use App\Lib\Storage\StorageProvider;
 use App\Lib\StorageException;
 use App\Lib\SyncPlan;
+use App\Test\TestCase\RenderedFormTrait;
 use Cake\Console\Arguments;
 use Cake\Console\ConsoleIo;
 use Cake\I18n\I18n;
@@ -18,6 +19,8 @@ use Dom\HTMLDocument;
 /** Linking a project, stages, disciplines, folders and location recovery. */
 class ProjectSetupTest extends CdeTestCase
 {
+    use RenderedFormTrait;
+
     public function testLegacyExportsAreDetectedOnce(): void
     {
         $this->linkLegacy();
@@ -590,6 +593,38 @@ class ProjectSetupTest extends CdeTestCase
             $this->get('/projects/storage/' . self::PROJECT . '?stage=PZI');
             $this->assertResponseCode(403);
         }
+    }
+
+    public function testStageCardsSaveStatusAndDisciplinesIndependently(): void
+    {
+        $this->link();
+        $url = '/projects/setup/' . self::PROJECT;
+        $this->get($url);
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $this->assertCount(2, $page->querySelectorAll('.stage-picker input[checked]'));
+        $codes = [];
+        foreach ($page->querySelectorAll('.stage-picker input[type="checkbox"]') as $toggle) {
+            $code = $toggle->getAttribute('value');
+            $codes[] = $code;
+            $card = $page->getElementById($toggle->getAttribute('aria-controls'));
+            $this->assertNotNull($card);
+            $this->assertNotNull($card->querySelector('select[name="status[' . $code . ']"]'));
+            $this->assertNotNull($card->querySelector('input[name="disciplines[' . $code . '][]"]'));
+        }
+        $this->submitRenderedForm('form.setup', [
+            'stages' => ['PZI' => 'PZI', 'DGD' => 'DGD'] + array_fill_keys($codes, '0'),
+            'disciplines' => ['PZI' => ['ARC', 'GEO']] + array_fill_keys($codes, ['ARC', 'STR']),
+            'status' => ['DGD' => 'hold'] + array_fill_keys($codes, 'active'),
+            'additional' => array_fill_keys($codes, ''),
+            'number_fields' => '', 'number_separator' => '-', 'classification_system' => '',
+        ]);
+        $this->assertRedirect(['controller' => 'Documents', 'action' => 'index', self::PROJECT]);
+        $this->get($url);
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $this->assertNotNull($page->querySelector('#phase-PZI input[value="GEO"][checked]'));
+        $this->assertNull($page->querySelector('#phase-DGD input[value="GEO"][checked]'));
+        $this->assertNotNull($page->querySelector('#phase-DGD option[value="hold"][selected]'));
+        $this->assertNotNull($page->querySelector('#phase-PZI option[value="active"][selected]'));
     }
 
     /**
