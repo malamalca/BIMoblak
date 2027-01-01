@@ -52,14 +52,18 @@ if (isset($project)) {
         <circle cx="5" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/>
         <path d="M7.6 10.6 15.4 6.4M7.6 13.4l7.8 4.2"/>
     </symbol>
+    <defs>
+        <g id="revision-book" stroke-width="1.6">
+            <path fill="currentColor" stroke="currentColor" d="M12 6Q7 3 1.8 4.2V19Q7 17.8 12 20Z"/>
+            <path fill="#116640" stroke="#116640" d="M12 6Q17 3 22.2 4.2V19Q17 17.8 12 20Z"/>
+            <path stroke="white" stroke-width="1.8" d="M12 5V21"/>
+        </g>
+    </defs>
     <symbol id="revision-published" viewBox="0 0 24 24">
-        <path d="M3 9h5l11-5v15L8 14H3a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1ZM8 9v5m-4 0 2 7h4l-2-7m14-4v3"/>
+        <use href="#revision-book" color="#116640"/>
     </symbol>
     <symbol id="revision-shared-published" viewBox="0 0 24 24">
-        <path d="M4 10 16 4v12ZM6 11l2 10h4l-2-8M20 7q3 3 0 6" stroke="currentColor" stroke-width="2.2"/>
-        <g fill="#204fbc" stroke="none">
-            <circle cx="4" cy="10" r="3"/><circle cx="16" cy="4" r="3"/><circle cx="16" cy="16" r="3"/>
-        </g>
+        <use href="#revision-book" color="#204fbc"/>
     </symbol>
     <symbol id="revision-archive" viewBox="0 0 24 24">
         <rect x="2" y="4" width="20" height="5" rx="1"/>

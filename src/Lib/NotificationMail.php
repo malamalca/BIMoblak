@@ -41,6 +41,7 @@ final class NotificationMail
             );
         }
 
-        return $mailer->setEmailFormat('text');
+        // Use the configured From address as the SMTP envelope sender.
+        return $mailer->setReturnPath($address)->setEmailFormat('text');
     }
 }

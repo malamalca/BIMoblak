@@ -11,6 +11,7 @@ use Cake\Console\ConsoleIo;
 use Cake\Core\Configure;
 use Cake\I18n\DateTime;
 use Cake\I18n\I18n;
+use Cake\TestSuite\TestEmailTransport;
 use Dom\HTMLDocument;
 
 /** Reviews, annotations, discussions and notices. */
@@ -54,6 +55,7 @@ class ReviewsTest extends CdeTestCase
             $this->assertMailCount(1);
             $this->assertMailSentTo('user@arhim.si');
             $this->assertMailSentFrom('portal@example.test');
+            $this->assertSame(['portal@example.test'], array_keys(TestEmailTransport::getMessages()[0]->getReturnPath()));
             $this->assertMailContainsText('https://portal.example.test/reviews/review/' . self::PROJECT);
             $this->assertMailContainsText($revision->id);
             $this->login(USER_COMMON);

@@ -18,19 +18,23 @@ $detailId = 'handover-detail-' . $version->id . '-' . $record->id;
 if (!empty($icons)) :
     $description = __('Handovers') . ' ' . $number . ' · ' . $labels[$status] . ' · ' . $record->title;
     $symbol = match ($status) {
-        'accepted' => 'M5.5 10 8.5 13 14.5 7',
-        'rejected' => 'M7 7 13 13 M13 7 7 13',
-        'unpublished' => 'M5.5 10 H14.5',
-        default => 'M10 5.5 V10 L13 12',
+        'accepted' => 'M6.5 6.5 10.4 10.4 17.5 3',
+        'rejected' => 'M8 3 16 11 M8 11 16 3',
+        'unpublished' => 'M7 7H17',
+        default => null,
     };
     ?>
     <button type="button" class="handover-icon is-<?= h($status) ?>"
         popovertarget="<?= h($detailId) ?>" popovertargetaction="show"
         aria-label="<?= h($description) ?>" aria-describedby="<?= h($detailId) ?>">
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-            <circle cx="10" cy="10" r="9" fill="currentColor" stroke="none"/>
-            <path stroke="white" stroke-width="2" fill="none" stroke-linecap="round"
-                stroke-linejoin="round" d="<?= $symbol ?>"/>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <?php if ($symbol) : ?>
+                <path stroke-width="2.6" d="<?= $symbol ?>"/>
+                <path stroke-width="2" d="M5 10 2 15v5.5h20V15l-3-5M2 15h6l1.5 2h5l1.5-2h6"/>
+            <?php else : ?>
+                <circle cx="12" cy="12" r="10.8" fill="currentColor" stroke="none"/>
+                <path stroke="white" stroke-width="2.4" d="M12 6.6V12l3.6 2.4"/>
+            <?php endif; ?>
         </svg>
     </button>
     <?php

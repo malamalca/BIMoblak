@@ -50,6 +50,7 @@ class SendTestEmailCommandTest extends TestCase
         $this->assertMailCount(1);
         $this->assertMailSentTo('user@example.test');
         $this->assertSame($sender, TestEmailTransport::getMessages()[0]->getFrom());
+        $this->assertSame(['info@example.test'], array_keys(TestEmailTransport::getMessages()[0]->getReturnPath()));
         $this->assertMailSubjectContains('Testno sporočilo');
         $this->assertMailContainsText('preizkus pošiljanja');
     }
