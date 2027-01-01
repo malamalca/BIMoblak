@@ -262,6 +262,9 @@ msgstr "Izberite datoteko."
 msgid "Shared"
 msgstr "V skupni rabi"
 
+msgid "Shared and published"
+msgstr "V skupni rabi in objavljeno"
+
 msgid "Sign out"
 msgstr "Odjava"
 

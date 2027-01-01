@@ -6,9 +6,9 @@ S pilotom na enem majhnem projektu preverite, ali BIMoblak in dogovori ekipe pok
 
 ## 1. Priprava
 
-- [ ] Baza je varnostno kopirana, nato so zagnane vse migracije: `bin/cake migrations migrate`.
-- [ ] Ustvarjen je ločen projekt `PILOT` z mapo CDE in fazo PZI s strokama ARC in STR. Pravih projektov ne uporabljajte.
-- [ ] V projektu sodelujejo skrbnik podjetja in štirje drugi uporabniki, vsak s svojim računom:
+- [x] Baza je varnostno kopirana, nato so zagnane vse migracije: `bin/cake migrations migrate`.
+- [x] Ustvarjen je ločen projekt `PILOT` z mapo CDE in fazo PZI s strokama ARC in STR. Pravih projektov ne uporabljajte.
+- [x] V projektu sodelujejo skrbnik podjetja in štirje drugi uporabniki, vsak s svojim računom:
 
 | Oseba | Vloga v BIMoblaku | Naloga |
 |---|---|---|
@@ -17,7 +17,7 @@ S pilotom na enem majhnem projektu preverite, ali BIMoblak in dogovori ekipe pok
 | Naročnik | Pregledovalec, faza PZI | Sprejme ali zavrne predajo. |
 | Gradbišče | Gradbišče / ogled, faza PZI | Preveri omejitev dostopa. |
 
-- [ ] Skrbnik podjetja je v **Faze in stroke → Oznake in klasifikacija dokumentov** vnesel ločilo `-`, dogovorjeni klasifikacijski sistem in ta pravila:
+- [x] Skrbnik podjetja je v **Faze in stroke → Oznake in klasifikacija dokumentov** vnesel ločilo `-`, dogovorjeni klasifikacijski sistem in ta pravila:
 
 ```text
 Projekt: PILOT
@@ -26,10 +26,10 @@ Vrsta: DR, M3
 Številka: ####
 ```
 
-- [ ] V **Faze in stroke** je označeno »Deljenje in objavo mora odobriti druga oseba kot tista, ki je revizijo oddala«.
-- [ ] Na strežniku tečejo [načrtovana opravila](../README.md#cde-scheduled-tasks). Brez njih se obvestila ne pošljejo in preverjanje datotek se ne izvede.
-- [ ] Ekipa je zapisala merilo sprejema, na primer: »Načrt ima vse višinske kote. Model IFC se odpre in ima iste etaže kot načrt.«
-- [ ] Ekipa je zapisala, da **Objavljeno** pomeni notranjo odobritev, sprejem naročnika pa potrdi šele **Predaja**.
+- [x] V **Faze in stroke** je označeno »Deljenje in objavo mora odobriti druga oseba kot tista, ki je revizijo oddala«.
+- [x] Na strežniku tečejo [načrtovana opravila](../README.md#cde-scheduled-tasks). Brez njih se obvestila ne pošljejo in preverjanje datotek se ne izvede.
+- [x] Ekipa je zapisala merilo sprejema, na primer: »Načrt ima vse višinske kote. Model IFC se odpre in ima iste etaže kot načrt.«
+- [x] Ekipa je zapisala, da **Objavljeno** pomeni notranjo odobritev, sprejem naročnika pa potrdi šele **Predaja**.
 
 Vzorčne datoteke so v mapi [pilot](pilot/). Načrt in model prikazujeta isto izmišljeno dvoetažno hišo in nista za gradnjo.
 
@@ -50,21 +50,21 @@ Projektant dela samo v svoji stroki, vodja pa ne sme odobriti lastne oddaje. Zat
 
 | ✓ | Kdo | Korak | Pričakovani izid |
 |---|---|---|---|
-| ☐ | Projektant | 1. Naloži `Tloris` in izbere **Oddaj v revizijo**, ne da bi vpisal klasifikacijo. | Oddaja je zavrnjena, odpre se kartica dokumenta. |
-| ☐ | Projektant | 2. Na kartici vpiše klasifikacijo in dokument znova odda. | Nastane R01 z oznako in klasifikacijo. |
-| ☐ | Projektant | 3. Odda `Prerez` s klasifikacijo. | Zavrnjeno, ker `XXX` ni dovoljena koda. |
-| ☐ | Projektant | 4. Odda `Kopija` s klasifikacijo. | Zavrnjeno, ker oznako že ima drug dokument. |
-| ☐ | Skrbnik podjetja, vodja | 5. Skrbnik odda `Model` s klasifikacijo. Vodja v **Moji pregledi** odpre R01 načrta in modela, izbere **Odobri za skupno rabo**, nato **Odobri objavo**. | Obe reviziji sta v **V skupni rabi** in **Objavljeno**. |
-| ☐ | Vodja | 6. V **Predaja → Nova predaja** vpiše merilo, izbere naročnika in obe reviziji ter izbere **Odobri in predaj**. | Predaja čaka na naročnika. Zapisani so odobritelj, čas in reviziji R01. |
-| ☐ | Naročnik | 7. Odpre objavljeni načrt in izbere **Potrdi prejem**. | Prejem je potrjen, predaja pa še vedno čaka na odločitev. |
-| ☐ | Naročnik | 8. Predajo poskusi zavrniti brez komentarja, nato vpiše »Manjka višinska kota nadstropja«. | Prvi poskus ne uspe, drugi se shrani kot končna odločitev. |
-| ☐ | Projektant, vodja | 9. Projektant zamenja PDF z datoteko iz mape `R02` in ga odda. Vodja izbere **Odobri za objavo** za R02 in pripravi novo predajo z R02 načrta in R01 modela. | Prva predaja še vedno kaže R01 in razlog zavrnitve. |
-| ☐ | Naročnik | 10. Novo predajo sprejme. | Vidni sta dve ločeni odločitvi z osebo in časom. |
-| ☐ | Projektant, vodja | 11. Projektant zamenja PDF z datoteko iz mape `R03` in ga odda, vodja izbere **Odobri za objavo** za R03. | Sprejeta predaja še vedno kaže R02 z oznako »Ni več objavljeno«. |
-| ☐ | Gradbišče | 12. Odpre projekt. | Dokumenti za razpis in zavihek **Predaja** niso vidni. |
-| ☐ | Vodja | 13. V zavihku **V skupni rabi** za načrt izbere **Ustvari javno povezavo**, jo preizkusi brez prijave in nato izbere **Umakni iz skupne rabe**. | Povezava prenese R01, ki je še v skupni rabi. Po umiku ne deluje več. |
-| ☐ | Skrbnik podjetja | 14. V **Uredi projekt → Hrani do** vpiše današnji datum in odpre **Izbriši projekt**. | Izbris danes ni mogoč. |
-| ☐ | Skrbnik podjetja | 15. V **Shramba in sinhronizacija** izbere **Preveri datoteke**. | Poročilo nima neskladij. |
+| [x] | Projektant | 1. Naloži `Tloris` in izbere **Oddaj v revizijo**, ne da bi vpisal klasifikacijo. | Oddaja je zavrnjena, odpre se kartica dokumenta. |
+| [x] | Projektant | 2. Na kartici vpiše klasifikacijo in dokument znova odda. | Nastane R01 z oznako in klasifikacijo. |
+| [x] | Projektant | 3. Odda `Prerez` s klasifikacijo. | Zavrnjeno, ker `XXX` ni dovoljena koda. |
+| [x] | Projektant | 4. Odda `Kopija` s klasifikacijo. | Zavrnjeno, ker oznako že ima drug dokument. |
+| [x] | Skrbnik podjetja, vodja | 5. Skrbnik odda `Model` s klasifikacijo. Vodja v **Moji pregledi** odpre R01 načrta in modela, izbere **Odobri za skupno rabo**, nato **Odobri objavo**. | Obe reviziji sta v **V skupni rabi** in **Objavljeno**. |
+| [x] | Vodja | 6. V **Predaja → Nova predaja** vpiše merilo, izbere naročnika in obe reviziji ter izbere **Odobri in predaj**. | Predaja čaka na naročnika. Zapisani so odobritelj, čas in reviziji R01. |
+| [x] | Naročnik | 7. Odpre objavljeni načrt in izbere **Potrdi prejem**. | Prejem je potrjen, predaja pa še vedno čaka na odločitev. |
+| [x] | Naročnik | 8. Predajo poskusi zavrniti brez komentarja, nato vpiše »Manjka višinska kota nadstropja«. | Prvi poskus ne uspe, drugi se shrani kot končna odločitev. |
+| [x] | Projektant, vodja | 9. Projektant zamenja PDF z datoteko iz mape `R02` in ga odda. Vodja izbere **Odobri za objavo** za R02 in pripravi novo predajo z R02 načrta in R01 modela. | Prva predaja še vedno kaže R01 in razlog zavrnitve. |
+| [x] | Naročnik | 10. Novo predajo sprejme. | Vidni sta dve ločeni odločitvi z osebo in časom. |
+| [x] | Projektant, vodja | 11. Projektant zamenja PDF z datoteko iz mape `R03` in ga odda, vodja izbere **Odobri za objavo** za R03. | Sprejeta predaja še vedno kaže R02 z oznako »Ni več objavljeno«. |
+| [x] | Gradbišče | 12. Odpre projekt. | Dokumenti za razpis in zavihek **Predaja** niso vidni. |
+| [x] | Vodja | 13. V zavihku **V skupni rabi** za načrt izbere **Ustvari javno povezavo**, jo preizkusi brez prijave in nato izbere **Umakni iz skupne rabe**. | Povezava prenese R01, ki je še v skupni rabi. Po umiku ne deluje več. |
+| [x] | Skrbnik podjetja | 14. V **Uredi projekt → Hrani do** vpiše današnji datum in odpre **Izbriši projekt**. | Izbris danes ni mogoč. |
+| [x] | Skrbnik podjetja | 15. V **Shramba in sinhronizacija** izbere **Preveri datoteke**. | Poročilo nima neskladij. |
 
 Preklic povezave ne odstrani datotek, ki so jih ljudje že prenesli.
 

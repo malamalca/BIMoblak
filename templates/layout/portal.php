@@ -48,6 +48,27 @@ if (isset($project)) {
         <rect x="8" y="2" width="8" height="4" rx="1"/>
         <path d="M8 4H5v18h14V4h-3M8 14l3 3 5-6"/>
     </symbol>
+    <symbol id="revision-shared" viewBox="0 0 24 24">
+        <circle cx="5" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/>
+        <path d="M7.6 10.6 15.4 6.4M7.6 13.4l7.8 4.2"/>
+    </symbol>
+    <symbol id="revision-published" viewBox="0 0 24 24">
+        <path d="M3 9h5l11-5v15L8 14H3a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1ZM8 9v5m-4 0 2 7h4l-2-7m14-4v3"/>
+    </symbol>
+    <symbol id="revision-shared-published" viewBox="0 0 50 24">
+        <use href="#revision-shared" width="24" height="24" color="#204fbc"/>
+        <use href="#revision-published" x="26" width="24" height="24"/>
+    </symbol>
+    <symbol id="revision-archive" viewBox="0 0 24 24">
+        <rect x="2" y="4" width="20" height="5" rx="1"/>
+        <path d="M4 9v11h16V9M9 13h6"/>
+    </symbol>
+    <symbol id="revision-returned" viewBox="0 0 24 24">
+        <path d="m9 4-6 6 6 6M3 10h11a6 6 0 0 1 6 6v4"/>
+    </symbol>
+    <symbol id="revision-rejected" viewBox="0 0 24 24">
+        <path d="M8 2h8l6 6v8l-6 6H8l-6-6V8ZM8.5 8.5l7 7m0-7-7 7"/>
+    </symbol>
     <symbol id="filter" viewBox="0 0 24 24"><path d="M3 4h18l-7 9v8l-4-3v-5Z"/></symbol>
     <symbol id="file" viewBox="0 0 24 24">
         <rect x="4" y="3" width="16" height="18" rx="3"/>

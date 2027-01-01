@@ -119,7 +119,7 @@ class HandoversTest extends CdeTestCase
         $this->assertResponseOk();
         $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
         $link = $page->querySelector('.revision-states a[href$="/' . $plan->id . '"]');
-        $this->assertNotNull($link?->querySelector('.archive'));
+        $this->assertNotNull($link?->querySelector('.archive use[href="#revision-archive"]'));
         $icon = $link->parentElement->querySelector('.handover-icon.is-unpublished');
         $this->assertNotNull($icon);
         $this->assertSame('', trim($icon->textContent));
@@ -135,10 +135,12 @@ class HandoversTest extends CdeTestCase
         $this->assertNull($page->querySelector('.handover-status:not([popover])'));
         $this->get('/documents/index/' . self::PROJECT . '?stage=PZI&tab=catalog');
         $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
-        $states = $page->querySelector('.revision-states a[href$="/' . $next->id . '"]')->parentElement;
+        $states = $page->querySelector('.revision-states a[href$="/' . $next->id . '"]')->parentElement->parentElement;
         $numbers = $states->querySelectorAll('.open-label.revision');
         $this->assertSame('R01', trim($numbers->item(0)->textContent));
         $this->assertSame('R02', trim($numbers->item(1)->textContent));
+        $this->assertCount(1, $states->querySelectorAll('.handover-empty'));
+        $this->assertCount(1, $states->querySelectorAll('.handover-icon'));
     }
 
     public function testRejectionNeedsReason(): void

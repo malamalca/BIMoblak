@@ -261,6 +261,9 @@ msgstr ""
 msgid "Shared"
 msgstr ""
 
+msgid "Shared and published"
+msgstr ""
+
 msgid "Sign out"
 msgstr ""
 

@@ -377,14 +377,24 @@ abstract class CdeTestCase extends TestCase
             $link = $page->querySelector('.revision-states a[href$="' . $href . '"]');
             $this->assertNotNull($link);
             $number = sprintf('R%02d', $revision->number);
-            $this->assertNotNull($link->querySelector('svg use[href="#review"]'));
+            $this->assertNull($link->querySelector('svg use[href="#review"]'));
             $this->assertSame($number, trim($link->querySelector('.open-label')->textContent));
             $this->assertStringStartsWith(__('Review {0}', $number), $link->getAttribute('aria-label'));
-            $tags = $link->querySelectorAll('.tag');
-            $this->assertCount(count($states), $tags);
-            foreach ($states as $i => $state) {
-                $this->assertSame(__($state), $tags[$i]->textContent);
-            }
+            $status = $link->querySelector('.revision-status');
+            $this->assertNotNull($status);
+            $this->assertSame('', trim($status->textContent));
+            $label = count($states) === 2 ? __('Shared and published') : __($states[0]);
+            $this->assertSame($label, $status->getAttribute('title'));
+            $this->assertStringContainsString($label, $link->getAttribute('aria-label'));
+            $symbol = match ($states) {
+                ['In review'] => '#lens',
+                ['Shared'] => '#revision-shared',
+                ['Published'] => '#revision-published',
+                ['Shared', 'Published'] => '#revision-shared-published',
+                ['Archived'] => '#revision-archive',
+            };
+            $this->assertSame($symbol, $status->querySelector('svg use')->getAttribute('href'));
+            $this->assertCount(1, $link->parentElement->querySelectorAll('.handover-empty, .handover-icon'));
         }
 
         return $page;

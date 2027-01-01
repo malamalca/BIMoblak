@@ -321,7 +321,7 @@ class BimcompositesTest extends CdeTestCase
         $this->assertResponseEquals('{"latest":1}');
         $this->get(self::CATALOG);
         $this->assertResponseContains('R01');
-        $this->assertResponseContains('class="tag review"');
+        $this->assertResponseContains('class="revision-status review" title="' . __('In review') . '"');
         $this->assertResponseNotContains('class="tag wip"');
         $this->assertResponseNotContains('data-check-revision');
 

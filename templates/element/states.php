@@ -41,39 +41,43 @@ if (!empty($menu)) {
         $version = $review['revision'];
         $number = sprintf('R%02d', $version->number);
         $handover = $handoversByRevision[$version->id] ?? null;
-        $description = __('Review {0}', $number) . ' · ' . implode(', ', $review['states']);
+        $states = $review['states'];
+        $combined = isset($states['shared'], $states['published']);
+        $status = $combined ? 'shared-published' : array_key_first($states);
+        $symbol = $status === 'review' ? 'lens' : 'revision-' . $status;
+        $label = $combined ? __('Shared and published') : implode(', ', $states);
+        $description = __('Review {0}', $number) . ' · ' . $label;
         $count = $noteCounts[$version->id] ?? 0;
         if ($count) {
             $description .= ' · ' . __('Open annotations') . ' ' . $count;
         }
         ?>
-        <?php if ($handover) : ?>
-            <div class="revision-button">
-        <?php endif; ?>
-        <a href="<?= $this->Url->build(['controller' => 'Reviews', 'action' => 'review', $id, $version->id]) ?>"
-            aria-label="<?= h($description) ?>" title="<?= h(Issue::usage($version)) ?>">
-            <span class="open-label revision">
-                <svg aria-hidden="true"><use href="#review"/></svg>
-                <?= h($number) ?>
-            </span>
-            <?php foreach ($review['states'] as $key => $label) : ?>
-                <span class="tag <?= h($key) ?>"><?= h($label) ?></span>
-            <?php endforeach; ?>
-            <?php if ($count) : ?>
-                <span class="note-count" title="<?= h(__('Open annotations')) ?>">
-                    <svg aria-hidden="true" viewBox="0 0 24 24">
-                        <path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-6 4v-4a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2Z"/>
-                    </svg>
-                    <?= $count ?>
+        <div class="revision-button">
+            <a href="<?= $this->Url->build(['controller' => 'Reviews', 'action' => 'review', $id, $version->id]) ?>"
+                aria-label="<?= h($description) ?>" title="<?= h(Issue::usage($version)) ?>">
+                <span class="revision-number">
+                    <span class="open-label revision"><?= h($number) ?></span>
+                    <?php if ($count) : ?>
+                        <span class="note-count" title="<?= h(__('Open annotations')) ?>">
+                            <svg aria-hidden="true" viewBox="0 0 24 24">
+                                <path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-6 4v-4
+                                    a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2Z"/>
+                            </svg>
+                            <?= $count ?>
+                        </span>
+                    <?php endif; ?>
                 </span>
-            <?php endif; ?>
-        </a>
-        <?php if ($handover) : ?>
-            <span class="handover-icons">
+                <span class="revision-status <?= h($status) ?>" title="<?= h($label) ?>">
+                    <svg aria-hidden="true"><use href="#<?= h($symbol) ?>"/></svg>
+                </span>
+                <?php if (!$handover) : ?>
+                    <span class="handover-empty" aria-hidden="true">–</span>
+                <?php endif; ?>
+            </a>
+            <?php if ($handover) : ?>
                 <?= $this->element('handover_status', ['version' => $version, 'icons' => true]) ?>
-            </span>
-            </div>
-        <?php endif; ?>
+            <?php endif; ?>
+        </div>
     <?php endforeach; ?>
 </div>
 <?php foreach ($reviews as $review) : ?>
