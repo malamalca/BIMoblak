@@ -566,12 +566,13 @@ small { color: #6a6e78; margin-left: 6px; font-size: 11px; }
         svg { height: 19px; width: 19px; }
     }
 }
-.handover-status {
+.handover-status, .revision-detail {
     --status-color: #865405;
     --status-bg: #fff7e5;
-    &.is-accepted { --status-color: #116640; --status-bg: #effaf3; }
-    &.is-rejected { --status-color: #932a20; --status-bg: #fff2f0; }
-    &.is-unpublished { --status-color: #475569; --status-bg: #f1f5f9; }
+    &.is-shared { --status-color: #204fbc; --status-bg: #f0f5ff; }
+    &.is-accepted, &.is-published, &.is-shared-published { --status-color: #116640; --status-bg: #effaf3; }
+    &.is-rejected, &.is-returned { --status-color: #932a20; --status-bg: #fff2f0; }
+    &.is-unpublished, &.is-archive { --status-color: #475569; --status-bg: #f1f5f9; }
     margin-top: 6px;
     padding: 6px 9px;
     border-left: 3px solid var(--status-color);
@@ -585,6 +586,12 @@ small { color: #6a6e78; margin-left: 6px; font-size: 11px; }
     a:hover, a:focus-visible { text-decoration: underline; }
     span { display: block; }
     .handover-reason { margin-top: 5px; white-space: pre-wrap; b { display: block; } }
+    .revision-events {
+        margin-top: 7px;
+        padding-top: 6px;
+        border-top: 1px solid #14243424;
+        time { white-space: nowrap; }
+    }
     &[popover] {
         position: fixed;
         inset: auto;
@@ -656,23 +663,27 @@ small { color: #6a6e78; margin-left: 6px; font-size: 11px; }
         border: 0;
         border-left: 1px solid #cbd5e1;
     }
-    .revision-status {
-        width: 28px;
-        svg { width: 16px; height: 16px; stroke-width: 2; }
-    }
-    .handover-empty { color: #8794a5; }
-    .handover-icon {
+    .revision-status, .handover-icon {
         padding: 0;
         margin: 0;
-        color: #a45b08;
         background: transparent;
+        &:hover, &:focus-visible { background: #e7edf5; box-shadow: none; }
+        &:focus-visible { outline: 2px solid currentColor; }
+    }
+    .revision-status {
+        width: 28px;
+        border-radius: 0;
+        color: inherit;
+        svg { width: 16px; height: 16px; stroke-width: 2; }
+    }
+    .handover-empty { color: #8794a5; cursor: default; }
+    .handover-icon {
+        color: #a45b08;
         border-radius: 0 6px 6px 0;
         &.is-rejected { color: #c53432; }
         &.is-accepted { color: #127653; }
         &.is-unpublished { color: #596679; }
         svg { flex: none; width: 17px; height: 17px; }
-        &:hover, &:focus-visible { background: #e7edf5; box-shadow: none; }
-        &:focus-visible { outline: 2px solid currentColor; }
     }
     > .tag {
         font-size: 12px;

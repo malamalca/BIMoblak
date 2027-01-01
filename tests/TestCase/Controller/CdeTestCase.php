@@ -371,20 +371,29 @@ abstract class CdeTestCase extends TestCase
         $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
         $this->assertNotNull($page->querySelector('td a.file[href*="/preview/"]'));
         $this->assertNull($page->querySelector('td a.file .open-label'));
-        $this->assertCount(count($expected), $page->querySelectorAll('.revision-states a'));
+        $this->assertCount(count($expected), $page->querySelectorAll('.revision-button > a'));
         foreach ($expected as [$revision, $states]) {
             $href = '/reviews/review/' . self::PROJECT . '/' . $revision->id;
-            $link = $page->querySelector('.revision-states a[href$="' . $href . '"]');
+            $link = $page->querySelector('.revision-button > a[href$="' . $href . '"]');
             $this->assertNotNull($link);
             $number = sprintf('R%02d', $revision->number);
             $this->assertNull($link->querySelector('svg use[href="#review"]'));
             $this->assertSame($number, trim($link->querySelector('.open-label')->textContent));
             $this->assertStringStartsWith(__('Review {0}', $number), $link->getAttribute('aria-label'));
-            $status = $link->querySelector('.revision-status');
+            $status = $link->parentElement->querySelector('button.revision-status');
             $this->assertNotNull($status);
             $this->assertSame('', trim($status->textContent));
             $label = count($states) === 2 ? __('Shared and published') : __($states[0]);
-            $this->assertSame($label, $status->getAttribute('title'));
+            $this->assertFalse($status->hasAttribute('title'));
+            $this->assertSame($number . ' · ' . $label, $status->getAttribute('aria-label'));
+            $detail = $page->getElementById($status->getAttribute('popovertarget'));
+            $this->assertNotNull($detail);
+            $this->assertSame('auto', $detail->getAttribute('popover'));
+            $this->assertSame($detail->id, $status->getAttribute('aria-describedby'));
+            $this->assertSame($number . ' · ' . $label, $detail->querySelector('strong')->textContent);
+            $this->assertSame($link->getAttribute('href'), $detail->querySelector('a')->getAttribute('href'));
+            $this->assertStringContainsString(__('Submitted'), $detail->textContent);
+            $this->assertNotNull($detail->querySelector('.revision-events time'));
             $this->assertStringContainsString($label, $link->getAttribute('aria-label'));
             $symbol = match ($states) {
                 ['In review'] => '#lens',

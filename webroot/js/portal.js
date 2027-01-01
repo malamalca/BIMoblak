@@ -87,8 +87,8 @@ document.querySelector('.discussions')?.addEventListener('click', event => {
     event.target.closest('tbody tr')?.querySelector('a.file')?.click();
 });
 
-// The revision link opens the review. Its adjacent icons expose individual handovers.
-for (const icon of document.querySelectorAll('.handover-icon[popovertarget]')) {
+// The number opens the review. The two buttons show revision and handover details.
+for (const icon of document.querySelectorAll('.revision-button button[popovertarget]')) {
     const detail = icon.popoverTargetElement;
     if (!detail) continue;
     let timer;
@@ -107,7 +107,7 @@ for (const icon of document.querySelectorAll('.handover-icon[popovertarget]')) {
     }
     function leave() {
         clearTimeout(timer);
-        // Allow the pointer to cross the gap to the handover link.
+        // Allow the pointer to cross the gap to the detail link.
         timer = setTimeout(() => {
             if (!icon.matches(':hover, :focus-visible') && !detail.matches(':hover, :focus-within')) {
                 detail.hidePopover();
@@ -216,7 +216,7 @@ if (actions) {
     new ResizeObserver(reposition).observe(actions);
     window.addEventListener('resize', reposition);
     table.addEventListener('contextmenu', event => {
-        if (event.target.closest('.handover-status')) return;
+        if (event.target.closest('[popover]')) return;
         const row = event.target.closest('tbody tr');
         if (!row?.querySelector('template')) return;
         event.preventDefault();
@@ -232,7 +232,7 @@ if (actions) {
     });
     table.addEventListener('pointerdown', event => {
         clearTimeout(hold);
-        if (event.pointerType === 'touch' && !event.target.closest('button, .handover-status')) {
+        if (event.pointerType === 'touch' && !event.target.closest('button, [popover]')) {
             hold = setTimeout(() => showActions(event.target.closest('tr'), event.clientX, event.clientY), 550);
         }
     });
@@ -240,7 +240,7 @@ if (actions) {
         table.addEventListener(type, () => clearTimeout(hold));
     }
     table.addEventListener('click', event => {
-        if (event.target.closest('.handover-status')) return;
+        if (event.target.closest('[popover], .handover-empty')) return;
         const row = event.target.closest('tbody tr');
         const button = event.target.closest('[data-row-actions]');
         if (row === activeRow && actions.matches(':popover-open')) {

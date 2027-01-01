@@ -119,7 +119,11 @@ class HandoversTest extends CdeTestCase
         $this->assertResponseOk();
         $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
         $link = $page->querySelector('.revision-states a[href$="/' . $plan->id . '"]');
-        $this->assertNotNull($link?->querySelector('.archive use[href="#revision-archive"]'));
+        $this->assertNotNull($link?->parentElement->querySelector('.archive use[href="#revision-archive"]'));
+        $status = $link->parentElement->querySelector('button.revision-status');
+        $archive = $page->getElementById($status->getAttribute('popovertarget'));
+        $this->assertStringContainsString(__('No current authorization for use.'), $archive->textContent);
+        $this->assertCount(3, $archive->querySelectorAll('.revision-events time'));
         $icon = $link->parentElement->querySelector('.handover-icon.is-unpublished');
         $this->assertNotNull($icon);
         $this->assertSame('', trim($icon->textContent));
@@ -131,6 +135,11 @@ class HandoversTest extends CdeTestCase
         $this->assertNotNull($detail->querySelector('time'));
         $modelLink = $page->querySelector('.revision-states a[href$="/' . $model->id . '"]');
         $this->assertNotNull($modelLink->parentElement->querySelector('.handover-icon.is-accepted'));
+        $status = $modelLink->parentElement->querySelector('button.revision-status');
+        $current = $page->getElementById($status->getAttribute('popovertarget'));
+        $this->assertStringContainsString(__('Shared and published'), $current->textContent);
+        $this->assertStringContainsString(__('Tender'), $current->textContent);
+        $this->assertStringContainsString($this->fetchTable('Users')->get(USER_ADMIN)->name, $current->textContent);
         $this->assertSame(2, $page->querySelectorAll('.handover-icon')->length);
         $this->assertNull($page->querySelector('.handover-status:not([popover])'));
         $this->get('/documents/index/' . self::PROJECT . '?stage=PZI&tab=catalog');

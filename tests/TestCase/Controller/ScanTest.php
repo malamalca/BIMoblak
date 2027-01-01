@@ -61,7 +61,7 @@ class ScanTest extends CdeTestCase
         $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
         $preview = $page->querySelector('td a.file')->getAttribute('href');
         $this->assertStringContainsString('/preview-revision/' . self::PROJECT . '/' . $first->id, $preview);
-        $this->assertNotNull($page->querySelector('.revision-states a .review'));
+        $this->assertNotNull($page->querySelector('.revision-states button.revision-status.review'));
         $this->assertNull($page->querySelector('td a.file .open-label'));
         $this->assertResponseNotContains('/submit/');
         $this->get($preview);

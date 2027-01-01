@@ -187,7 +187,10 @@ class DocumentsController extends PortalController
                     $this->space?->scanned !== null,
                     $data['pendingUploads'],
                 );
-                $names = $this->names(array_map(static fn($row) => $row['metadata']['responsible_id'], $catalog));
+                $names = $this->names([
+                    ...array_map(static fn($row) => $row['metadata']['responsible_id'], $catalog),
+                    ...$this->revisionActors($history),
+                ]);
                 $catalog = DocumentCatalog::filter($catalog, $filters, $names);
                 $conflicts = DocumentCatalog::conflicts($documents, $layout);
                 $catalog = $this->pageRows($catalog);
@@ -206,12 +209,9 @@ class DocumentsController extends PortalController
                 }
                 $this->set(compact('catalog', 'names', 'conflicts'));
             } else {
-                $actors = [];
+                $actors = $site ? [] : $this->revisionActors($rows);
                 foreach ($rows as $revision) {
                     $actors[] = $revision->document_metadata['responsible_id'] ?? null;
-                    if (!$site) {
-                        array_push($actors, $revision->author_id, $revision->shared_by, $revision->published_by);
-                    }
                 }
                 $names = $this->names($actors);
                 if (!$site || array_diff($filters, [''])) {

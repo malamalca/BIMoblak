@@ -128,6 +128,9 @@ trait StageViewTrait
         if (in_array($tab, ['documents', 'models', 'catalog', 'shared', 'published', 'archive', 'activity'], true)) {
             $this->handoverStatuses($stage, $history);
         }
+        if (in_array($tab, ['documents', 'models'], true)) {
+            $this->set('names', $this->names($this->revisionActors($history)));
+        }
         $reviews = array_filter($history, fn($r) => ReviewPolicy::mine($r, $this->role, $user->id));
         $this->set(compact('reviews', 'latest', 'currentStates'));
         if ($tab !== 'annotations') {
@@ -135,6 +138,18 @@ trait StageViewTrait
         }
 
         return compact('history', 'reviews', 'latest', 'pendingUploads');
+    }
+
+    /**
+     * Resolve names for the visible revision events in one lookup per view.
+     */
+    private function revisionActors(array $revisions): array
+    {
+        return [
+            ...array_column($revisions, 'author_id'),
+            ...array_column($revisions, 'shared_by'),
+            ...array_column($revisions, 'published_by'),
+        ];
     }
 
     /**

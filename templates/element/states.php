@@ -46,6 +46,9 @@ if (!empty($menu)) {
         $status = $combined ? 'shared-published' : array_key_first($states);
         $symbol = $status === 'review' ? 'lens' : 'revision-' . $status;
         $label = $combined ? __('Shared and published') : implode(', ', $states);
+        $heading = $number . ' · ' . $label;
+        $detailId = 'revision-detail-' . $version->id;
+        $reviewUrl = $this->Url->build(['controller' => 'Reviews', 'action' => 'review', $id, $version->id]);
         $description = __('Review {0}', $number) . ' · ' . $label;
         $count = $noteCounts[$version->id] ?? 0;
         if ($count) {
@@ -53,8 +56,7 @@ if (!empty($menu)) {
         }
         ?>
         <div class="revision-button">
-            <a href="<?= $this->Url->build(['controller' => 'Reviews', 'action' => 'review', $id, $version->id]) ?>"
-                aria-label="<?= h($description) ?>" title="<?= h(Issue::usage($version)) ?>">
+            <a href="<?= $reviewUrl ?>" aria-label="<?= h($description) ?>" title="<?= h(Issue::usage($version)) ?>">
                 <span class="revision-number">
                     <span class="open-label revision"><?= h($number) ?></span>
                     <?php if ($count) : ?>
@@ -67,17 +69,19 @@ if (!empty($menu)) {
                         </span>
                     <?php endif; ?>
                 </span>
-                <span class="revision-status <?= h($status) ?>" title="<?= h($label) ?>">
-                    <svg aria-hidden="true"><use href="#<?= h($symbol) ?>"/></svg>
-                </span>
-                <?php if (!$handover) : ?>
-                    <span class="handover-empty" aria-hidden="true">–</span>
-                <?php endif; ?>
             </a>
+            <button type="button" class="revision-status <?= h($status) ?>"
+                popovertarget="<?= h($detailId) ?>" popovertargetaction="show"
+                aria-label="<?= h($heading) ?>" aria-describedby="<?= h($detailId) ?>">
+                <svg aria-hidden="true"><use href="#<?= h($symbol) ?>"/></svg>
+            </button>
             <?php if ($handover) : ?>
                 <?= $this->element('handover_status', ['version' => $version, 'icons' => true]) ?>
+            <?php else : ?>
+                <span class="handover-empty" aria-hidden="true">–</span>
             <?php endif; ?>
         </div>
+        <?= $this->element('revision_status', compact('version', 'detailId', 'reviewUrl', 'heading', 'status')) ?>
     <?php endforeach; ?>
 </div>
 <?php foreach ($reviews as $review) : ?>
