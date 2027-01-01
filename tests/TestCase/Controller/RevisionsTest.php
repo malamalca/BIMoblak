@@ -383,12 +383,16 @@ class RevisionsTest extends CdeTestCase
         $this->assertSame('edit', $this->contents['/Projects/Building/' . $second->storage_path]);
         $release = '/revisions/release/' . self::PROJECT . '/' . $second->id;
         $this->get($base . '&folder=ARC');
-        $this->assertFileLinks([[$second, ['In review']], [$first, ['Shared', 'Published']]]);
+        $this->assertFileLinks([[$second, ['In review']]]);
+        $this->assertResponseNotContains($review . $first->id);
         $this->post($release . '/shared');
-        foreach (['&folder=ARC', '&tab=catalog'] as $view) {
+        foreach (['&folder=ARC', '&all=1', '&q=Plan'] as $view) {
             $this->get($base . $view);
-            $this->assertFileLinks([[$second, ['Shared']], [$first, ['Published']]]);
+            $this->assertFileLinks([[$second, ['Shared']]]);
+            $this->assertResponseNotContains($review . $first->id);
         }
+        $this->get($base . '&tab=catalog');
+        $this->assertFileLinks([[$second, ['Shared']], [$first, ['Published']]]);
         $this->post($release . '/published', ['construction' => '1']);
         $this->post('/projects/user/' . self::PROJECT . '/' . USER_COMMON, [
             'cde_role' => 'viewer', 'cde_stages' => ['PZI'],
@@ -512,7 +516,8 @@ class RevisionsTest extends CdeTestCase
         $this->assertSame('last', $this->contents[$published]);
         $this->assertSame('data', $this->contents['/Projects/Building/' . $first->storage_path]);
         $this->get($base . '&folder=ARC');
-        $page = $this->assertFileLinks([[$second, ['Shared']], [$third, ['Published']]]);
+        $page = $this->assertFileLinks([[$third, ['Published']]]);
+        $this->assertResponseNotContains($read . $second->id);
         $this->assertNull($page->querySelector('td.state a[href*="/document/"]'));
         $this->get($base . '&tab=archive');
         $this->assertResponseContains($read . $first->id);

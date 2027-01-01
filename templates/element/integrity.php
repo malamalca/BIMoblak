@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+use App\Lib\FileQuarantine;
 use App\Lib\StageLayout;
 use App\Lib\Storage\StorageProvider;
 
@@ -20,21 +21,40 @@ $errors = [
     'inactive' => __('Stage unavailable'),
 ];
 ?>
-<section class="integrity">
+<section class="integrity" id="integrity">
     <h2><?= h(__('File integrity')) ?></h2>
     <p><?= h(__('Reads all protected versions and current releases. No files are modified.')) ?></p>
-    <?php if ($space->verify_requested) : ?>
-        <p><?= h(__('File check queued for the next scheduled run.')) ?></p>
-    <?php else : ?>
-        <?= $this->Form->postButton(__('Verify files'), ['action' => 'verify', $id]) ?>
+    <?= $this->element('integrity_status', compact('id')) ?>
+    <?php foreach ($report['issues'] ?? [] as $index => [$type, $path]) : ?>
+        <p><strong><?= h($errors[$type]) ?></strong> · <code><?= h($path) ?></code></p>
+        <?php if (isset($report['moved'][$index])) : ?>
+            <p><?= h(__('Moved to quarantine · {0}', $report['moved'][$index])) ?></p>
+        <?php elseif ($type === 'unregistered' && isset($report['candidates'][$index])) : ?>
+            <?php $file = $report['candidates'][$index]; ?>
+            <details>
+                <summary><?= h(__('Move to quarantine')) ?></summary>
+                <p><?= h(__(
+                    'This removes the file from its current location and keeps a private copy under {0}.',
+                    FileQuarantine::ROOT,
+                )) ?></p>
+                <p><code><?= h(basename($path)) ?></code> · <?= h($this->Number->toReadableSize($file['size'])) ?>
+                    · <?= h(date('d.m.Y H:i:s', $file['mtime'])) ?></p>
+                <?= $this->Form->postButton(__('Confirm move'), ['action' => 'quarantine', $id], [
+                    'data' => ['file' => $file['id']],
+                ]) ?>
+            </details>
+        <?php elseif ($type === 'unregistered' && !isset($report['started'])) : ?>
+            <p><?= h(__('File metadata unavailable. Verify files again.')) ?></p>
+        <?php endif; ?>
+    <?php endforeach; ?>
+    <?php if (($report['count'] ?? 0) > count($report['issues'] ?? [])) : ?>
+        <p><?= h(__('Only the first 100 issues are shown.')) ?></p>
     <?php endif; ?>
-    <?php if ($report) : ?>
-        <p class="message <?= $report['count'] ? 'error' : 'authorized' ?>">
-            <?= h(date('d.m.Y H:i', $report['time'])) ?> ·
-            <?= h(__('{0} verified · {1} issues', $report['checked'], $report['count'])) ?>
-        </p>
-        <?php foreach ($report['issues'] as [$type, $path]) : ?>
-            <p><?= h($errors[$type]) ?> · <code><?= h($path) ?></code></p>
+    <?php if (!$quarantined->isEmpty()) : ?>
+        <h2><?= h(__('Quarantine · last 20 moves')) ?></h2>
+        <?php foreach ($quarantined as $event) : ?>
+            <p><?= h($event->created->i18nFormat('dd.MM.yyyy HH:mm') . ' · ' . $event->actor) ?><br>
+                <code><?= h($event->path) ?></code></p>
         <?php endforeach; ?>
     <?php endif; ?>
     <?php if (StorageProvider::supportsSmb($project->owner_id)) : ?>

@@ -97,10 +97,11 @@ trait StageViewTrait
             ]]);
         } elseif (!in_array($tab, ['activity', 'catalog'], true)) {
             $pointers = ['Revisions.number = Documents.latest'];
-            if (in_array($tab, ['documents', 'models', 'shared'], true)) {
+            // WIP rows and their action menus only describe the latest submission.
+            if ($tab === 'shared') {
                 $pointers[] = 'Revisions.number = Documents.shared';
             }
-            if (in_array($tab, ['documents', 'models', 'published', 'site'], true)) {
+            if (in_array($tab, ['published', 'site'], true)) {
                 $pointers[] = 'Revisions.number = Documents.published';
             }
             $revisions->where(['OR' => $pointers]);

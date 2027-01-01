@@ -43,6 +43,11 @@ $me = $this->getCurrentUser();
         <?php endif; ?>
     </a>
     <?php if ($me->manages($project->owner_id)) : ?>
+        <?php if (!$archive && !empty($project->space->integrity_report['count'])) : ?>
+            <?= $this->Html->link(__('File integrity') . ' · ' . $project->space->integrity_report['count'], [
+                'action' => 'storage', $project->id, '#' => 'integrity',
+            ], ['class' => 'danger']) ?>
+        <?php endif; ?>
         <?= $this->Html->link('Upravljaj', ['action' => 'view', $project->id], [
             'aria-label' => 'Upravljaj projekt ' . $project->title,
         ]) ?>

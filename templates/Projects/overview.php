@@ -129,6 +129,18 @@ $tabs = ['registered' => 'catalog', 'shared' => 'shared', 'published' => 'publis
             ($manage ? 'Projekt še nima izbranih faz.' : 'Na tem projektu nimate dodeljene faze.') ?></p>
     <?php endif; ?>
 
+    <?php if ($manage && $project->active && $space) : ?>
+        <section>
+            <div class="tools">
+                <h2><?= h(__('File integrity')) ?></h2>
+                <?= $this->Html->link(__('Storage and synchronization'), [
+                    'action' => 'storage', $id, '#' => 'integrity',
+                ]) ?>
+            </div>
+            <?= $this->element('integrity_status', compact('id')) ?>
+        </section>
+    <?php endif; ?>
+
     <section>
         <div class="tools">
             <h2><?= $manage ? 'Projektna ekipa' : 'Moja vloga' ?></h2>

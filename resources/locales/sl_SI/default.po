@@ -1871,6 +1871,21 @@ msgstr "Klasifikacijski sistem"
 msgid "Handovers"
 msgstr "Predaja"
 
+msgid "Awaiting my decision"
+msgstr "Čakajo na mojo odločitev"
+
+msgid "Pending handovers"
+msgstr "Odprte predaje"
+
+msgid "Completed handovers"
+msgstr "Zaključene predaje"
+
+msgid "Select all"
+msgstr "Izberi vse"
+
+msgid "Selected revisions"
+msgstr "Izbrane revizije"
+
 msgid "New handover"
 msgstr "Nova predaja"
 
@@ -1963,3 +1978,39 @@ msgstr "Odločitev je shranjena."
 
 msgid "The decision is final."
 msgstr "Odločitve pozneje ni mogoče spremeniti."
+
+msgid "Last check · {0}"
+msgstr "Zadnje preverjanje · {0}"
+
+msgid "No completed file check yet."
+msgstr "Preverjanje datotek še ni bilo opravljeno."
+
+msgid "Check started at {0}. Results pending."
+msgstr "Začetek preverjanja · {0}. Rezultati še niso na voljo."
+
+msgid "Move to quarantine"
+msgstr "Premakni v karanteno"
+
+msgid "This removes the file from its current location and keeps a private copy under {0}."
+msgstr "Datoteka bo odstranjena s trenutnega mesta in shranjena v mapi {0}."
+
+msgid "Confirm move"
+msgstr "Potrdi premik"
+
+msgid "Moved to quarantine · {0}"
+msgstr "Premaknjeno v karanteno · {0}"
+
+msgid "File metadata unavailable. Verify files again."
+msgstr "Podatki o datoteki niso na voljo. Ponovno preverite datoteke."
+
+msgid "Only the first 100 issues are shown."
+msgstr "Prikazanih je prvih 100 težav."
+
+msgid "Quarantine · last 20 moves"
+msgstr "Karantena · zadnjih 20 premikov"
+
+msgid "Check the latest report and verify files again before moving this file."
+msgstr "Premik ni dovoljen. Ponovno preverite datoteke in preglejte zadnje poročilo."
+
+msgid "Move not confirmed. Verify files again and check quarantine before retrying."
+msgstr "Premik ni potrjen. Pred ponovnim poskusom preverite datoteke in vsebino karantene."

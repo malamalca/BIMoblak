@@ -1,14 +1,14 @@
 <?php
-use App\Lib\CdeRole;
 use App\Lib\Storage\StorageProvider;
 
 $this->assign('title', $project->title);
 $cde = ['controller' => 'Documents', $project->id];
+$team = in_array($this->getRequest()->getQuery('tab'), ['users', 'usrs'], true);
 ?>
 <small><?= h($project->company->name . ' / ' . $project->no) ?><?= $project->active ? '' : ' · Arhiv' ?><?=
     $project->retain_until ? ' · Hramba do ' . h($project->retain_until->i18nFormat('d. M. yyyy')) : '' ?></small>
 <div class="row"><h1><?= h($project->title) ?></h1>
-<?php if ($manage) : ?>
+<?php if ($manage && !$team) : ?>
     <?= $this->Html->link('Uredi projekt', ['action' => 'edit', $project->id]) ?>
     <?php if ($project->active) : ?>
         <?= $this->Form->postLink('Arhiviraj projekt', ['action' => 'archive', $project->id], [
@@ -19,6 +19,19 @@ $cde = ['controller' => 'Documents', $project->id];
     <?php endif; ?>
 <?php endif; ?>
 </div>
+<nav class="views" aria-label="Upravljanje projekta">
+    <?= $this->Html->link('Projekt', ['action' => 'view', $project->id], $team ? [] : ['aria-current' => 'page']) ?>
+    <?= $this->Html->link($manage ? 'Sodelavci in pravice' : 'Moje pravice', [
+        'action' => 'view', $project->id, '?' => ['tab' => 'users'],
+    ], $team ? ['aria-current' => 'page'] : []) ?>
+</nav>
+<?php
+if ($team) {
+    echo $this->element('project_members');
+
+    return;
+}
+?>
 <article>
     <h2>Projektna dokumentacija</h2>
     <div class="actions">
@@ -42,35 +55,6 @@ $cde = ['controller' => 'Documents', $project->id];
     <?php endif; ?>
     </div>
 </article>
-<div class="row"><h2><?= $manage ? 'Člani in pravice' : 'Moje pravice' ?></h2>
-<?php if ($manage) : ?>
-    <?= $this->Html->link('+ Dodaj sodelavca', ['action' => 'user', $project->id]) ?>
-<?php endif; ?>
-</div>
-<?php if ($manage) :
-    ?><p>Skrbniki podjetja imajo dostop do vseh faz. Zunanjim sodelavcem dodelite dostop po fazah.</p><?php
-endif; ?>
-<?php foreach ($members as $member) : ?>
-    <article class="row">
-        <div><strong><?= h($member->user->name) ?></strong>
-            <p><?= h($member->user->company->name) ?><?=
-                $member->user->active && $member->user->company->active ? '' : ' · Neaktiven' ?></p>
-        </div>
-        <div><?= h(CdeRole::labels()[$member->cde_role ?? ''] ?? 'Brez dostopa') ?>
-            <p><?= h(implode(' · ', array_filter([$member->cde_discipline, ...(array)$member->cde_stages]))) ?></p>
-        </div>
-        <?php if ($manage) : ?>
-            <div class="actions">
-                <?= $this->Html->link('Pravice', ['action' => 'user', $project->id, $member->user_id]) ?>
-                <?= $this->Form->postLink(
-                    'Odstrani',
-                    ['action' => 'revoke', $project->id, $member->user_id],
-                    ['confirm' => 'Odstranim dostop do projekta?', 'class' => 'danger'],
-                ) ?>
-            </div>
-        <?php endif; ?>
-    </article>
-<?php endforeach; ?>
 <?php if ($manage) : ?>
     <details class="editor delete-project">
         <summary class="danger">Izbriši projekt</summary>

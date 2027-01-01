@@ -163,6 +163,11 @@ class HandoversTest extends CdeTestCase
         $handovers = $this->fetchTable('Handovers');
         $this->login(USER_COMMON);
         // Revision 1 has been replaced, so the approved set is no longer valid.
+        $this->get(self::PAGE);
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $this->assertNull($page->querySelector('.decision-actions button[value="accepted"]'));
+        $this->assertNotNull($page->querySelector('.decision-actions button[value="rejected"]'));
+        $this->assertNotNull($page->querySelector('.handover-record textarea[required]'));
         foreach ([['accepted', 'V redu'], ['rejected', ' '], ['other', 'x'], [['accepted'], 'x']] as $data) {
             $this->post(self::DECIDE . $handover->id, ['decision' => $data[0], 'comment' => $data[1]]);
             $this->assertRedirect(self::PAGE);
@@ -204,6 +209,12 @@ class HandoversTest extends CdeTestCase
         $this->assertResponseContains(__('Awaiting the client'));
         $second = $this->fetchTable('Handovers')->find()->where(['decision IS' => null])->firstOrFail();
         $this->login(USER_COMMON);
+        $this->get(self::PAGE);
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $this->assertCount(2, $page->querySelectorAll('.handover-group'));
+        $this->assertSame('handover-' . $second->id, $page->querySelector('.handover-record')->id);
+        $this->assertNotNull($page->querySelector('.handover-record[open] .decision-actions'));
+        $this->assertNotNull($page->querySelector('.handover-record:not([open]) .client-note.is-rejected'));
         $this->post(self::DECIDE . $second->id, ['decision' => 'accepted', 'comment' => 'Prejeto']);
         $this->get('/documents/index/' . self::PROJECT . '?stage=PZI&tab=published');
         $this->assertResponseOk();
@@ -291,7 +302,8 @@ class HandoversTest extends CdeTestCase
         $next = $this->fetchTable('Revisions')->find()->where(['number' => 2])->firstOrFail();
         $this->assertSame($plan->document_id, $next->document_id);
         $this->get($working);
-        $this->assertFileLinks([[$next, ['In review']], [$plan, ['Shared', 'Published']]]);
+        $this->assertFileLinks([[$next, ['In review']]]);
+        $this->assertResponseNotContains('Drugi razlog');
         $this->get($preview);
         $this->assertResponseNotContains('Drugi razlog');
         $this->get($snapshot);

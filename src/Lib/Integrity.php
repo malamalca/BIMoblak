@@ -8,6 +8,7 @@ use App\Lib\Storage\StorageInterface;
 use App\Lib\Storage\StorageProvider;
 use Cake\Datasource\EntityInterface;
 use Cake\ORM\Locator\LocatorAwareTrait;
+use Cake\Utility\Text;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 
 /**
@@ -18,6 +19,7 @@ final class Integrity
     use LocatorAwareTrait;
 
     private array $issues = [];
+    private array $candidates = [];
     private int $count = 0;
     private int $checked = 0;
     private int $httpFailures = 0;
@@ -56,7 +58,7 @@ final class Integrity
         try {
             foreach ($fs->listing($root . '/' . $path) as $entry) {
                 $name = $path . '/' . $entry->name;
-                if ($entry->isFolder && in_array($name, ['_CDE_STORAGE/_TRASH', '_CDE_STORAGE/_WITHDRAWN'], true)) {
+                if ($entry->isFolder && FileQuarantine::excluded($name)) {
                     continue;
                 }
                 if (
@@ -69,6 +71,12 @@ final class Integrity
                 if ($entry->isFolder) {
                     $this->inventory($fs, $root, $name, $expected, $depth + 1);
                 } elseif (!isset($expected[$name])) {
+                    // Keep the issue pairs compatible with CLI and older reports. Only the server chooses paths.
+                    if (count($this->issues) < 100 && $entry->size > 0 && $entry->mtime !== null) {
+                        $this->candidates[count($this->issues)] = [
+                            'id' => Text::uuid(), 'size' => $entry->size, 'mtime' => $entry->mtime,
+                        ];
+                    }
                     $this->problem('unregistered', $name);
                 }
             }
@@ -180,6 +188,7 @@ final class Integrity
     public function run(EntityInterface $space): array
     {
         $this->issues = [];
+        $this->candidates = [];
         $this->checked = $this->count = $this->httpFailures = 0;
         try {
             $root = (new Location($space->project->owner_id))->project($space);
@@ -192,6 +201,7 @@ final class Integrity
         }
         $report = [
             'time' => time(), 'checked' => $this->checked, 'count' => $this->count, 'issues' => $this->issues,
+            'candidates' => $this->candidates,
         ];
         $this->fetchTable('Spaces')->updateAll(['integrity_report' => $report], [
             'project_id' => $space->project_id, 'location_key' => $space->location_key,

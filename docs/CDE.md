@@ -161,6 +161,8 @@ The **WIP** tab and the **WIP** breadcrumb open the only accessible top-level fo
 
 In **WIP** and **Register**, click a file row to preview its contents. The row highlights when you point to it. Click an outlined revision button such as **R02 · Shared** to open the review for that submission. A revision that is both shared and published has one button with both statuses. Folder rows open the folder.
 
+WIP shows only the latest submission in each row and its action menu, including search results and **Models**. A working copy with pending changes still shows **In preparation**. Use **Register** to compare independent shared and published revisions, or **Revision history** for earlier submissions.
+
 The register previews the working copy when available. Rows showing a specific revision, including **Revision history** and **Archive**, preview that exact snapshot. When the working copy is unavailable, the row shows the latest visible revision number and previews that snapshot. If neither copy is available, the row opens **Document details**. The info icon also opens document details.
 
 Right-click a file for actions such as **Register file** and **Download file**. On a keyboard, focus the filename and press Shift+F10. On touchscreens, press and hold the row.
@@ -342,7 +344,13 @@ The WIP list uses portal upload events, file size and modification time to detec
 
 ## Integrity and stage transitions
 
-Run `bin/cake cde verify` for all linked projects or add one project UUID. Schedule during low traffic. The [supplied timer](../README.md#cde-scheduled-tasks) runs nightly at 02:30. Administrators may also use **Storage and synchronization → Verify files**. The button, like the MCP tool `verify_cde_storage`, queues the check. Schedule `bin/cake cde verify --requested` every minute to run queued checks. The report checks SHA-256 and size for protected copies and both current release mirrors, revision pointers, missing files and unexpected files. It excludes the separate WIP trash area. The report contains up to 100 example issues. Check incomplete or concurrent runs again before investigating discrepancies. Do not repair a mismatch by overwriting protected storage. Restore matching database and NAS backups in isolation and reconcile the issue first. Install the updated [DSM agent](../nas/README.md) to report protected folder ACLs.
+Run `bin/cake cde verify` for all linked projects or add one project UUID. Schedule during low traffic. The [supplied timer](../README.md#cde-scheduled-tasks) runs nightly at 02:30. Administrators can queue a check from **Project overview** or **Storage and synchronization → Verify files**. Schedule `bin/cake cde verify --requested` every minute to process requests from the portal and the MCP tool `verify_cde_storage`. Refresh the page to see the last result. The project list links administrators to reports with issues.
+
+The check reads protected copies and both current release mirrors, verifies SHA-256 and size, and reports inconsistent records, missing files and unexpected files. It skips WIP trash, withdrawn copies and quarantine. The report shows up to 100 issues. Check incomplete or concurrent runs again before investigating discrepancies. Install the updated [DSM agent](../nas/README.md) to report protected folder ACLs.
+
+An **Unexpected file** has no matching path in the current inventory. A failed database commit after a successful storage move, a project folder reused after deletion, or restoring storage and the database from different dates can leave such files. Compare the activity log and matching backups in isolation. Never overwrite a protected copy to resolve a mismatch.
+
+Company and system administrators can open **Storage and synchronization → File integrity**, expand **Move to quarantine** under one unexpected file and confirm the move. Run a fresh check for older reports without file metadata. The portal checks current registrations and release paths and requires a nonempty file with the same size and modification time. It moves the file without replacement to `_CDE_STORAGE/_QUARANTINE/<UUID>/<original project-relative path>`. Keep this directory restricted like the rest of protected storage. The page shows the last 20 moves with the actor, time and destination. A successful move queues a new check. No scheduled check moves or deletes files.
 
 Inactive linked projects remain readable to authorized members through existing links. Portal writes and automatic export scans are disabled. Disabling a stage preserves its settings for reactivation. Use Completed for stages with current releases. Removing these stages is blocked.
 

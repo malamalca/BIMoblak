@@ -1810,6 +1810,21 @@ msgstr ""
 msgid "Handovers"
 msgstr ""
 
+msgid "Awaiting my decision"
+msgstr ""
+
+msgid "Pending handovers"
+msgstr ""
+
+msgid "Completed handovers"
+msgstr ""
+
+msgid "Select all"
+msgstr ""
+
+msgid "Selected revisions"
+msgstr ""
+
 msgid "New handover"
 msgstr ""
 
@@ -1901,4 +1916,40 @@ msgid "Decision saved."
 msgstr ""
 
 msgid "The decision is final."
+msgstr ""
+
+msgid "Last check · {0}"
+msgstr ""
+
+msgid "No completed file check yet."
+msgstr ""
+
+msgid "Check started at {0}. Results pending."
+msgstr ""
+
+msgid "Move to quarantine"
+msgstr ""
+
+msgid "This removes the file from its current location and keeps a private copy under {0}."
+msgstr ""
+
+msgid "Confirm move"
+msgstr ""
+
+msgid "Moved to quarantine · {0}"
+msgstr ""
+
+msgid "File metadata unavailable. Verify files again."
+msgstr ""
+
+msgid "Only the first 100 issues are shown."
+msgstr ""
+
+msgid "Quarantine · last 20 moves"
+msgstr ""
+
+msgid "Check the latest report and verify files again before moving this file."
+msgstr ""
+
+msgid "Move not confirmed. Verify files again and check quarantine before retrying."
 msgstr ""

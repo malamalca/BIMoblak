@@ -3,12 +3,53 @@ declare(strict_types=1);
 
 namespace App\Test\TestCase\Controller;
 
+use App\Test\TestCase\RenderedFormTrait;
 use Cake\Core\Configure;
 use Dom\HTMLDocument;
 
 /** Roles, disciplines, SMB permissions and direct requests. */
 class AccessControlTest extends CdeTestCase
 {
+    use RenderedFormTrait;
+
+    public function testProjectMemberFormsAndTeamTab(): void
+    {
+        $this->link();
+        $team = '/projects/view/' . self::PROJECT . '?tab=users';
+        $add = '/projects/user/' . self::PROJECT;
+        $this->get('/projects/view/' . self::PROJECT . '?tab=usrs');
+        $this->assertResponseContains('Dodaj sodelavca');
+        $this->assertResponseNotContains('Izbriši projekt');
+        $this->submitRenderedForm('form[action*="/projects/revoke/"]', []);
+        $this->assertRedirect($team);
+        $this->get($team);
+        $this->assertResponseContains('še ni dodanih sodelavcev');
+        $this->get($add);
+        $this->assertResponseContains('Član podjetja');
+        $this->submitRenderedForm('.member-editor form', [
+            'user_id' => USER_COMMON, 'external' => '', 'cde_role' => 'contributor',
+            'cde_discipline' => 'ARC', 'cde_stages' => ['PZI', 'DGD'],
+        ]);
+        $this->assertRedirect($team);
+        $this->get($team);
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $this->assertCount(2, $page->querySelectorAll('.member-stages .tag'));
+        $this->get($add . '/' . USER_COMMON);
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $this->assertCount(2, $page->querySelectorAll('.member-phases input:checked'));
+        $this->assertNotNull($page->querySelector('input[value="contributor"]:checked'));
+        $this->submitRenderedForm('.member-editor form', [
+            'cde_role' => 'reviewer', 'cde_discipline' => 'ARC', 'cde_stages' => ['PZI'],
+        ]);
+        $this->assertRedirect($team);
+        $this->login(USER_COMMON);
+        $this->get($team);
+        $this->assertResponseContains('Pregledovalec');
+        $this->assertResponseNotContains('ARC');
+        $this->assertResponseNotContains('/projects/user/');
+        $this->assertResponseNotContains('/projects/revoke/');
+    }
+
     /**
      * Share one identity across projects but require separate, explicit opt-ins.
      */
@@ -305,7 +346,8 @@ class AccessControlTest extends CdeTestCase
         $this->assertRedirect();
         $this->get('/projects/user/' . self::PROJECT . '/' . USER_COMMON);
         $this->assertResponseOk();
-        $this->assertResponseContains('value="PZI" selected="selected"');
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $this->assertNotNull($page->querySelector('input[name="cde_stages[]"][value="PZI"]:checked'));
         $this->login(USER_COMMON);
         $this->get('/projects/view/' . self::PROJECT);
         $this->assertResponseOk();

@@ -76,6 +76,80 @@
 .administration .delete-project button { background: #b12236; border-color: #b12236; }
 .administration .delete-project button:hover { background: #901429; }
 
+.project-members .row { padding: 0; }
+.project-members > p { color: #536175; }
+.project-members thead th {
+    background: var(--accent-head);
+    color: #525e72;
+    font-weight: 600;
+    font-size: 13px;
+}
+.project-members th, .project-members td { padding: 12px 9px; vertical-align: middle; }
+.project-members th[scope="row"] { font-weight: 400; }
+.project-members small, .member-roles small { display: block; margin: 2px 0 0; }
+.project-members .actions { margin: 0; font-size: 13px; white-space: nowrap; }
+.member-stages { display: flex; flex-wrap: wrap; gap: 4px; max-width: 240px; }
+.member-stages .tag { background: var(--accent-soft); color: var(--accent-text); font-weight: 500; }
+.member-stages .unavailable { background: #fff7e5; color: #865405; }
+.member-editor h1 { margin: 12px 0; font-size: 20px; font-weight: 600; }
+.member-editor fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.member-editor legend, .member-editor .input > label { font-size: 15px; font-weight: 600; padding: 0; }
+.member-editor .input { margin: 0 0 12px; }
+.member-identity, .member-source .source-options:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; }
+.member-identity { gap: 6px 12px; color: #536175; }
+.member-identity strong { color: #202124; }
+.member-source .input { max-width: 460px; }
+.member-source .input > label { font-size: 13px; font-weight: 500; }
+.member-source .source-options { gap: 4px; margin: 6px 0 12px; }
+.member-source button {
+    width: auto;
+    margin: 0;
+    padding: 6px 12px;
+    color: #525e72;
+    font: inherit;
+    background: white;
+    border-color: #dce2ed;
+}
+.member-source button[aria-pressed="true"], .member-source button:hover,
+.member-rights label:has(input:checked) {
+    color: var(--accent-text);
+    border-color: var(--accent-line-strong);
+    background: var(--accent-faint);
+}
+.member-rights {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(345px, 100%), 1fr));
+    gap: 20px 32px;
+    padding: 18px 0;
+    margin-top: 12px;
+    border-block: 1px solid #e4e6ec;
+}
+.member-rights .member-roles label, .member-phases label {
+    display: flex;
+    align-items: center;
+    border: 1px solid #dce2ed;
+    border-radius: 8px;
+    padding: 9px 12px;
+    gap: 10px;
+    margin: 6px 0 0;
+    cursor: pointer;
+}
+.member-rights label:hover { border-color: var(--accent-line-strong); }
+.member-rights label input { margin: 0; flex: none; }
+.member-phases fieldset { display: flex; flex-wrap: wrap; gap: 0 6px; margin: 16px 0; }
+.member-phases fieldset legend { font-size: 13px; color: #536175; }
+.member-editor .actions { margin-top: 16px; }
+
+@media (max-width: 740px) {
+    .project-members :is(table, tbody, tr, td, th) { display: block; }
+    .project-members thead { display: none; }
+    .project-members tr { border-top: 1px solid #e4e6ec; padding: 10px 0; }
+    .project-members th, .project-members td { padding: 4px 0; border: 0; }
+    .project-members td[data-label] { display: grid; grid-template-columns: 115px 1fr; }
+    .project-members td[data-label]::before { content: attr(data-label); color: #536175; font-size: 13px; }
+    .project-members .actions { margin-top: 6px; }
+}
+
 @media (max-width: 540px) {
     .administration .primary a { flex: 1 1 40%; padding-inline: 5px; }
     .administration .project-row .tag { margin-left: 27px; }

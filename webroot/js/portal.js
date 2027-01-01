@@ -35,6 +35,79 @@ for (const flash of document.querySelectorAll('.flash')) {
     }
 }
 
+const memberForm = document.querySelector('.member-editor form');
+if (memberForm) {
+    const sources = memberForm.querySelector('.source-options');
+    if (sources) {
+        const chooseSource = id => {
+            for (const button of sources.querySelectorAll('button')) {
+                const panel = document.getElementById(button.getAttribute('aria-controls'));
+                const field = panel.querySelector('select, input');
+                panel.hidden = panel.id !== id;
+                button.setAttribute('aria-pressed', String(!panel.hidden));
+                field.required = !panel.hidden;
+                // Submit both signed fields, but never let a hidden code override the visible selection.
+                if (panel.hidden) field.value = '';
+            }
+        };
+        for (const button of sources.querySelectorAll('button')) {
+            button.addEventListener('click', () => chooseSource(button.getAttribute('aria-controls')));
+        }
+        chooseSource(memberForm.elements.external.value ? 'external-member' : 'internal-member');
+        sources.hidden = false;
+    }
+
+    const discipline = memberForm.elements.cde_discipline;
+    const stages = [...memberForm.querySelectorAll('.member-phases input[type="checkbox"]')];
+    const warning = memberForm.querySelector('.member-phases [role="status"]');
+    const updateRights = () => {
+        const contributor = memberForm.elements.cde_role.value === 'contributor';
+        discipline.closest('.member-discipline').hidden = !contributor;
+        discipline.required = contributor;
+        const selected = stages.filter(box => box.checked);
+        stages[0]?.setCustomValidity(selected.length ? '' : 'Izberite vsaj eno fazo.');
+        const missing = selected.filter(box => box.hasAttribute('data-disciplines') &&
+            !box.dataset.disciplines.split(' ').includes(discipline.value));
+        warning.hidden = !contributor || !discipline.value || !missing.length;
+        warning.textContent = warning.hidden ? '' : 'Disciplina ' + discipline.value +
+            ' ni vključena v ' + missing.map(box => box.value).join(', ') + '. Projektant tam ne bo imel dostopa.';
+    };
+    memberForm.addEventListener('change', updateRights);
+    updateRights();
+}
+
+if (document.querySelector('.handovers')) {
+    const showHandover = () => {
+        const record = document.querySelector('.handover-record:target');
+        if (record) record.open = true;
+    };
+    showHandover();
+    window.addEventListener('hashchange', showHandover);
+}
+
+const selection = document.querySelector('.handover-selection');
+if (selection) {
+    const revisions = [...selection.querySelectorAll('.revision-options input[type="checkbox"]')];
+    const all = selection.querySelector('[data-all]');
+    const updateSelection = () => {
+        const count = revisions.filter(box => box.checked).length;
+        if (all) {
+            all.checked = count === revisions.length;
+            all.indeterminate = count > 0 && !all.checked;
+        }
+        selection.querySelector('output').textContent = count + ' / ' + revisions.length;
+        selection.form.querySelector('button[type="submit"]').disabled = !count;
+    };
+    selection.addEventListener('change', event => {
+        if (event.target === all) {
+            for (const box of revisions) box.checked = all.checked;
+        }
+        updateSelection();
+    });
+    updateSelection();
+    selection.querySelector('.selection-tools').hidden = false;
+}
+
 const publicLink = document.querySelector('details#public-link');
 if (publicLink && location.hash === '#public-link') {
     publicLink.open = true;

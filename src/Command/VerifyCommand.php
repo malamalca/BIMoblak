@@ -49,11 +49,12 @@ class VerifyCommand extends Command
         // Without a linked project the full check has verified nothing. An empty queue is normal.
         $status = $requested ? static::CODE_SUCCESS : static::CODE_ERROR;
         foreach ($spaces as $space) {
-            // Clear the request first. An interrupted check must not start again every minute.
-            $this->fetchTable('Spaces')->updateAll(
-                ['verify_requested' => false],
-                ['project_id' => $space->project_id],
-            );
+            // Show the last result during a check, but retire its move buttons before reading storage.
+            // Clear the request first so a crash does not restart the check every minute.
+            $running = ['started' => time(), 'candidates' => []] + ($space->integrity_report ?? []);
+            $this->fetchTable('Spaces')->updateAll([
+                'verify_requested' => false, 'integrity_report' => $running,
+            ], ['project_id' => $space->project_id, 'location_key' => $space->location_key]);
             $report = (new Integrity())->run($space);
             $io->out(sprintf('%s: %d verified, %d issues', $space->project_id, $report['checked'], $report['count']));
             foreach ($report['issues'] as [$type, $path]) {

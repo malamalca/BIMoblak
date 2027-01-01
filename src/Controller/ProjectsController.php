@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Lib\FileQuarantine;
 use App\Lib\Location;
 use App\Lib\NamingRules;
 use App\Lib\Register;
@@ -206,7 +207,7 @@ class ProjectsController extends PortalController
             if ($saved) {
                 $this->Flash->success('Pravice so shranjene.');
 
-                return $this->redirect(['action' => 'view', $id]);
+                return $this->redirect(['action' => 'view', $id, '?' => ['tab' => 'users']]);
             }
         }
         $assigned = $table->find()->select('user_id')->where(['project_id' => $id]);
@@ -230,7 +231,7 @@ class ProjectsController extends PortalController
         $table->deleteOrFail($table->find()->where(['project_id' => $id, 'user_id' => $userId])->firstOrFail());
         $this->Flash->success('Članstvo je odstranjeno.');
 
-        return $this->redirect(['action' => 'view', $id]);
+        return $this->redirect(['action' => 'view', $id, '?' => ['tab' => 'users']]);
     }
 
     /**
@@ -464,7 +465,31 @@ class ProjectsController extends PortalController
         if (!$this->space || !$this->project->active) {
             throw new NotFoundException();
         }
-        $this->set(['project' => $this->project, 'id' => $id]);
+        $quarantined = $this->fetchTable('ActivityLogs')->find()
+            ->select(['path', 'created', 'actor' => 'Users.name'])
+            ->leftJoin(['Users' => 'users'], ['Users.id = ActivityLogs.actor_id'])
+            ->where(['ActivityLogs.project_id' => $id, 'ActivityLogs.action' => 'quarantined'])
+            ->orderByDesc('ActivityLogs.id')->limit(20)->all();
+        $this->set(['project' => $this->project, 'id' => $id, 'quarantined' => $quarantined]);
+    }
+
+    /**
+     * Move just the selected inventory entry. Never accept a path from the form.
+     */
+    public function quarantine(string $id): ?Response
+    {
+        $this->request->allowMethod('post');
+        $this->openProject($id);
+        $this->Authorization->authorize($this->project, 'user');
+        $this->linkedSpace();
+        try {
+            $target = (new FileQuarantine())->move($this->project, $this->field('file'), $this->getCurrentUser()->id);
+            $this->Flash->success(__('Moved to quarantine · {0}', $target));
+        } catch (StorageException $e) {
+            $this->Flash->error($e->getMessage());
+        }
+
+        return $this->redirect(['action' => 'storage', $id, '#' => 'integrity']);
     }
 
     /**
