@@ -1077,6 +1077,29 @@ small { color: #6a6e78; margin-left: 6px; font-size: 11px; }
 }
 @keyframes flash-in { from { opacity: 0; transform: translateY(12px); } }
 .error { background: #fff0ef; color: #932a20; }
+.project-panels {
+    margin: 18px 0 0;
+    overflow-wrap: anywhere;
+    .panel-heading {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px 12px;
+        font-size: 13px;
+    }
+    h1 { font-size: 19px; font-weight: 600; white-space: normal; }
+    h2 { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; }
+    h1, h2 { flex: 1 1 auto; }
+    h2 svg { color: var(--accent-text); width: 19px; height: 19px; }
+    .project-panel {
+        padding: 16px;
+        border: 1px solid #dfe4eb;
+        border-radius: 12px;
+        min-width: 0;
+        > .panel-heading { margin-bottom: 12px; }
+        @media (max-width: 520px) { padding: 12px; }
+    }
+}
 .permissions, .project-storage, .project-setup {
     margin: 18px 0;
     overflow-wrap: anywhere;

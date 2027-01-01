@@ -69,7 +69,65 @@
     border-radius: 7px;
 }
 .administration .project-row:focus-visible { outline: 2px solid var(--pico-primary-border); }
-.administration .delete-project { margin-top: 20px; }
+.project-detail .project-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin: 4px 0 14px;
+    color: #536175;
+    font-size: 13px;
+}
+.project-detail .tag.active { color: #116640; background: #e4f7ed; }
+.project-detail .views { margin-bottom: 14px; }
+.project-detail .project-access {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(345px, 100%), 1fr));
+    gap: 14px;
+}
+.project-detail .project-documents {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: var(--accent-head);
+    border-color: var(--accent-tile-border);
+}
+.project-detail .project-documents h2 { flex: none; }
+.project-documents p { margin: 0; color: #536175; font-size: 13px; }
+.project-documents strong { color: var(--accent-name); font-weight: 500; }
+.project-documents nav { gap: 6px; }
+.project-documents nav a {
+    padding: 5px 10px;
+    background: white;
+    border: 1px solid var(--accent-line);
+    color: var(--accent-text);
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: 7px;
+}
+.project-documents nav a:hover { background: var(--accent-soft); }
+.project-documents .actions { margin-top: auto; padding-top: 4px; }
+.project-config h2 { margin-bottom: 6px; }
+.project-config a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 4px;
+}
+.project-config a + a { border-top: 1px solid #edf0f5; }
+.project-config a::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 1.5px 1.5px 0 0;
+    transform: rotate(45deg);
+}
+.project-detail .project-lifecycle { margin-top: 14px; }
+.project-lifecycle .row { padding: 0; }
+.project-lifecycle .delete-project { margin-top: 14px; padding-top: 10px; border-top: 1px solid #edf0f5; }
+.project-lifecycle .delete-project form { max-width: 540px; margin: 0; }
 .administration .delete-project summary { width: fit-content; }
 .administration .delete-project summary::before { content: "+"; }
 .administration .delete-project[open] summary::before { content: "−"; }

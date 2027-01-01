@@ -389,6 +389,40 @@ class ProjectSetupTest extends CdeTestCase
         $this->assertResponseContains('data-count="notes">0<');
     }
 
+    public function testProjectCardsLinkToScopedDocumentsAndRespectMembership(): void
+    {
+        $this->link();
+        $view = '/projects/view/' . self::PROJECT;
+        $overview = '/projects/overview/' . self::PROJECT;
+        $this->get($view);
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $phase = $page->querySelector('.project-documents a[href$="stage=PZI"]');
+        $this->assertSame($overview . '?stage=PZI', $phase?->getAttribute('href'));
+        $this->assertNotNull($page->querySelector('.project-config a[href*="/projects/setup/"]'));
+        $this->assertNotNull($page->querySelector('.project-lifecycle .delete-project:not([open])'));
+        $this->get($phase->getAttribute('href'));
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        foreach (['registered' => 'catalog', 'shared' => 'shared', 'published' => 'published'] as $key => $tab) {
+            $link = $page->querySelector('.metrics a[href*="stage=PZI"][href*="tab=' . $tab . '"]');
+            $this->assertNotNull($link?->querySelector('[data-count="' . $key . '"]'));
+        }
+        $this->get($overview);
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $this->assertCount(3, $page->querySelectorAll('.metrics [data-count]'));
+        $this->assertNull($page->querySelector('.metrics a'));
+
+        $this->post('/projects/user/' . self::PROJECT . '/' . USER_COMMON, [
+            'cde_role' => 'contributor', 'cde_discipline' => 'ARC', 'cde_stages' => ['PZI'],
+        ]);
+        $this->assertRedirect();
+        $this->login(USER_COMMON);
+        $this->get($view);
+        $this->assertResponseOk();
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $this->assertNotNull($page->querySelector('.project-documents a[href*="/documents/index/"]'));
+        $this->assertNull($page->querySelector('.project-config, .project-lifecycle, .project-documents nav'));
+    }
+
     public function testProjectOverviewCountsReleasesPerDocument(): void
     {
         $this->link();
