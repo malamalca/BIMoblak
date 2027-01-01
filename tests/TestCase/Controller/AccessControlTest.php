@@ -20,6 +20,9 @@ class AccessControlTest extends CdeTestCase
         $this->get('/projects/view/' . self::PROJECT . '?tab=usrs');
         $this->assertResponseContains('Dodaj sodelavca');
         $this->assertResponseNotContains('Izbriši projekt');
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $this->assertNotNull($page->querySelector('.row-action[aria-label][title] use[href="#edit"]'));
+        $this->assertNotNull($page->querySelector('.row-action[data-confirm-message] use[href="#remove"]'));
         $this->submitRenderedForm('form[action*="/projects/revoke/"]', []);
         $this->assertRedirect($team);
         $this->get($team);
@@ -48,6 +51,62 @@ class AccessControlTest extends CdeTestCase
         $this->assertResponseNotContains('ARC');
         $this->assertResponseNotContains('/projects/user/');
         $this->assertResponseNotContains('/projects/revoke/');
+    }
+
+    public function testExternalMemberKeepsSelectionsAfterInvalidCode(): void
+    {
+        $this->link();
+        $this->fetchTable('Users')->updateAll(['company_id' => self::OTHER], ['id' => USER_COMMON]);
+        $this->get('/projects/view/' . self::PROJECT . '?tab=users');
+        $this->submitRenderedForm('form[action*="/projects/revoke/"]', []);
+        $this->get('/projects/user/' . self::PROJECT);
+        $this->assertResponseNotContains('id="internal-member"');
+        $fields = ['cde_role' => 'reviewer', 'cde_discipline' => '', 'cde_stages' => ['PZI']];
+        $this->submitRenderedForm('.member-editor form', ['external' => 'bad-code'] + $fields);
+        $this->assertResponseOk();
+        $this->assertResponseContains('vnesite veljavno kodo sodelavca');
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $this->assertNotNull($page->querySelector('input[value="reviewer"]:checked'));
+        $this->assertNotNull($page->querySelector('input[value="PZI"]:checked'));
+        $this->submitRenderedForm('.member-editor form', ['external' => USER_COMMON] + $fields);
+        $this->assertRedirect('/projects/view/' . self::PROJECT . '?tab=users');
+    }
+
+    public function testUserEditIconsFollowAdministrativeAccess(): void
+    {
+        $this->login(USER_ADMIN);
+        $this->get('/users');
+        $this->assertResponseOk();
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $this->assertCount(1, $page->querySelectorAll('.user-row .row-action'));
+        $edit = $page->querySelector('.user-row a[href$="/' . USER_COMMON . '"]');
+        $this->assertNotNull($edit?->querySelector('svg[aria-hidden] use[href="#edit"]'));
+        $this->assertSame('', trim($edit->textContent));
+        $this->assertSame('Uredi uporabnika Regular User', $edit->getAttribute('aria-label'));
+    }
+
+    public function testNasAccountFormKeepsStageAndSelectedPerson(): void
+    {
+        $this->link();
+        $url = '/projects/permissions/' . self::PROJECT . '?stage=PZI';
+        $this->get($url);
+        $this->assertResponseOk();
+        $this->submitRenderedForm('#user-' . USER_ADMIN . ' .account-link', [
+            'username' => 'project.admin', 'enabled' => '1',
+        ]);
+        $this->assertRedirect($url . '#user-' . USER_ADMIN);
+        $this->get($url);
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $record = $page->getElementById('user-' . USER_ADMIN);
+        $this->assertSame('details', $record->localName);
+        $this->assertStringContainsString('project.admin', $record->querySelector('summary')->textContent);
+        $this->assertCount(8, $record->querySelectorAll('.grants code'));
+        $this->assertNotNull($record->querySelector('details.unlink form'));
+        $this->get('/projects/storage/' . self::PROJECT . '?stage=PZI');
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $this->assertCount(2, $page->querySelectorAll('.storage-checks > .settings-card'));
+        $this->assertNotNull($page->querySelector('#integrity form[action*="/projects/verify/"]'));
+        $this->assertNotNull($page->querySelector('.protected-folders a[href$="?stage=PZI"]'));
     }
 
     /**

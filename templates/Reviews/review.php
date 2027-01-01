@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use App\Lib\DocumentCatalog;
+use App\Lib\DocumentClassification;
 use App\Lib\DocumentMetadata;
 use App\Lib\Issue;
 use App\Lib\Review\ReviewHistory;
@@ -89,9 +90,8 @@ $milestones = ['author' => 'Submitted', 'shared' => 'Shared', 'published' => 'Pu
                 <p><?= h($project->title) ?> / <?= h($stage) ?></p>
                 <h2><?= h(__('Revision details')) ?></h2>
                 <p><?= h($meta['document_no']) ?> · <?= h(DocumentMetadata::types()[$meta['document_type']]) ?>
-                    <?= h(empty($meta['classification']) ? '' : ' · ' . ltrim(
-                        ($meta['naming']['system'] ?? '') . ' ' . $meta['classification'],
-                    )) ?></p>
+                    <?= h(($meta['classification'] ?? '') === '' ? '' : ' · ' . DocumentClassification::label($meta)) ?>
+                </p>
                 <p><strong><?= h(__('Purpose')) ?></strong> · <?= h(Issue::purpose($revision)) ?></p>
                 <p class="message <?= Issue::construction($revision) ? 'authorized' : '' ?>">
                     <strong><?= h(__('Permitted use')) ?></strong><br><?= h(Issue::usage($revision)) ?>

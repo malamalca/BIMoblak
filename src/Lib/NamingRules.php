@@ -18,7 +18,7 @@ final class NamingRules
      * Read one field per line, for example "Discipline: ARC, STR". In a code # is one digit and * is any value.
      * An empty result removes the rules.
      */
-    public static function parse(mixed $separator, mixed $fields, mixed $system): array
+    public static function parse(mixed $separator, mixed $fields, mixed $system, bool $required = true): array
     {
         if (!is_string($separator) || !is_string($fields) || !is_string($system) || mb_strlen(trim($system)) > 64) {
             throw new StorageException(__('Check the document number rules.'));
@@ -39,13 +39,31 @@ final class NamingRules
         }
         $system = trim($system);
 
-        return $rules || $system !== '' ? ['separator' => $separator, 'fields' => $rules, 'system' => $system] : [];
+        if (!$rules && $system === '') {
+            return [];
+        }
+        $result = ['separator' => $separator, 'fields' => $rules, 'system' => $system];
+        // Existing systems required a code. Store only an explicit opt-out to preserve old settings.
+        if ($system !== '' && !$required) {
+            $result['classification_required'] = false;
+        }
+
+        return $result;
+    }
+
+    /**
+     * A blank system disables classification checks, independently of numbering.
+     */
+    public static function requiresClassification(?array $rules): bool
+    {
+        return ($rules['system'] ?? '') !== '' && ($rules['classification_required'] ?? true);
     }
 
     /**
      * Return the values for the settings form in the format accepted by parse().
      *
-     * @return array{number_separator: string, number_fields: string, classification_system: string}
+     * @return array{number_separator: string, number_fields: string, classification_system: string,
+     *     classification_required: bool}
      */
     public static function values(?array $rules): array
     {
@@ -57,6 +75,7 @@ final class NamingRules
         return [
             'number_separator' => $rules['separator'] ?? '-', 'number_fields' => implode("\n", $lines),
             'classification_system' => $rules['system'] ?? '',
+            'classification_required' => self::requiresClassification($rules),
         ];
     }
 
@@ -120,7 +139,7 @@ final class NamingRules
                 $problems[] = __('Number {0} already belongs to another document.', $metadata['document_no']);
             }
         }
-        if ($rules['system'] !== '' && $metadata['classification'] === '') {
+        if (self::requiresClassification($rules) && $metadata['classification'] === '') {
             $problems[] = __('Enter the classification ({0}).', $rules['system']);
         }
         if ($problems) {

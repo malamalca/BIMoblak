@@ -342,6 +342,18 @@ msgstr ""
 msgid "Your assignment"
 msgstr ""
 
+msgid "Disciplines"
+msgstr ""
+
+msgid "Enabled stages"
+msgstr ""
+
+msgid "Submission rules"
+msgstr ""
+
+msgid "Select a stage to set its status and disciplines."
+msgstr ""
+
 msgid "Stages and disciplines"
 msgstr ""
 
@@ -391,6 +403,45 @@ msgid "The folder {0} already exists. Link it explicitly or check the project na
 msgstr ""
 
 msgid "Users and permissions"
+msgstr ""
+
+msgid "NAS permissions"
+msgstr ""
+
+msgid "Automatic SMB updates"
+msgstr ""
+
+msgid "Sync on"
+msgstr ""
+
+msgid "Sync off"
+msgstr ""
+
+msgid "DSM report"
+msgstr ""
+
+msgid "DSM accounts"
+msgstr ""
+
+msgid "DSM account"
+msgstr ""
+
+msgid "SMB plan"
+msgstr ""
+
+msgid "How access works"
+msgstr ""
+
+msgid "Planned WIP folders"
+msgstr ""
+
+msgid "File check results"
+msgstr ""
+
+msgid "Search by name, email or username"
+msgstr ""
+
+msgid "No matching accounts."
 msgstr ""
 
 msgid "SMB permission preview"
@@ -1805,6 +1856,45 @@ msgid "Separator"
 msgstr ""
 
 msgid "Classification system"
+msgstr ""
+
+msgid "Architectural model"
+msgstr ""
+
+msgid "Structural model"
+msgstr ""
+
+msgid "General arrangement drawings"
+msgstr ""
+
+msgid "Elevation drawings"
+msgstr ""
+
+msgid "Door and window systems"
+msgstr ""
+
+msgid "Formwork"
+msgstr ""
+
+msgid "Reinforcement and ancillaries"
+msgstr ""
+
+msgid "Rainwater drainage systems"
+msgstr ""
+
+msgid "Choose Uniclass for code suggestions or enter another system agreed in the EIR."
+msgstr ""
+
+msgid "Require a code on submission when a classification system is set"
+msgstr ""
+
+msgid "A content classification code is required on submission."
+msgstr ""
+
+msgid "The content classification code is optional."
+msgstr ""
+
+msgid "Choose a suggestion or enter another Uniclass code."
 msgstr ""
 
 msgid "Handovers"

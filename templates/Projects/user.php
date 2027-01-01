@@ -20,11 +20,11 @@ foreach (CdeRole::labels() as $key => $name) {
     $roles[$key] = '<span><strong>' . h($name) . '</strong><small>' . h($descriptions[$key]) . '</small></span>';
 }
 $stages = $project->space->stages ?? [];
-$groups = ['Vključene v projekt' => [], 'Druge faze' => []];
+$groups = ['Vključene v projekt' => [], 'Še niso vključene v projekt' => []];
 foreach (array_keys(CdeRole::stages()) as $code) {
     $stage = $stages[$code] ?? null;
     if (!$stage) {
-        $groups['Druge faze'][$code] = $code;
+        $groups['Še niso vključene v projekt'][$code] = $code;
         continue;
     }
     $groups['Vključene v projekt'][] = [

@@ -343,29 +343,41 @@ msgstr "Na tem projektu vam ni dodeljena nobena faza."
 msgid "Your assignment"
 msgstr "Vaša vloga"
 
+msgid "Disciplines"
+msgstr "Discipline"
+
+msgid "Enabled stages"
+msgstr "Vključene faze"
+
+msgid "Submission rules"
+msgstr "Pravila oddaje"
+
+msgid "Select a stage to set its status and disciplines."
+msgstr "Izberite fazo, da nastavite njeno stanje in discipline."
+
 msgid "Stages and disciplines"
-msgstr "Faze in stroke"
+msgstr "Faze in discipline"
 
 msgid "Stages and disciplines saved."
-msgstr "Faze in stroke so shranjene."
+msgstr "Faze in discipline so shranjene."
 
 msgid "Save changes"
 msgstr "Shrani spremembe"
 
 msgid "Select the disciplines for each stage. Deselecting a stage or discipline removes only empty standard folders created by CDE. Existing folders and files are kept."
-msgstr "Izberite stroke za vsako fazo. Ob izklopu faze ali stroke CDE izbriše le prazne standardne mape, ki jih je ustvaril sam. Že obstoječe mape in datoteke se ohranijo."
+msgstr "Za vsako fazo izberite discipline. Ob izklopu faze ali discipline CDE izbriše le prazne standardne mape, ki jih je ustvaril sam. Že obstoječe mape in datoteke se ohranijo."
 
 msgid "Settings saved. Some empty folders could not be removed."
 msgstr "Nastavitve so shranjene. Nekaterih praznih map ni bilo mogoče odstraniti."
 
 msgid "Add discipline"
-msgstr "Dodaj stroko"
+msgstr "Dodaj disciplino"
 
 msgid "Discipline code"
-msgstr "Oznaka stroke"
+msgstr "Oznaka discipline"
 
 msgid "Enter a valid discipline code."
-msgstr "Vnesite veljavno oznako stroke."
+msgstr "Vnesite veljavno oznako discipline."
 
 msgid "Start with a letter. Use A–Z, digits, underscores or hyphens. Save the project settings to create the folders."
 msgstr "Začnite s črko. Uporabite črke A–Z, številke, podčrtaje ali vezaje. Mape se ustvarijo ob shranjevanju nastavitev projekta."
@@ -393,6 +405,45 @@ msgstr "Mapa {0} že obstaja. Povežite obstoječo mapo ali preverite naziv proj
 
 msgid "Users and permissions"
 msgstr "Uporabniki in pravice"
+
+msgid "NAS permissions"
+msgstr "Pravice NAS"
+
+msgid "Automatic SMB updates"
+msgstr "Samodejno posodabljanje pravic SMB"
+
+msgid "Sync on"
+msgstr "Vključeno"
+
+msgid "Sync off"
+msgstr "Izključeno"
+
+msgid "DSM report"
+msgstr "Poročilo DSM"
+
+msgid "DSM accounts"
+msgstr "Računi DSM"
+
+msgid "DSM account"
+msgstr "Račun DSM"
+
+msgid "SMB plan"
+msgstr "Načrt SMB"
+
+msgid "How access works"
+msgstr "Kako deluje dostop"
+
+msgid "Planned WIP folders"
+msgstr "Predvidene mape WIP"
+
+msgid "File check results"
+msgstr "Rezultati preverjanja datotek"
+
+msgid "Search by name, email or username"
+msgstr "Išči po imenu, e-pošti ali uporabniškem imenu"
+
+msgid "No matching accounts."
+msgstr "Ni ustreznih računov."
 
 msgid "SMB permission preview"
 msgstr "Predogled pravic SMB"
@@ -1867,6 +1918,45 @@ msgstr "Ločilo"
 
 msgid "Classification system"
 msgstr "Klasifikacijski sistem"
+
+msgid "Architectural model"
+msgstr "Model arhitekture"
+
+msgid "Structural model"
+msgstr "Model konstrukcije"
+
+msgid "General arrangement drawings"
+msgstr "Pregledni načrti razporeditve"
+
+msgid "Elevation drawings"
+msgstr "Pogledi na fasade"
+
+msgid "Door and window systems"
+msgstr "Sistemi vrat in oken"
+
+msgid "Formwork"
+msgstr "Opaži"
+
+msgid "Reinforcement and ancillaries"
+msgstr "Armatura in pribor"
+
+msgid "Rainwater drainage systems"
+msgstr "Sistemi odvodnjavanja padavinskih voda"
+
+msgid "Choose Uniclass for code suggestions or enter another system agreed in the EIR."
+msgstr "Za predloge kod izberite Uniclass ali vpišite drug sistem iz zahtev naročnika (EIR)."
+
+msgid "Require a code on submission when a classification system is set"
+msgstr "Ob oddaji zahtevaj kodo, če je določen klasifikacijski sistem"
+
+msgid "A content classification code is required on submission."
+msgstr "Ob oddaji je obvezna koda za vsebino dokumenta."
+
+msgid "The content classification code is optional."
+msgstr "Koda za vsebino dokumenta je neobvezna."
+
+msgid "Choose a suggestion or enter another Uniclass code."
+msgstr "Izberite predlagano kodo ali vnesite drugo kodo Uniclass."
 
 msgid "Handovers"
 msgstr "Predaja"

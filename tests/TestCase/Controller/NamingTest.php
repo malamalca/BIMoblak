@@ -19,7 +19,7 @@ class NamingTest extends CdeTestCase
     private const SETUP = '/projects/setup/' . self::PROJECT;
     private const CARD = '/documents/document/' . self::PROJECT . '/';
 
-    private function rules(string $fields = self::FIELDS, string $system = 'CC-SI', string $separator = '-'): void
+    private function rules(string $fields = self::FIELDS, string $system = 'Uniclass', bool $required = true): void
     {
         $this->get(self::SETUP);
         $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
@@ -27,7 +27,8 @@ class NamingTest extends CdeTestCase
             'version' => $page->querySelector('[name=version]')->getAttribute('value'),
             'stages' => ['PZI' => 'PZI', 'DGD' => 'DGD'],
             'disciplines' => ['PZI' => ['ARC', 'STR'], 'DGD' => ['ARC', 'STR']],
-            'number_separator' => $separator, 'number_fields' => $fields, 'classification_system' => $system,
+            'number_separator' => '-', 'number_fields' => $fields, 'classification_system' => $system,
+            'classification_required' => (string)(int)$required,
         ]);
         $this->assertRedirect();
     }
@@ -82,28 +83,80 @@ class NamingTest extends CdeTestCase
         $this->assertResponseContains('Stroka: ARC, STR');
 
         foreach (['VILA-ELE-001', 'VILA-ARC-01', 'VILA-ARC-0011', 'vila-ARC-001', 'VILA-ARC', 'VILA--001'] as $number) {
-            $this->correct($doc->id, $number, 'Ef');
+            $this->correct($doc->id, $number, 'PM_40_40_34');
             $this->submit();
             $this->assertSame(0, $this->fetchTable('Revisions')->find()->count(), $number);
         }
         $this->correct($doc->id, 'VILA-ARC-001', ' ');
         $this->submit();
         $this->assertSame(0, $this->fetchTable('Revisions')->find()->count());
-        $this->correct($doc->id, 'VILA-ARC-001', 'Ef');
+        $this->correct($doc->id, 'VILA-ARC-001', 'PM_40_40_34');
         $this->submit();
         $revision = $this->fetchTable('Revisions')->find()->firstOrFail();
-        $this->assertSame('Ef', $revision->document_metadata['classification']);
+        $this->assertSame('PM_40_40_34', $revision->document_metadata['classification']);
         $this->assertSame([
-            'fields' => ['Projekt' => 'VILA', 'Stroka' => 'ARC', 'Številka' => '001'], 'system' => 'CC-SI',
+            'fields' => ['Projekt' => 'VILA', 'Stroka' => 'ARC', 'Številka' => '001'], 'system' => 'Uniclass',
         ], $revision->document_metadata['naming']);
         $this->get('/reviews/review/' . self::PROJECT . '/' . $revision->id);
-        $this->assertResponseContains('CC-SI Ef');
+        $this->assertResponseContains('Uniclass PM_40_40_34');
 
         // Later rules and card edits leave the issued metadata unchanged.
         $this->rules('Oznaka: *', '');
         $this->correct($doc->id, 'A1', '');
         $saved = $this->fetchTable('Revisions')->get($revision->id);
         $this->assertSame($revision->document_metadata, $saved->document_metadata);
+    }
+
+    public function testOptionalClassificationAndLegacySettings(): void
+    {
+        $this->link();
+        $this->rules('', 'Uniclass', false);
+        $settings = $this->cdeCall('get_cde_settings');
+        $this->assertFalse($settings['classification_required']);
+        $this->assertSame('Uniclass', $settings['classification_system']);
+        $write = ['dry_run' => false, 'stages' => []];
+        $this->cdeCall('configure_cde_space', $write + [
+            'version' => $settings['version'], 'number_fields' => 'Name: *',
+        ]);
+        $this->submit();
+        $revision = $this->fetchTable('Revisions')->find()->firstOrFail();
+        $this->assertSame('', $revision->document_metadata['classification']);
+        $this->assertSame('Uniclass', $revision->document_metadata['naming']['system']);
+
+        $settings = $this->cdeCall('get_cde_settings');
+        $this->assertFalse($settings['classification_required']);
+        $this->cdeCall('configure_cde_space', $write + [
+            'version' => $settings['version'], 'classification_required' => true,
+        ]);
+        $this->assertTrue($this->cdeCall('get_cde_settings')['classification_required']);
+        $this->get(self::SETUP);
+        $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $this->assertNotNull($page->querySelector('input[name=classification_required][checked]'));
+        $this->assertTrue(NamingRules::requiresClassification(['system' => 'Legacy']));
+        $this->assertFalse(NamingRules::requiresClassification(['system' => '']));
+        $this->tree[self::ROOT . '/STR']['Other.pdf'] = 4;
+        $this->submit('STR/Other.pdf');
+        $this->assertSame(1, $this->fetchTable('Revisions')->find()->count());
+    }
+
+    public function testSuggestionsAndRevisionUseTheirOwnSystem(): void
+    {
+        $this->link();
+        $this->rules('', 'Uniclass');
+        $this->submit();
+        $doc = $this->document('ARC/Plan.pdf');
+        $this->get(self::CARD . $doc->id);
+        $this->assertResponseContains('list="classification-codes"');
+        $this->assertResponseContains('value="PM_40_40_34"');
+        $this->correct($doc->id, 'Plan', 'PM_40_40_34');
+        $this->submit();
+        $revision = $this->fetchTable('Revisions')->find()->firstOrFail();
+        $this->rules('', 'Custom');
+        $this->get(self::CARD . $doc->id);
+        $this->assertResponseNotContains('list="classification-codes"');
+        $this->assertResponseNotContains('Uniclass PM_40_40_34');
+        $this->get('/reviews/review/' . self::PROJECT . '/' . $revision->id);
+        $this->assertResponseContains('Uniclass PM_40_40_34 – ' . __('General arrangement drawings'));
     }
 
     public function testNumberIsUniqueWithinStageAndFormat(): void
@@ -149,10 +202,10 @@ class NamingTest extends CdeTestCase
         $this->cdeCall('configure_cde_space', $write + ['version' => $settings['version']]);
         $this->assertSame($saved, $spaces->get(self::PROJECT)->naming);
         $this->cdeCall('configure_cde_space', $write + [
-            'version' => $settings['version'], 'classification_system' => 'Uniclass',
+            'version' => $settings['version'], 'classification_system' => 'Custom',
         ]);
         $changed = $spaces->get(self::PROJECT)->naming;
-        $this->assertSame('Uniclass', $changed['system']);
+        $this->assertSame('Custom', $changed['system']);
         $this->assertSame($saved['fields'], $changed['fields']);
         $this->denied('configure_cde_space', $write + ['version' => $settings['version'], 'number_fields' => '']);
         $this->rules('', '');
@@ -170,12 +223,12 @@ class NamingTest extends CdeTestCase
         $doc = $this->document('ARC/Plan.pdf');
         $this->cdeCall('update_cde_document', [
             'dry_run' => false, 'document_id' => $doc->id, 'edit_version' => $doc->edit_version,
-            'document_no' => 'VILA-ARC-001', 'classification' => 'Ef',
+            'document_no' => 'VILA-ARC-001', 'classification' => 'PM_40_40_34',
         ]);
         $this->cdeCall('submit_cde_file', $submit);
         $this->assertSame(1, $this->fetchTable('Revisions')->find()->count());
         $details = $this->cdeCall('get_cde_document', ['document_id' => $doc->id]);
-        $this->assertSame('Ef', $details['metadata']['classification']);
+        $this->assertSame('PM_40_40_34', $details['metadata']['classification']);
     }
 
     public function testLinkedDocumentWaitsForCorrection(): void
@@ -196,7 +249,7 @@ class NamingTest extends CdeTestCase
             $doc = $this->fetchTable('Documents')->find()->where(['source_link' => $link])->firstOrFail();
             $this->assertRedirect(self::CARD . $doc->id . '?edit=1');
             $this->assertSame(0, $doc->latest);
-            $this->correct($doc->id, 'VILA-ARC-010', 'Ef');
+            $this->correct($doc->id, 'VILA-ARC-010', 'PM_40_40_34');
             $this->post($manage . '?from=document', ['operation' => 'refresh', 'link' => $link]);
             $revision = $this->fetchTable('Revisions')->find()->firstOrFail();
             $this->assertSame('010', $revision->document_metadata['naming']['fields']['Številka']);

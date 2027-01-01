@@ -48,9 +48,7 @@ $me = $this->getCurrentUser();
                 'action' => 'storage', $project->id, '#' => 'integrity',
             ], ['class' => 'danger']) ?>
         <?php endif; ?>
-        <?= $this->Html->link('Upravljaj', ['action' => 'view', $project->id], [
-            'aria-label' => 'Upravljaj projekt ' . $project->title,
-        ]) ?>
+        <?= $this->rowAction('settings', 'Upravljaj projekt ' . $project->title, ['action' => 'view', $project->id]) ?>
     <?php endif; ?>
 </div>
 <?php endforeach; ?>

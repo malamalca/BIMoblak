@@ -17,7 +17,7 @@ S pilotom na enem majhnem projektu preverite, ali BIMoblak in dogovori ekipe pok
 | Naročnik | Pregledovalec, faza PZI | Sprejme ali zavrne predajo. |
 | Gradbišče | Gradbišče / ogled, faza PZI | Preveri omejitev dostopa. |
 
-- [x] Skrbnik podjetja je v **Faze in stroke → Oznake in klasifikacija dokumentov** vnesel ločilo `-`, dogovorjeni klasifikacijski sistem in ta pravila:
+- [x] Skrbnik podjetja je v **Faze in discipline → Pravila oddaje → Oznake in klasifikacija dokumentov** vnesel ločilo `-`, sistem `Uniclass` in vklopil obvezno kodo ob oddaji. Za oznake je vnesel ta pravila:
 
 ```text
 Projekt: PILOT
@@ -26,7 +26,7 @@ Vrsta: DR, M3
 Številka: ####
 ```
 
-- [x] V **Faze in stroke** je označeno »Deljenje in objavo mora odobriti druga oseba kot tista, ki je revizijo oddala«.
+- [x] V **Faze in discipline** je označeno »Deljenje in objavo mora odobriti druga oseba kot tista, ki je revizijo oddala«.
 - [x] Na strežniku tečejo [načrtovana opravila](../README.md#cde-scheduled-tasks). Brez njih se obvestila ne pošljejo in preverjanje datotek se ne izvede.
 - [x] Ekipa je zapisala merilo sprejema, na primer: »Načrt ima vse višinske kote. Model IFC se odpre in ima iste etaže kot načrt.«
 - [x] Ekipa je zapisala, da **Objavljeno** pomeni notranjo odobritev, sprejem naročnika pa potrdi šele **Predaja**.
@@ -51,10 +51,10 @@ Projektant dela samo v svoji stroki, vodja pa ne sme odobriti lastne oddaje. Zat
 | ✓ | Kdo | Korak | Pričakovani izid |
 |---|---|---|---|
 | [x] | Projektant | 1. Naloži `Tloris` in izbere **Oddaj v revizijo**, ne da bi vpisal klasifikacijo. | Oddaja je zavrnjena, odpre se kartica dokumenta. |
-| [x] | Projektant | 2. Na kartici vpiše klasifikacijo in dokument znova odda. | Nastane R01 z oznako in klasifikacijo. |
+| [x] | Projektant | 2. Na kartici izbere `PM_40_40_34` in dokument znova odda. | Nastane R01 z oznako in klasifikacijo. |
 | [x] | Projektant | 3. Odda `Prerez` s klasifikacijo. | Zavrnjeno, ker `XXX` ni dovoljena koda. |
 | [x] | Projektant | 4. Odda `Kopija` s klasifikacijo. | Zavrnjeno, ker oznako že ima drug dokument. |
-| [x] | Skrbnik podjetja, vodja | 5. Skrbnik odda `Model` s klasifikacijo. Vodja v **Moji pregledi** odpre R01 načrta in modela, izbere **Odobri za skupno rabo**, nato **Odobri objavo**. | Obe reviziji sta v **V skupni rabi** in **Objavljeno**. |
+| [x] | Skrbnik podjetja, vodja | 5. Skrbnik odda `Model` s kodo `PM_40_35_83`. Vodja v **Moji pregledi** odpre R01 načrta in modela, izbere **Odobri za skupno rabo**, nato **Odobri objavo**. | Obe reviziji sta v **V skupni rabi** in **Objavljeno**. |
 | [x] | Vodja | 6. V **Predaja → Nova predaja** vpiše merilo, izbere naročnika in obe reviziji ter izbere **Odobri in predaj**. | Predaja čaka na naročnika. Zapisani so odobritelj, čas in reviziji R01. |
 | [x] | Naročnik | 7. Odpre objavljeni načrt in izbere **Potrdi prejem**. | Prejem je potrjen, predaja pa še vedno čaka na odločitev. |
 | [x] | Naročnik | 8. Predajo poskusi zavrniti brez komentarja, nato vpiše »Manjka višinska kota nadstropja«. | Prvi poskus ne uspe, drugi se shrani kot končna odločitev. |

@@ -303,6 +303,7 @@ class ProjectsController extends PortalController
                         $this->request->getData('number_separator'),
                         $fields,
                         $this->request->getData('classification_system'),
+                        (string)$this->request->getData('classification_required', '1') === '1',
                     );
                     if ($space) {
                         $register->updateStages($space, $codes, (array)$selection, $statuses, $independent, $naming);
@@ -349,6 +350,11 @@ class ProjectsController extends PortalController
         if (!$this->space) {
             throw new NotFoundException();
         }
+        $stage = $this->request->getQuery('stage');
+        $back = ['action' => 'permissions', $id];
+        if (is_string($stage) && isset($this->stages[$stage])) {
+            $back['?'] = ['stage' => $stage];
+        }
         try {
             $permissions = $this->permissionPlan();
             ['rows' => $rows, 'plan' => $plan, 'ready' => $ready, 'space' => $space] = $permissions;
@@ -365,7 +371,7 @@ class ProjectsController extends PortalController
                     $this->fetchTable('Spaces')->updateAll(['smb_sync' => $enable], ['project_id' => $id]);
                     $this->Flash->success(__('Saved. The next NAS task will process the change.'));
 
-                    return $this->redirect(['action' => 'permissions', $id]);
+                    return $this->redirect($back);
                 }
                 $row = $rows[$userId] ?? throw new ForbiddenException();
                 if ($row['reason'] && ($data['enabled'] ?? '') === '1') {
@@ -378,14 +384,14 @@ class ProjectsController extends PortalController
                     ? __('Saved. The next NAS task will process the change.')
                     : __('Saved in BIMoblak. Synology permissions have not changed.'));
 
-                return $this->redirect(['action' => 'permissions', $id, '#' => 'user-' . $userId]);
+                return $this->redirect($back + ['#' => 'user-' . $userId]);
             }
         } catch (StorageException $e) {
             $this->Flash->error($e->getMessage());
 
             return $this->redirect(
                 isset($rows)
-                    ? ['action' => 'permissions', $id]
+                    ? $back
                     : ['controller' => 'Documents', 'action' => 'index', $id],
             );
         }

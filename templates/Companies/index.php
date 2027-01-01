@@ -11,16 +11,18 @@
     <div><strong><?= h($company->name) ?></strong>
         <p><?= $company->active ? 'Aktivno' : 'Onemogočeno' ?> · <?= h($company->id) ?></p>
     </div>
-    <div class="actions">
+    <div class="actions row-actions">
         <?php if ($company->active) : ?>
-            <?= $this->Html->link('Uporabniki', ['controller' => 'Users', 'action' => 'index', $company->id]) ?>
-            <?= $this->Html->link('Shramba', ['action' => 'storage', $company->id]) ?>
-            <?= $this->Html->link('+ Projekt', [
+            <?= $this->rowAction('team', 'Uporabniki · ' . $company->name, [
+                'controller' => 'Users', 'action' => 'index', $company->id,
+            ]) ?>
+            <?= $this->rowAction('drive', 'Shramba · ' . $company->name, ['action' => 'storage', $company->id]) ?>
+            <?= $this->rowAction('add-project', 'Dodaj projekt · ' . $company->name, [
                 'controller' => 'Projects', 'action' => 'edit',
                 '?' => ['company' => $company->id],
             ]) ?>
         <?php endif; ?>
-        <?= $this->Html->link('Uredi', ['action' => 'edit', $company->id]) ?>
+        <?= $this->rowAction('edit', 'Uredi podjetje ' . $company->name, ['action' => 'edit', $company->id]) ?>
     </div>
 </article>
 <?php endforeach; ?>

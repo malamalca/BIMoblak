@@ -6,6 +6,20 @@ use App\Lib\CdeRole;
 /** @var \App\View\AppView $this */
 $roles = CdeRole::labels();
 $stages = $project->space->stages ?? [];
+$stageNote = static function ($member, string $code) use ($stages): string {
+    $stage = $stages[$code] ?? null;
+    if (!$stage) {
+        return 'Nevključene faze';
+    }
+    if ($member->cde_role === CdeRole::Contributor->value) {
+        $disciplines = is_array($stage) ? $stage['disciplines'] : CdeRole::disciplines();
+        if (!in_array($member->cde_discipline, $disciplines, true)) {
+            return 'Brez discipline ' . $member->cde_discipline;
+        }
+    }
+
+    return '';
+};
 ?>
 <section class="project-members">
     <?php if ($manage) : ?>
@@ -27,11 +41,20 @@ $stages = $project->space->stages ?? [];
                     <th scope="col">Vloga</th>
                     <th scope="col">Disciplina</th>
                     <th scope="col">Dovoljene faze</th>
-                    <?php if ($manage) : ?><th scope="col">Upravljanje</th><?php endif; ?>
+                    <?php if ($manage) : ?>
+                        <th scope="col">Upravljanje</th>
+                    <?php endif; ?>
                 </tr>
             </thead>
             <tbody>
                 <?php foreach ($members as $member) : ?>
+                    <?php
+                    $phases = [];
+                    foreach ((array)$member->cde_stages as $code) {
+                        $phases[$stageNote($member, $code)][] = $code;
+                    }
+                    $removeLabel = 'Odstrani dostop za ' . $member->user->name;
+                    ?>
                     <tr>
                         <th scope="row">
                             <strong><?= h($member->user->name) ?></strong>
@@ -44,37 +67,28 @@ $stages = $project->space->stages ?? [];
                         <td data-label="Disciplina"><?= h($member->cde_discipline ?: '—') ?></td>
                         <td data-label="Dovoljene faze">
                             <div class="member-stages">
-                                <?php foreach ((array)$member->cde_stages as $code) : ?>
-                                    <?php
-                                    $stage = $stages[$code] ?? null;
-                                    $note = match (true) {
-                                        !$stage => 'ni vključena',
-                                        is_array($stage) && $member->cde_role === CdeRole::Contributor->value &&
-                                            !in_array($member->cde_discipline, $stage['disciplines'], true)
-                                            => 'brez discipline ' . $member->cde_discipline,
-                                        default => '',
-                                    };
-                                    ?>
-                                    <span class="tag<?= $note ? ' unavailable' : '' ?>">
-                                        <?= h($code . ($note ? ' · ' . $note : '')) ?>
-                                    </span>
+                                <?php foreach ($phases[''] ?? [] as $code) : ?>
+                                    <span class="tag"><?= h($code) ?></span>
+                                <?php endforeach; ?>
+                                <?php foreach (array_diff_key($phases, ['' => true]) as $note => $codes) : ?>
+                                    <small class="unavailable"><?= h($note . ' · ' . implode(', ', $codes)) ?></small>
                                 <?php endforeach; ?>
                                 <?= empty($member->cde_stages) ? '—' : '' ?>
                             </div>
                         </td>
                         <?php if ($manage) : ?>
                             <td>
-                                <div class="actions">
-                                    <?= $this->Html->link('Uredi pravice', [
+                                <div class="actions row-actions">
+                                    <?= $this->rowAction('edit', 'Uredi pravice za ' . $member->user->name, [
                                         'action' => 'user', $project->id, $member->user_id,
-                                    ], ['aria-label' => 'Uredi pravice za ' . $member->user->name]) ?>
+                                    ]) ?>
                                     <?= $this->Form->postLink(
-                                        'Odstrani',
+                                        '<svg aria-hidden="true"><use href="#remove"/></svg>',
                                         ['action' => 'revoke', $project->id, $member->user_id],
                                         [
                                             'confirm' => 'Odstranim dostop do projekta za ' . $member->user->name . '?',
-                                            'aria-label' => 'Odstrani dostop za ' . $member->user->name,
-                                            'class' => 'danger',
+                                            'aria-label' => $removeLabel, 'title' => $removeLabel,
+                                            'escapeTitle' => false, 'class' => 'row-action danger',
                                         ],
                                     ) ?>
                                 </div>

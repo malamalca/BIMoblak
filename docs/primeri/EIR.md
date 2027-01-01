@@ -42,7 +42,7 @@ Razdelitev sledi ISO 7817-1:2024: geometrija, podatki in dokumentacija. Zahtevaj
 | K1 | Tlorisi in prerez imajo vse višinske kote. | Pregled PDF |
 | K2 | Modeli imajo iste etaže in višine kot načrti. | Primerjava IFC in PDF |
 | K3 | Med modeli in v njih ni nerešenih kolizij nad 1 cm³. | **Preverjanje kolizij** v pregledovalniku IFC |
-| K4 | Vsak dokument ima dogovorjeno oznako, klasifikacijo in namen. | Kartica dokumenta |
+| K4 | Vsaka revizija ima dogovorjeno oznako, kodo Uniclass in namen za mejnik. | Podrobnosti revizije, vsebina in [TIDP](TIDP.md) |
 | K5 | Elementi imajo podatke iz 3. poglavja za ta mejnik. | Lastnosti elementov v IFC |
 | K6 | Predane so vse informacije iz 2. poglavja za ta mejnik. | Primerjava z [MIDP](MIDP.md) |
 
@@ -51,14 +51,14 @@ Naročnik predajo zavrne, če katero merilo ni izpolnjeno, in v komentar vpiše 
 **Besedilo za polje »Zahteve in merila sprejema« v zavihku Predaja:**
 
 ```text
-EIR PILOT, mejnik M1. Merila K1–K6: vse višinske kote; iste etaže v modelih in načrtih; brez nerešenih kolizij nad 1 cm³; oznaka, klasifikacija in namen; podatki elementov za M1; popoln seznam po MIDP.
+EIR PILOT, mejnik M1. Merila K1–K6: vse višinske kote; iste etaže v modelih in načrtih; brez nerešenih kolizij nad 1 cm³; oznaka, koda Uniclass po TIDP in namen; podatki elementov za M1; popoln seznam po MIDP.
 ```
 
 ## 5. Pravila projekta
 
 - **Skupno podatkovno okolje:** BIMoblak. Informacije, poslane po e-pošti, niso predane.
 - **Oznake:** `Projekt-Stroka-Vrsta-Številka`, na primer `PILOT-ARC-DR-0001`. Dovoljene kode so v [BEP](BEP.md#5-oznake-in-klasifikacija).
-- **Klasifikacija:** CC-SI, za to hišo 11100, enostanovanjske stavbe. Koda razvršča objekt, ne posameznih elementov. Ekipa mora pred uporabo potrditi, da to zadošča zahtevam projekta.
+- **Klasifikacija vsebine dokumentov.** Pri obeh mejnikih zahtevamo za vsako oddajo Z1–Z7 eno kodo [Uniclass](https://uniclass.thenbs.com/). Izvajalec opredeli kode v [BEP](BEP.md#5-oznake-in-klasifikacija) in jih vključi v [TIDP](TIDP.md). Pri pregledu primerjamo kodo oddane revizije z načrtovano kodo in dejansko vsebino.
 - **Modeli:** enota meter, izhodišče v jugozahodnem vogalu hiše, kota ±0,00 je tlak pritličja. Absolutno višino vpišite iz geodetskega načrta.
 - **Hramba:** 10 let po zadnjem sprejemu, v tem primeru do 23. 4. 2037. Rok potrdite glede na pogodbo in predpise ter ga vnesite v **Uredi projekt → Hrani do**.
 - **Dostop:** vsaka oseba uporablja svoj račun. Javne povezave ustvarja samo vodja projekta.

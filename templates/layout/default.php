@@ -16,6 +16,19 @@ $account = $page === 'Users' && $this->getRequest()->getParam('action') === 'acc
 </head>
 <body>
 <svg class="icons" aria-hidden="true">
+    <symbol id="edit" viewBox="0 0 24 24">
+        <path d="M4 16 16.5 3.5a2.83 2.83 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/>
+    </symbol>
+    <symbol id="remove" viewBox="0 0 24 24">
+        <path d="M3 6h18M9 6V3h6v3m-10 0 1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/>
+    </symbol>
+    <symbol id="add-project" viewBox="0 0 24 24">
+        <path d="M12 20H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h6l2 3h8a2 2 0 0 1 2 2v3M14 17h8m-4-4v8"/>
+    </symbol>
+    <symbol id="settings" viewBox="0 0 24 24">
+        <path d="M3 7h3m5 0h10M3 17h10m5 0h3"/>
+        <circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>
+    </symbol>
     <symbol id="building" viewBox="0 0 24 24">
         <path d="M2 21h20M5 21V4h9v17m0-12h5v12M8 8h2m-2 4h2m-2 4h2"/>
     </symbol>

@@ -76,13 +76,13 @@ if (memberForm) {
     updateRights();
 }
 
-if (document.querySelector('.handovers')) {
-    const showHandover = () => {
-        const record = document.querySelector('.handover-record:target');
+if (document.querySelector('.handovers, .permissions')) {
+    const showRecord = () => {
+        const record = document.querySelector('.handover-record:target, .permissions .participant:target');
         if (record) record.open = true;
     };
-    showHandover();
-    window.addEventListener('hashchange', showHandover);
+    showRecord();
+    window.addEventListener('hashchange', showRecord);
 }
 
 const selection = document.querySelector('.handover-selection');
@@ -474,6 +474,22 @@ function dsmUsernames(csv) {
     return quoted ? [] : [...names];
 }
 
+const accountSearch = document.querySelector('.permissions .account-search');
+if (accountSearch) {
+    const input = accountSearch.querySelector('input');
+    const accounts = [...document.querySelectorAll('.permissions .participant')];
+    const filterAccounts = () => {
+        const term = input.value.trim().toLowerCase();
+        for (const account of accounts) {
+            account.hidden = !account.querySelector('summary').textContent.toLowerCase().includes(term);
+        }
+        accountSearch.querySelector('[role="status"]').hidden = accounts.some(account => !account.hidden);
+    };
+    input.addEventListener('input', filterAccounts);
+    accountSearch.hidden = false;
+    filterAccounts();
+}
+
 const directory = document.getElementById('dsm-export');
 if (directory) {
     directory.addEventListener('change', async function () {
@@ -494,11 +510,36 @@ if (directory) {
     });
 }
 
+// Keep all signed inputs in the form, including settings for temporarily hidden stages.
+const setup = document.querySelector('form.setup');
+if (setup) {
+    const toggles = [...setup.querySelectorAll('.stage-picker input[type="checkbox"]')];
+    const count = setup.querySelector('.setup-actions output');
+    const updateStages = () => {
+        for (const toggle of toggles) {
+            const card = document.getElementById(toggle.getAttribute('aria-controls'));
+            card.hidden = !toggle.checked;
+            if (card.hidden) card.querySelector('.add-discipline input').setCustomValidity('');
+        }
+        const enabled = toggles.filter(toggle => toggle.checked).length;
+        count.textContent = enabled + ' / ' + toggles.length;
+        setup.querySelector('.no-stages').hidden = enabled > 0;
+    };
+    setup.querySelector('.stage-picker').addEventListener('change', updateStages);
+    updateStages();
+    count.parentElement.hidden = false;
+}
+
 // Native disclosure and server-side handling also work when portal.js is unavailable.
 for (const editor of document.querySelectorAll('details.add-discipline')) {
     const input = editor.querySelector('input');
     const button = editor.querySelector('button');
     const activeList = editor.closest('.discipline-list');
+    const updateCount = () => {
+        activeList.querySelector('output').textContent = activeList.querySelectorAll('input:checked').length;
+    };
+    activeList.addEventListener('change', updateCount);
+    updateCount();
     const addDiscipline = () => {
         const code = input.value.trim().toUpperCase();
         if (!/^[A-Z][A-Z0-9_-]{0,23}$/.test(code) || /^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/.test(code)) {
@@ -516,10 +557,11 @@ for (const editor of document.querySelectorAll('details.add-discipline')) {
                 checkbox.value = code;
                 const label = document.createElement('label');
                 label.append(checkbox, code);
-                list.querySelector('.add-discipline').before(label);
+                list.querySelector('.discipline-options').append(label);
             }
             if (list === activeList) checkbox.checked = true;
         }
+        updateCount();
         input.value = '';
         editor.open = false;
         editor.querySelector('summary').focus();

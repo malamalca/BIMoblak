@@ -206,6 +206,7 @@ final class DocumentCatalog
             }
             $values = [
                 $row['doc']->id, $meta['document_no'], $meta['title'], $row['discipline'],
+                $meta['classification'] ?? '',
                 $row['filename'], $names[$meta['responsible_id'] ?? ''] ?? '',
                 $revision ? Issue::purpose($revision) : '',
             ];

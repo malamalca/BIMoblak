@@ -147,10 +147,11 @@ trait SettingsToolsTrait
             $statuses[$code] = $item['status'] ?? $existing[$code]['status'] ?? 'active';
         }
         $naming = null;
-        $names = ['number_separator', 'number_fields', 'classification_system'];
+        $names = ['number_separator', 'number_fields', 'classification_system', 'classification_required'];
         if (array_intersect_key($args, array_flip($names))) {
             // Omitted values keep their current setting.
-            $values = $args + NamingRules::values($space?->naming);
+            $values = $args + ['classification_required' => $space->naming['classification_required'] ?? true]
+                + NamingRules::values($space?->naming);
             $naming = NamingRules::parse(...array_map(static fn($name) => $values[$name], $names));
         }
         $independent = $args['independent_review'] ?? (bool)$space?->independent_review;

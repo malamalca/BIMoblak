@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 use App\Lib\CdeRole;
 use App\Lib\DocumentCatalog;
+use App\Lib\DocumentClassification;
 use App\Lib\DocumentMetadata;
 use App\Lib\LinkedDocuments;
 use App\Lib\NamingRules;
@@ -20,7 +21,8 @@ $catalog = [
 ];
 $types = DocumentMetadata::types();
 $classification = $metadata['classification'] ?? '';
-$system = $space->naming['system'] ?? '';
+$system = $editable ? ($space->naming['system'] ?? '') : '';
+$suggestions = DocumentClassification::suggestions($system);
 $source = $metadata['source_document_id'] ?? '';
 $reference = $metadata['reference_revision_id'] ?? '';
 $latest = $rows[0] ?? null;
@@ -89,7 +91,7 @@ $loading = $preview instanceof PdfViewer ? __('Loading PDF…') : __('Loading pr
             <?php if ($classification !== '') : ?>
             <div>
                 <dt><?= h(__('Classification')) ?></dt>
-                <dd><?= h($classification) ?></dd>
+                <dd><?= h(DocumentClassification::label($metadata, $system)) ?></dd>
             </div>
             <?php endif; ?>
         </dl>
@@ -220,9 +222,24 @@ $loading = $preview instanceof PdfViewer ? __('Loading PDF…') : __('Loading pr
                     <?= $this->Form->control('classification', [
                         'label' => __('Classification') . ($system === '' ? '' : ' (' . $system . ')'),
                         'default' => $classification, 'maxlength' => 64, 'required' => false,
-                    ]) ?>
+                    ] + ($suggestions ? ['list' => 'classification-codes'] : [])) ?>
+                    <?php if ($suggestions) : ?>
+                        <datalist id="classification-codes">
+                            <?php foreach ($suggestions as $code => $description) : ?>
+                                <option value="<?= h($code) ?>" label="<?= h($description) ?>"></option>
+                            <?php endforeach; ?>
+                        </datalist>
+                    <?php endif; ?>
                 <?php endif; ?>
             </div>
+            <?php if ($system !== '') : ?>
+                <p><small>
+                    <?= h(NamingRules::requiresClassification($space->naming)
+                        ? __('A content classification code is required on submission.')
+                        : __('The content classification code is optional.')) ?>
+                    <?= $suggestions ? h(__('Choose a suggestion or enter another Uniclass code.')) : '' ?>
+                </small></p>
+            <?php endif; ?>
             <?php if (!empty($space->naming['fields'])) : ?>
                 <p><small><?= h(__('Document number') . ' · ' . implode(' · ', explode(
                     "\n",

@@ -145,7 +145,9 @@ $tabs = ['registered' => 'catalog', 'shared' => 'shared', 'published' => 'publis
         <div class="tools">
             <h2><?= $manage ? 'Projektna ekipa' : 'Moja vloga' ?></h2>
             <?php if ($manage) : ?>
-                <?= $this->Html->link('Uredi člane in pravice', ['action' => 'view', $id]) ?>
+                <?= $this->Html->link('Uredi člane in pravice', [
+                    'action' => 'view', $id, '?' => ['tab' => 'users'],
+                ]) ?>
             <?php endif; ?>
         </div>
         <?php foreach ($team as $person) : ?>

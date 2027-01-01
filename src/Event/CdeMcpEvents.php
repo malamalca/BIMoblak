@@ -300,7 +300,8 @@ final class CdeMcpEvents implements EventListenerInterface
             'Link an available folder or edit stages by settings version. '
             . 'Omitted stages remain unchanged. Set enabled=false to disable a stage. number_fields has one part of '
             . 'the document number per line, such as Discipline: ARC, STR. In a code # is one digit and * any value. '
-            . 'Numbers and classification are checked on submission. Empty values remove the rules.',
+            . 'Numbers are checked on submission. A classification system requires a code on submission unless '
+            . 'classification_required is false. Clear the system to disable this check.',
             $project + ['version' => $str, 'stages' => ['type' => 'array', 'items' => [
                 'type' => 'object', 'required' => ['code'], 'properties' => [
                     'code' => $str, 'enabled' => $bool, 'disciplines' => ['type' => 'array', 'items' => $str],
@@ -310,6 +311,7 @@ final class CdeMcpEvents implements EventListenerInterface
             [
                 'folder' => $str, 'independent_review' => $bool, 'number_fields' => $str,
                 'number_separator' => $str + ['enum' => ['-', '_', '.']], 'classification_system' => $str,
+                'classification_required' => $bool,
             ],
             write: true,
             external: true,

@@ -54,7 +54,7 @@ Pripombe se vpišejo v pregled revizije. Popravek je vedno nova revizija.
 
 ## 5. Oznake in klasifikacija
 
-Skrbnik vnese ločilo `-`, sistem `CC-SI` in ta pravila v **Faze in stroke → Oznake in klasifikacija dokumentov**:
+Skrbnik v **Faze in discipline → Pravila oddaje → Oznake in klasifikacija dokumentov** izbere `Uniclass` in vklopi **Ob oddaji zahtevaj kodo, če je določen klasifikacijski sistem**. Za oznake izbere ločilo `-` in vnese naslednja pravila.
 
 ```text
 Projekt: PILOT
@@ -68,7 +68,21 @@ Vrsta: DR, M3
 | ARC / STR | Arhitektura / konstrukcija |
 | DR / M3 | Načrt / model |
 
-Pri vsakem dokumentu vpišite klasifikacijo `11100`. EIR, BEP, matrika, TIDP in MIDP niso projektni načrti. Potrjene izvode PDF hranite v mapi `00_PROJECT`.
+Na kartici dokumenta izberite kodo Uniclass iz [TIDP](TIDP.md). Za modela uporabite tabelo [PM – modeli](https://uniclass.thenbs.com/taxon/pm_40_35), za pregledne načrte in fasade [PM – risbe](https://uniclass.thenbs.com/taxon/pm_40_40). Za načrte posameznih sistemov, opažev in armature izberite kodo predmeta načrta.
+
+| Zahteva EIR | Vsebina | Koda Uniclass |
+|---|---|---|
+| Z1 | Model arhitekture | `PM_40_35_04` |
+| Z2 | Model konstrukcije | `PM_40_35_83` |
+| Z3 | Tlorisa in prerez A–A kot pregledni načrt razporeditve | `PM_40_40_34` |
+| Z4 | Pogledi na fasade | `PM_40_40_27` |
+| Z5 | [Opaži](https://uniclass.thenbs.com/taxon/te_10) | `TE_10` |
+| Z6 | [Sistemi vrat in oken](https://uniclass.thenbs.com/taxon/ss_25_30) | `Ss_25_30` |
+| Z7 | [Armatura in pribor](https://uniclass.thenbs.com/taxon/pr_20_96_71) | `Pr_20_96_71` |
+
+Pred oddajo projektant preveri kodo v šifrantu. BIMoblak preveri, ali je koda vpisana. Vodja pred objavo preveri še ujemanje s TIDP in vsebino revizije.
+
+Potrjene izvode EIR, BEP, matrike, TIDP in MIDP v obliki PDF hranite v mapi `00_PROJECT`.
 
 ## 6. Orodja in izmenjava
 

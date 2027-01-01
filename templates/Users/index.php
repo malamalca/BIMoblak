@@ -9,12 +9,14 @@ $me = $this->getCurrentUser(); ?>
     <article>Dodajte skrbnika podjetja, ki bo urejal njegove projekte in uporabnike.</article>
 <?php endif; ?>
 <?php foreach ($users as $user) : ?>
-<article class="row">
+<article class="row user-row">
     <div><strong><?= h($user->name) ?></strong><p><?= h($user->email) ?></p></div>
     <span class="tag"><?= $user->role === 'admin' ? 'Skrbnik' : 'Član' ?><?=
         $user->active ? '' : ' · Neaktiven' ?></span>
     <?php if ($me->isSystem() || !$user->isAdmin()) : ?>
-        <?= $this->Html->link('Uredi', ['action' => 'edit', $company->id, $user->id]) ?>
+        <?= $this->rowAction('edit', 'Uredi uporabnika ' . $user->name, [
+            'action' => 'edit', $company->id, $user->id,
+        ]) ?>
     <?php endif; ?>
 </article>
 <?php endforeach; ?>
