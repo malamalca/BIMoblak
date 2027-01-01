@@ -87,7 +87,7 @@ abstract class PortalController extends AppController
         }
         $byRevision = [];
         $records = $this->fetchTable('Handovers')->find()
-            ->select(['id', 'title', 'decision', 'comment', 'revisions'])
+            ->select(['id', 'title', 'approved', 'decision', 'decided', 'comment', 'revisions'])
             ->where(['project_id' => $this->project->id, 'stage' => $stage])
             ->orderByDesc('approved')->orderByAsc('id');
         foreach ($records as $record) {

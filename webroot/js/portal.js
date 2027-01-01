@@ -87,6 +87,55 @@ document.querySelector('.discussions')?.addEventListener('click', event => {
     event.target.closest('tbody tr')?.querySelector('a.file')?.click();
 });
 
+// The revision link opens the review. Its adjacent icons expose individual handovers.
+for (const icon of document.querySelectorAll('.handover-icon[popovertarget]')) {
+    const detail = icon.popoverTargetElement;
+    if (!detail) continue;
+    let timer;
+    function position() {
+        const rect = icon.getBoundingClientRect();
+        const height = detail.offsetHeight;
+        const top = rect.bottom + height + 12 > innerHeight && rect.top > innerHeight - rect.bottom
+            ? rect.top - height - 4 : rect.bottom + 4;
+        detail.style.left = Math.max(8, Math.min(rect.left, innerWidth - detail.offsetWidth - 8)) + 'px';
+        detail.style.top = Math.max(8, Math.min(top, innerHeight - height - 8)) + 'px';
+    }
+    function show() {
+        clearTimeout(timer);
+        if (!detail.matches(':popover-open')) detail.showPopover({source: icon});
+        position();
+    }
+    function leave() {
+        clearTimeout(timer);
+        // Allow the pointer to cross the gap to the handover link.
+        timer = setTimeout(() => {
+            if (!icon.matches(':hover, :focus-visible') && !detail.matches(':hover, :focus-within')) {
+                detail.hidePopover();
+            }
+        }, 180);
+    }
+    icon.addEventListener('pointerenter', event => {
+        if (event.pointerType !== 'touch') show();
+    });
+    icon.addEventListener('focus', () => {
+        if (icon.matches(':focus-visible')) show();
+    });
+    icon.addEventListener('click', show);
+    for (const element of [icon, detail]) {
+        element.addEventListener('pointerleave', leave);
+        element.addEventListener('focusout', leave);
+    }
+    detail.addEventListener('toggle', event => {
+        if (event.newState === 'open') {
+            window.addEventListener('resize', position);
+            window.addEventListener('scroll', position, true);
+        } else {
+            window.removeEventListener('resize', position);
+            window.removeEventListener('scroll', position, true);
+        }
+    });
+}
+
 // Keep the signed CakePHP forms inert until a row's context menu is opened.
 const actions = document.getElementById('file-actions');
 if (actions) {
@@ -167,6 +216,7 @@ if (actions) {
     new ResizeObserver(reposition).observe(actions);
     window.addEventListener('resize', reposition);
     table.addEventListener('contextmenu', event => {
+        if (event.target.closest('.handover-status')) return;
         const row = event.target.closest('tbody tr');
         if (!row?.querySelector('template')) return;
         event.preventDefault();
@@ -182,7 +232,7 @@ if (actions) {
     });
     table.addEventListener('pointerdown', event => {
         clearTimeout(hold);
-        if (event.pointerType === 'touch' && !event.target.closest('button')) {
+        if (event.pointerType === 'touch' && !event.target.closest('button, .handover-status')) {
             hold = setTimeout(() => showActions(event.target.closest('tr'), event.clientX, event.clientY), 550);
         }
     });
@@ -190,6 +240,7 @@ if (actions) {
         table.addEventListener(type, () => clearTimeout(hold));
     }
     table.addEventListener('click', event => {
+        if (event.target.closest('.handover-status')) return;
         const row = event.target.closest('tbody tr');
         const button = event.target.closest('[data-row-actions]');
         if (row === activeRow && actions.matches(':popover-open')) {

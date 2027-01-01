@@ -39,12 +39,16 @@ if (!empty($menu)) {
         <?php
         $version = $review['revision'];
         $number = sprintf('R%02d', $version->number);
+        $decisions = $handoversByRevision[$version->id] ?? [];
         $description = __('Review {0}', $number) . ' · ' . implode(', ', $review['states']);
         $count = $noteCounts[$version->id] ?? 0;
         if ($count) {
             $description .= ' · ' . __('Open annotations') . ' ' . $count;
         }
         ?>
+        <?php if ($decisions) : ?>
+            <div class="revision-button">
+        <?php endif; ?>
         <a href="<?= $this->Url->build(['controller' => 'Reviews', 'action' => 'review', $id, $version->id]) ?>"
             aria-label="<?= h($description) ?>" title="<?= h(Issue::usage($version)) ?>">
             <span class="open-label revision">
@@ -63,10 +67,16 @@ if (!empty($menu)) {
                 </span>
             <?php endif; ?>
         </a>
+        <?php if ($decisions) : ?>
+            <span class="handover-icons">
+                <?= $this->element('handover_status', ['version' => $version, 'icons' => true]) ?>
+            </span>
+            </div>
+        <?php endif; ?>
     <?php endforeach; ?>
 </div>
 <?php foreach ($reviews as $review) : ?>
     <?php if (!empty($handoversByRevision[$review['revision']->id])) : ?>
-        <?= $this->element('handover_status', ['version' => $review['revision']]) ?>
+        <?= $this->element('handover_status', ['version' => $review['revision'], 'popover' => true]) ?>
     <?php endif; ?>
 <?php endforeach; ?>

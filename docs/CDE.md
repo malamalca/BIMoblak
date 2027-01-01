@@ -314,6 +314,10 @@ Open **Predaja** in the stage menu. A project manager enters a title, chooses th
 
 The client is a project member who can review this stage, usually with the reviewer role. The approver cannot choose themselves. Only the chosen client can accept or reject the handover, once. Rejection requires a reason. Acceptance requires every revision to be still published. The record never changes, so prepare a new handover after a correction. Later revisions do not replace the ones in the record.
 
+In the register and WIP, each revision button shows its handovers, newest first. A green check means accepted, a red cross means rejected and a clock means pending. An accepted revision that has been replaced or withdrawn shows **No longer published**. Hover over the icon, focus it with Tab or tap it to see the original decision and any client comment. Select the title to open the handover record.
+
+Previews show the handover details and any rejection reason directly. A rejection does not revoke publication. If the drawing must no longer be used, a manager can choose **Published → Revoke publication** and give a reason. Sharing is controlled separately.
+
 The menu shows the client how many handovers wait for a decision. No email is sent. Site viewers have no access to handovers, and MCP has no tools for them. Permanent deletion of a project also deletes its handovers. Migration `20270101080000` adds the `cde_handovers` table. Apply it together with the code, because every stage page reads this table.
 
 ## Notifications and audit trail
@@ -330,7 +334,9 @@ Publication recipients can acknowledge receipt on the exact revision page. Manag
 
 Open the context menu on an individual WIP file and select **Submit revision**. Choose the purpose and reviewer. The portal checks size and modification time against the listing before and after the read, hashes the resulting stream and verifies the protected snapshot. The user should finish saving before submission. The explicit action does not move the file or index other WIP files. An overwrite in WIP after submission leaves the review, published copy and all earlier revisions intact. Submission from the register checks the current file against the scanned SHA-256. A repeated submission of the same bytes for the same purpose is blocked.
 
-The status links on WIP and register rows identify the formal revisions currently under review, shared or published. These can be different revisions. They do not assert that the current WIP bytes match a release.
+Moving a working file to Trash leaves the published snapshot intact. Upload a replacement to the same folder with the same filename to keep the document ID. The working row shows **In preparation** until you select **Submit revision**. For example, replacing a published R01 leaves R01 in Published while the replacement is a draft. After submission, R02 enters review. R01 remains published until it is revoked or a new revision is published.
+
+The WIP list uses portal upload events, file size and modification time to detect replacements. A direct edit outside the portal that preserves both size and modification time may go undetected. The server verifies the content when you submit it.
 
 ## Integrity and stage transitions
 
