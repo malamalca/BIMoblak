@@ -113,6 +113,100 @@ class CompanyStorageTest extends CdeTestCase
         $this->assertRedirect();
     }
 
+    public function testS3SettingsBindSecretToBucketAndEndpoint(): void
+    {
+        $this->login(USER_ADMIN);
+        $this->get(self::PAGE . '?provider=s3');
+        $this->assertResponseOk();
+        $this->assertResponseContains('Secret Access Key');
+        $data = self::defaults('s3') + ['region' => 'auto', 'bucket' => 'bimoblak', 'virtual' => '1'];
+        unset($data['tenant']);
+        Configure::write('Cde.http', new MockHttpClient(function ($method, $url, $options) {
+            $host = 'https://bimoblak.s3.example.test:9000/';
+            $this->assertStringStartsWith($host, $url);
+            $url = str_replace($host, 'https://s3.example.test:9000/bimoblak/', $url);
+
+            return $this->respondS3($method, $url, $options);
+        }));
+        $this->post(self::PAGE, ['url' => 'http://example.test'] + $data);
+        $this->assertResponseContains('Preverite naslov HTTPS');
+        $this->assertResponseNotContains('s3-secret');
+        $this->post(self::PAGE, $data);
+        $this->assertRedirect();
+        $this->get(self::PAGE);
+        $this->assertResponseContains('V uporabi: S3');
+        $this->assertResponseNotContains('s3-secret');
+        $this->assertSame('auto/bimoblak/virtual', StorageProvider::settings(COMPANY_FIRST)->tenant);
+        unset($data['password']);
+        $this->post(self::PAGE, $data);
+        $this->assertRedirect();
+        foreach (['bucket' => 'another', 'url' => 'https://evil.test', 'region' => 'eu', 'virtual' => '0'] as $k => $v) {
+            $this->post(self::PAGE, [$k => $v] + $data);
+            $this->assertResponseContains('Vnesite geslo za to povezavo.');
+        }
+    }
+
+    public function testGoogleDriveExplainsMissingServerConfiguration(): void
+    {
+        Configure::delete('GoogleDrive.clientSecret');
+        $this->login(USER_ADMIN);
+        $this->get(self::PAGE . '?provider=googledrive');
+        $this->assertResponseOk();
+        $this->assertResponseContains('GOOGLE_DRIVE_CLIENT_SECRET');
+        $this->assertResponseContains('http://localhost/companies/google-callback');
+        $this->assertResponseNotContains('Poveži Google Drive');
+        $this->post(self::PAGE, ['provider' => 'googledrive', 'root' => '/Projects']);
+        $this->assertResponseContains(__('Configure the Google Drive OAuth client on the server.'));
+        $this->assertArrayNotHasKey('GoogleAuthorization', $_SESSION);
+        $this->assertSame('synology', StorageProvider::settings(COMPANY_FIRST)->provider);
+    }
+
+    public function testGoogleDriveRequiresApprovalAndCheckedFolder(): void
+    {
+        $this->login(USER_ADMIN);
+        Configure::write('Cde.http', new MockHttpClient($this->respondGoogleDrive(...)));
+        $page = self::PAGE . '?provider=googledrive';
+        $this->get($page);
+        $this->assertResponseContains('Poveži Google Drive');
+        $data = ['provider' => 'googledrive', 'root' => '/Absent'];
+        $this->post(self::PAGE, $data);
+        $this->assertResponseOk();
+        $auth = $_SESSION['GoogleAuthorization'];
+        $html = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+        $link = $html->querySelector('a[href^="https://accounts.google.com/"]')->getAttribute('href');
+        parse_str((string)parse_url($link, PHP_URL_QUERY), $query);
+        $this->assertSame('offline', $query['access_type']);
+        $this->assertSame($auth['state'], $query['state']);
+        $this->assertSame('S256', $query['code_challenge_method']);
+        $this->assertSame('http://localhost/companies/google-callback', $query['redirect_uri']);
+        $this->assertResponseNotContains($auth['verifier']);
+        $this->assertResponseNotContains('drive-secret');
+        $this->session(['GoogleAuthorization' => $auth]);
+        $callback = '/companies/google-callback?code=approved&state=';
+        $this->get($callback . 'wrong');
+        $this->assertResponseCode(403);
+        $this->get($callback . $auth['state']);
+        $this->assertRedirect($page);
+        $pending = $_SESSION['GooglePending'][COMPANY_FIRST];
+        $this->assertArrayNotHasKey('GoogleAuthorization', $_SESSION);
+        $this->assertStringNotContainsString('drive-refresh', json_encode($pending));
+        $this->session(['GooglePending' => [COMPANY_FIRST => $pending]]);
+        $this->get($page);
+        $this->assertResponseContains('Nastavitve še niso shranjene.');
+        $this->assertResponseNotContains('drive-refresh');
+        $data['pending'] = $pending['nonce'];
+        $this->post(self::PAGE, $data);
+        $this->assertResponseContains(__('The company folder {0} does not exist.', '/Absent'));
+        $this->assertSame('synology', StorageProvider::settings(COMPANY_FIRST)->provider);
+        $this->post(self::PAGE, ['root' => '/Projects'] + $data);
+        $this->assertRedirect();
+        $saved = StorageProvider::settings(COMPANY_FIRST);
+        $this->assertSame(['googledrive', 'my/drive-root', 'drive-refresh'], [
+            $saved->provider, $saved->tenant, $saved->password,
+        ]);
+        $this->assertNull($_SESSION['GooglePending'][COMPANY_FIRST] ?? null);
+    }
+
     public function testDropboxConnectsWithCode(): void
     {
         $this->login(USER_ADMIN);

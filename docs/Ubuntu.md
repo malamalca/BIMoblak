@@ -305,7 +305,7 @@ Pričakuj preusmeritev 301, prijavo 200, dokument JSON s pravilno domeno in 404 
 
 ## 9. Poveži shrambo in pošto
 
-V **Podjetja** ustvari podjetje. Za Synology pripravi namenski račun File Station z dostopom do ustrezne mape. Za [Nextcloud](CDE.md#nextcloud), [SharePoint](CDE.md#sharepoint) ali [Dropbox](CDE.md#dropbox) uporabi ločena navodila. Loči mape podjetij. Povezavo vnesi v portalu pod **Podjetja → Shramba**. Preveri dosegljivost in veljavnost certifikata s strežnika Ubuntu.
+V **Podjetja** ustvari podjetje. Za Synology pripravi namenski račun File Station z dostopom do ustrezne mape. Za [Nextcloud](CDE.md#nextcloud), [SharePoint](CDE.md#sharepoint), [Dropbox](CDE.md#dropbox), [Google Drive](CDE.md#google-drive) ali [S3](CDE.md#s3) uporabi ločena navodila. Loči mape podjetij. Povezavo vnesi v portalu pod **Podjetja → Shramba**. Preveri dosegljivost in veljavnost certifikata s strežnika Ubuntu.
 
 ```bash
 cd "$APP"

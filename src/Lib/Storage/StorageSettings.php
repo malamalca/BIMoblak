@@ -11,14 +11,14 @@ use SensitiveParameter;
 final readonly class StorageSettings
 {
     /**
-     * HTTPS address without a trailing slash. Dropbox has no address of its own.
+     * HTTPS address without a trailing slash. Empty for Dropbox and Google Drive.
      */
     public string $url;
 
     /**
      * @param string $account Service account, application ID or Dropbox app key.
-     * @param string $password Password, application secret or Dropbox refresh token.
-     * @param string $tenant Microsoft Entra tenant or the Dropbox namespace that holds the files.
+     * @param string $password Password, application secret or OAuth refresh token.
+     * @param string $tenant Entra tenant, Dropbox namespace, Google Drive type/root ID or S3 region/bucket[/virtual].
      * @param string $root Company folder. The last part can be a template for year folders, such as `_p{{year}}`.
      */
     public function __construct(
@@ -58,7 +58,9 @@ final readonly class StorageSettings
      */
     public function serverKey(): string
     {
-        return hash('sha256', mb_strtolower($this->server()));
+        $server = $this->server();
+
+        return hash('sha256', $this->provider === 'googledrive' ? $server : mb_strtolower($server));
     }
 
     /**

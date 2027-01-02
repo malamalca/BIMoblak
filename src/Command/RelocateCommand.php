@@ -53,7 +53,7 @@ class RelocateCommand extends Command
         $folder = $args->getOption('folder') ?? $space->folder;
         if (
             !is_string($folder) || !Location::validProjectFolder($folder) ||
-            hash('sha256', mb_strtolower($previous)) !== $space->location_key
+            Location::locationKey($previous) !== $space->location_key
         ) {
             $io->error('Previous project URL does not match the stored location or the new name is invalid.');
 

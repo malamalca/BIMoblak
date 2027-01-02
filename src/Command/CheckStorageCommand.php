@@ -7,6 +7,7 @@ use App\Lib\Location;
 use App\Lib\Storage\FileExistsException;
 use App\Lib\Storage\FileTransfer;
 use App\Lib\Storage\PathNotFoundException;
+use App\Lib\Storage\S3Storage;
 use App\Lib\Storage\StorageInterface;
 use App\Lib\Storage\StorageItem;
 use App\Lib\Storage\StorageProvider;
@@ -34,6 +35,8 @@ class CheckStorageCommand extends Command
     private const string WORD = 'Dopis.docx';
 
     private string $base = '';
+
+    private string $staging = '';
 
     /**
      * @inheritDoc
@@ -78,6 +81,7 @@ class CheckStorageCommand extends Command
         }
         $bytes = min((int)$size * 1024 * 1024, (int)Configure::read('Cde.maxUploadBytes'));
         $this->base = $folder . '/_CDE_CHECK_' . bin2hex(random_bytes(8));
+        $this->staging = $this->base . '/_CDE_STORAGE/_STAGING/' . bin2hex(random_bytes(16));
         try {
             return StorageProvider::run($company, function (StorageInterface $fs) use ($io, $folder, $bytes): int {
                 $io->out('Začasna mapa: ' . $this->base);
@@ -152,6 +156,9 @@ class CheckStorageCommand extends Command
         $steps = [
             'Ustvarjanje map' => function () use ($fs, $work): void {
                 $fs->createFolder(dirname($this->base), basename($this->base));
+                if ($fs instanceof S3Storage) {
+                    $fs->checkConditions($this->base);
+                }
                 $fs->createFolders([$work]);
                 // Setup repeats this for existing projects.
                 $fs->createFolders([$work]);
@@ -200,6 +207,18 @@ class CheckStorageCommand extends Command
                 $this->expect($fs->metadata($path)[0] === 30, 'Izvorna datoteka se je spremenila.');
                 $this->expect($this->hash($fs, $target) === $before, 'Datoteka na cilju se je spremenila.');
             },
+            'Premik pripravljene revizije' => function () use ($fs): void {
+                // A submission moves its verified copy inside protected storage, where S3 copies on the server.
+                $copy = $this->base . '/_CDE_STORAGE/Revizija/' . self::NAME;
+                $fs->createFolders([dirname($this->staging, 2), dirname($this->staging), $this->staging]);
+                $this->upload($fs, $this->staging, 40);
+                $path = $this->staging . '/' . self::NAME;
+                $before = $this->hash($fs, $path);
+                $fs->moveFile($path, dirname($copy), ...$fs->metadata($path));
+                $this->expect($this->hash($fs, $copy) === $before, 'Vsebina premaknjene revizije se ne ujema.');
+                $this->expect($this->find($fs, $this->staging, self::NAME) === null, 'Pripravljena kopija je ostala.');
+                $fs->discardStaged($path);
+            },
             'Mapa z vsebino ostane' => function () use ($fs, $work, $path): void {
                 $fs->removeEmptyFolder($work);
                 $this->expect($fs->metadata($path)[0] === 30, 'Vsebina mape se je spremenila.');
@@ -230,8 +249,15 @@ class CheckStorageCommand extends Command
         return [
             'Čiščenje začasne mape' => function () use ($fs, $folder): void {
                 $storage = $this->base . '/_CDE_STORAGE';
-                $folders = [$this->base . '/Mapa 100%', $this->base . '/Premik/Nova mapa'];
+                $folders = [
+                    $this->base . '/Mapa 100%', $this->base . '/Premik/Nova mapa', $storage . '/Revizija',
+                ];
                 try {
+                    try {
+                        $fs->discardStaged($this->staging . '/' . self::NAME);
+                    } catch (PathNotFoundException) {
+                        // The check of the revision did not start or has already removed this folder.
+                    }
                     foreach ($folders as $source) {
                         // Files can be discarded only in the staging area, the same as in a project.
                         $staging = $storage . '/_STAGING/' . bin2hex(random_bytes(16));

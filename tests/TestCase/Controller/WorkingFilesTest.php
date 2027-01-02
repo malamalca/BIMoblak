@@ -37,6 +37,10 @@ class WorkingFilesTest extends CdeTestCase
         $revision = $this->fetchTable('Revisions')->find()->firstOrFail();
         $snapshot = '/files/snapshot/' . self::PROJECT . '/' . $revision->id;
         $working = '/files/download/' . self::PROJECT . '/PZI?path=ARC%2FPlan.pdf';
+        $this->get('/previews/preview/' . self::PROJECT . '/PZI?path=ARC%2FPlan.pdf');
+        $this->assertResponseOk();
+        $this->assertResponseContains('data-compare');
+        $this->assertResponseContains($snapshot);
         $request = ['headers' => ['X-CDE-Preview' => 'thumbnail']];
         $config = Cache::getConfig('cde_thumbnails');
         Cache::drop('cde_thumbnails');

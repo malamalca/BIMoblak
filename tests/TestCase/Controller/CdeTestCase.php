@@ -28,8 +28,10 @@ abstract class CdeTestCase extends TestCase
 {
     use DropboxServerTrait;
     use EmailTrait;
+    use GoogleDriveServerTrait;
     use IntegrationTestTrait;
     use NextcloudServerTrait;
+    use S3ServerTrait;
     use SharePointServerTrait;
 
     protected const PROJECT = '4dd53305-9715-4be4-b169-20defe113d2b';
@@ -63,7 +65,10 @@ abstract class CdeTestCase extends TestCase
         parent::setUp();
         Cache::clear('cde_index');
         $this->config = (array)Configure::read('Cde');
-        Configure::write('Cde', ['stableSeconds' => 60, 'extensions' => ['pdf'], 'maxUploadBytes' => 1024]);
+        Configure::write('Cde', [
+            'stableSeconds' => 60, 'extensions' => ['pdf'], 'maxUploadBytes' => 1024, 'retryDelay' => 0,
+        ]);
+        Configure::write('GoogleDrive', ['clientId' => 'drive-client', 'clientSecret' => 'drive-secret']);
         $this->storage(['provider' => $this->provider]);
         $this->tree = [
             '/Projects' => ['Building' => null, 'README.pdf' => 10],
@@ -127,6 +132,18 @@ abstract class CdeTestCase extends TestCase
      */
     protected static function defaults(string $provider): array
     {
+        if ($provider === 'googledrive') {
+            return [
+                'provider' => $provider, 'url' => '', 'tenant' => 'my/drive-root', 'account' => 'drive-client',
+                'password' => 'drive-refresh', 'root' => '/Projects',
+            ];
+        }
+        if ($provider === 's3') {
+            return [
+                'provider' => 's3', 'url' => 'https://s3.example.test:9000', 'tenant' => 'auto/bimoblak',
+                'account' => 'test', 'password' => 's3-secret', 'root' => '/Projects',
+            ];
+        }
         $connection = $provider === 'dropbox'
             ? ['url' => '', 'account' => 'testappkey', 'password' => 'refresh-token', 'tenant' => '42']
             : ['url' => 'https://nas.example.test:5001', 'account' => 'test', 'password' => 'test'];
@@ -145,6 +162,8 @@ abstract class CdeTestCase extends TestCase
             'nextcloud' => $this->respondDav(...),
             'sharepoint' => $this->respondGraph(...),
             'dropbox' => $this->respondDropbox(...),
+            'googledrive' => $this->respondGoogleDrive(...),
+            's3' => $this->respondS3(...),
             default => $this->respond(...),
         };
     }
@@ -307,7 +326,13 @@ abstract class CdeTestCase extends TestCase
         $this->login(USER_ADMIN);
         $this->post('/projects/setup/' . self::PROJECT, ['folder' => 'Building', 'stages' => ['PZI', 'DGD']]);
         $this->assertRedirect();
-        $this->assertContains(self::ROOT . '/ARC', $this->created);
+        if (in_array($this->provider, ['s3', 'googledrive'], true)) {
+            // These providers check for an existing folder before attempting to create it.
+            $this->assertArrayHasKey('Plan.pdf', $this->tree[self::ROOT . '/ARC']);
+            $this->assertNotContains(self::ROOT . '/ARC', $this->created);
+        } else {
+            $this->assertContains(self::ROOT . '/ARC', $this->created);
+        }
         $this->assertContains('/Projects/Building/_CDE_STORAGE', $this->created);
         $this->assertNotContains(self::ROOT . '/ARC/05_EXPORT', $this->created);
         $this->assertNotContains('/Projects/Building/02_DGD/04_ARCHIVE', $this->created);

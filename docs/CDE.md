@@ -1,6 +1,6 @@
 # BIMoblak CDE
 
-BIMoblak provides live WIP browsing, export indexing and formal revisions to Projects. Files remain on the Synology, in [Nextcloud](#nextcloud) or in [SharePoint](#sharepoint). With Synology, the portal uses the [Synology File Station API](https://global.download.synology.com/download/Document/Software/DeveloperGuide/Package/FileStation/All/enu/Synology_File_Station_API_Guide.pdf) through the PHP server. Browsers receive application URLs and never receive the NAS login or session ID.
+BIMoblak provides live WIP browsing, export indexing and formal revisions to Projects. Files remain on the company's chosen [storage server](#storage-settings). With Synology, the portal uses the [Synology File Station API](https://global.download.synology.com/download/Document/Software/DeveloperGuide/Package/FileStation/All/enu/Synology_File_Station_API_Guide.pdf) through the PHP server. Browsers receive application URLs and never receive the NAS login or session ID.
 
 ## Moving a linked project
 
@@ -29,7 +29,7 @@ The application owns the project and membership tables. It also owns `cde_spaces
 
 Each company selects its own storage server in the portal. A company administrator opens **Shramba**. A system administrator opens **Podjetja → Shramba** for any company. Projects of a company always use its own server, also for external members.
 
-1. Select Synology, [Nextcloud](#nextcloud), [SharePoint](#sharepoint) or [Dropbox](#dropbox) and enter the connection.
+1. Select [Synology](#synology), [Nextcloud](#nextcloud), [SharePoint](#sharepoint), [Dropbox](#dropbox), [Google Drive](#google-drive) or [S3](#s3) and enter the connection.
 2. Enter the company folder. It must already exist. Companies on the same server must use separate folders that do not contain each other.
 3. Select **Preveri povezavo in shrani**. The portal signs in and reads the folder. It saves the settings only if this succeeds.
 
@@ -60,7 +60,7 @@ php bin/cake.php cde password COMPANY_UUID
 
 Sign in with an active BIMoblak system administrator account or an administrator account of that company. The password prompt hides input. The command displays the saved Synology service password or Nextcloud app password once and logs the administrator and company IDs. It refuses redirected input or output. Avoid recorded sessions and clear the terminal scrollback afterwards. Hidden input uses PowerShell on Windows and `stty` on Linux.
 
-The command reads the stored value without contacting the storage server. If the original `Security.salt` is unavailable or the password has changed on the server, set a new password and update **Shramba**. For SharePoint and Dropbox, renew the application secret or reconnect the account in **Shramba**.
+The command reads the stored value without contacting the storage server. If the original `Security.salt` is unavailable or the password has changed on the server, set a new password and update **Shramba**. For SharePoint, renew the application secret. For Dropbox and Google Drive, reconnect the account in **Shramba**.
 
 ### Check the storage server
 
@@ -70,9 +70,13 @@ Create an empty test folder that the service account can write to, outside linke
 bin/cake cde check_storage COMPANY_UUID /Test
 ```
 
-The company UUID is in **Podjetja**. The command creates one `_CDE_CHECK_…` folder there and tries every storage operation with random content: names with special characters, upload, download, replacement, moves, refusal to overwrite and a Word document that must stay unchanged. Then it removes the folder. It does not read or change the database or other files. It stops at the first failure and exits with an error. If it cannot remove its folder, it prints the path.
+The company UUID is in **Podjetja**. The command creates one `_CDE_CHECK_…` folder there and tries every storage operation with random content: names with special characters, upload, download, replacement, moves including a staged revision, refusal to overwrite and a Word document that must stay unchanged. Then it removes the folder. It does not read or change the database or other files. It stops at the first failure and exits with an error. If it cannot remove its folder, it prints the path.
 
 Add `--size 256` to check the largest upload that the portal accepts by default. This also checks the limits and timeouts of a reverse proxy. The check works with every provider. For SharePoint, start the path with the library, for example `/Documents/Test`. It does not check folder permissions of other people.
+
+### Interruptions of a cloud service
+
+Nextcloud, SharePoint, Dropbox, Google Drive and S3 can limit requests (429) or stop for a while (502, 503, 504). The portal repeats a request at most twice. It follows a `Retry-After` of up to ten seconds and otherwise waits about one and two seconds. It never repeats an interrupted write without that header. After three interrupted downloads in a row, a scan stops and keeps the previous index. Outages are in the error log.
 
 ### Nextcloud
 
@@ -116,6 +120,35 @@ BIMoblak uses the [Dropbox API](https://docs.dropboxapi.com/dropbox-api/) with o
 6. Set folder permissions in Dropbox yourself. Portal roles do not change them. Give people direct access only to the WIP folders they need and nobody except the connected account write access to `02_SHARED`, `03_PUBLISHED` and `_CDE_STORAGE`.
 
 Paths start at the root of the account or of its team space. In a team space, the folder of the member is a part of the path, for example `/Name Surname/Projects`. Dropbox ignores the case of letters in names. Online documents such as Paper are not shown. Dropbox deletes a folder together with its content. The portal checks that a folder is empty right before removing it, and a file added at that moment can be restored from the deleted files.
+
+### Google Drive
+
+The portal supports **My Drive** and **shared drives**. Use a dedicated Google account with access only to the project data it needs. BIMoblak requests the [Drive scope](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) (`https://www.googleapis.com/auth/drive`) to work with existing folders and files created outside the portal. This restricted permission covers the entire account. Check Google's verification requirements before offering the connection to external users.
+
+1. In [Google Cloud](https://console.cloud.google.com/), enable Google Drive API, configure the OAuth consent screen and create an [OAuth client for a web application](https://developers.google.com/identity/protocols/oauth2/web-server). Add the exact redirect URI formed by appending `/companies/google-callback` to `App.fullBaseUrl`, for example `https://bimoblak.example.com/companies/google-callback`.
+2. Set `GOOGLE_DRIVE_CLIENT_ID` and `GOOGLE_DRIVE_CLIENT_SECRET` for both the web server and scheduled commands. Alternatively set `GoogleDrive.clientId` and `GoogleDrive.clientSecret` in `config/app_local.php`. All companies use this client. Each company authorizes its own account and has its own encrypted refresh token. Allow outbound HTTPS to `oauth2.googleapis.com` and `www.googleapis.com`.
+3. Create the company folder on the drive. Give the dedicated account permission to read, create, update, move and trash items. Manage access in Drive yourself. Restrict write access to `02_SHARED`, `03_PUBLISHED` and `_CDE_STORAGE` to the connected account.
+4. In **Shramba → Google Drive**, leave the shared drive ID empty for My Drive. For a shared drive, open its top-level folder and copy the ID after `/folders/`. Enter the exact path from that drive's root, for example `/Projects` or `/Projects/_p{{year}}`.
+5. Select **Poveži Google Drive**, follow the approval link and sign in with the dedicated account. After returning, select **Preveri povezavo in shrani**. The previous storage remains active until this check succeeds. Use **Ponovno poveži račun Google Drive** to renew a revoked grant.
+6. [Check the storage server](#check-the-storage-server) and try a test project. Automated tests use a simulated Drive API.
+
+Drive permits duplicate names. Keep names unique in each folder. The portal refuses ambiguous paths and incomplete listings. A simultaneous creation can leave two entries that need renaming in Drive. Shortcuts and native Google documents are hidden. Export them as ordinary files to use them in the portal. Empty folders and discarded staging files go to the Drive trash. A file added just as its folder is trashed can be recovered there.
+
+For relocation use the exact previous location, including case, for example `https://drive.google.com/drive/folders/DRIVE_ROOT_ID/Projects/Building`. The ID identifies the root of My Drive or the shared drive.
+
+### S3
+
+Run `composer install` to install the AWS SDK for request signing. No database migration is needed for S3 on installations with company storage settings.
+
+1. Create a private bucket and a folder such as `Projekti/` in it. The folder must contain an object or an empty marker named `Projekti/`. Keep public access blocked. Use separate buckets or non-overlapping prefixes for different companies.
+2. Give the service account permission to list the bucket and read, write and delete objects within its assigned area. It needs to distinguish a missing key (404) from denied access (403). Restrict write access to protected revisions and release folders to BIMoblak. The portal does not configure bucket policies or SMB permissions.
+3. In **Shramba → S3** enter the HTTPS service endpoint, for example `https://s3.eu-central-1.amazonaws.com`, the provider's signing region, for example `eu-central-1`, and the bucket name, for example `bimoblak`. Omit the bucket from the endpoint. Use the default path style or select **Ime vedra v poddomeni** when the provider uses a bucket subdomain with a valid TLS certificate.
+4. Enter the access key ID, secret access key and company folder, for example `/Projekti`. Select **Preveri povezavo in shrani**. This checks read access. Enter the secret again when changing the endpoint, region, bucket, addressing style or access key ID. The portal supports static keys with AWS Signature V4.
+5. Before linking projects, [test the storage server](#check-the-storage-server) in a dedicated empty folder. For example, create `Projekti/Test/` and run `php bin/cake.php cde check_storage COMPANY_UUID /Projekti/Test --size 256`. The check also detects ignored write and delete conditions. Use a provider that passes the check. Automated tests use a simulated S3 service.
+
+The provider must support ListObjectsV2 with delimiters and pagination, HEAD, GET, PUT, CopyObject and DELETE, quoted ETags, [conditional writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html) and [conditional deletes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-deletes.html). Files use single PUT requests. Keep [object keys](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-keys.html) within 1,024 UTF-8 bytes, including the project path and revision folders. Avoid file and folder names that differ only by case.
+
+S3 has no move operation. Moves into `_CDE_STORAGE`, such as submissions and the trash, use a [server-side copy](https://docs.aws.amazon.com/AmazonS3/latest/API/API_CopyObject.html) of the checked version, so a submission does not transfer the file while its document is locked. Other moves, and services without this operation (501), use a temporary local file, upload the destination without replacement and compare its SHA-256. The source is deleted only after the copy is confirmed. A failed move can leave both copies. Check both paths before retrying. Budget for temporary disk space, transfer costs and scheduled scans and verification. When relocating from S3, supply the exact previous location, for example `s3+https://s3.eu-central-1.amazonaws.com/bimoblak/Projekti/Building`. Paths are case sensitive.
 
 ### Move projects to another server
 
@@ -268,6 +301,12 @@ Apply migration `20261231120000` and clear the model and translation caches. Whe
 The current discussion links back to readable earlier conversations. Replies and screenshots remain on their respective revisions. Continue the conversation on the newest copy. Project totals count only active ends of chains. A warning on the decision tab allows an explicit override for unchecked items. The warning applies to the portal review form only.
 
 ## PDF preview and reviews
+
+Choose **Compare revisions** in the PDF reader to compare a working copy or revision with an earlier readable snapshot of that document. The first choice is the latest eligible revision. For multi-page PDFs, choose the matching pages independently. The browser processes both PDFs locally. Closing the comparison discards alignment and selection.
+
+**Differences** shows removed ink in red, additions in green and shared content in grey. Use **Tools** to jump to a change, select a rectangular area, or pick the same two well-separated points on each drawing in the same order to correct offset, rotation and uniform scale. Use **Overlay**, **Side by side** or the individual revision buttons to check the original drawings. Drag to pan and scroll to zoom. With the drawing focused, Space switches between versions.
+
+The change list groups nearby pixels on a bounded overview. Small changes may be missed, and different plotting styles or poor alignment can create extra marks. Check the enlarged drawing before drawing conclusions.
 
 Document cards request a first-page PNG for PDFs. Install Poppler's `pdftoppm` alongside `pdftotext` or set `Poppler.pdftoppm` to its full path. If rendering fails, the browser falls back to PDF.js. JPG, JPEG, JFIF, PNG, GIF, WebP, BMP and AVIF use PHP GD for thumbnails with a browser fallback. WIP and revision views can also display these images directly, subject to browser codec support.
 

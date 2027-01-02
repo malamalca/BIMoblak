@@ -118,7 +118,7 @@ final class SharePointStorage implements StorageInterface
         if ($status < 400) {
             return $response;
         }
-        if ($status === 429 || ($status >= 500 && $status !== 507)) {
+        if ($status >= 500 && $status !== 507) {
             // Throws an HTTP client exception, so that an outage is not taken for a refused file.
             $response->getHeaders();
         }
@@ -498,7 +498,7 @@ final class SharePointStorage implements StorageInterface
             if ($status === 409) {
                 throw new FileExistsException(__('A file already exists at the destination.'), $status);
             }
-            if ($status >= 500 || $status === 429) {
+            if ($status >= 500) {
                 $response->getHeaders();
             }
             if (!in_array($status, $end < $size ? [202] : [200, 201], true)) {
@@ -520,7 +520,7 @@ final class SharePointStorage implements StorageInterface
             $status = $response->getStatusCode();
             if ($status !== 200) {
                 // Throws for an outage. Any other answer is not the file.
-                $response->getHeaders($status >= 500 || $status === 429);
+                $response->getHeaders($status >= 500);
 
                 throw new StorageException(__('SharePoint failed ({0}).', $status), $status);
             }

@@ -115,7 +115,18 @@ final readonly class Location
      */
     public function key(string $folder): string
     {
-        return hash('sha256', mb_strtolower($this->server() . $this->root . '/' . $folder));
+        return self::locationKey($this->server() . $this->root . '/' . $folder);
+    }
+
+    /**
+     * S3 keys and Google Drive IDs and paths are case-sensitive.
+     */
+    public static function locationKey(string $location): string
+    {
+        $exact = str_starts_with($location, 's3+https://') ||
+            str_starts_with($location, 'https://drive.google.com/drive/folders/');
+
+        return hash('sha256', $exact ? $location : mb_strtolower($location));
     }
 
     /**

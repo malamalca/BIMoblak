@@ -61,6 +61,17 @@ class RevisionsTest extends CdeTestCase
         $second = $revisions->find()->where(['number' => 2])->firstOrFail();
         $this->assertSame($first->checksum, $second->checksum);
         $this->assertNotSame($first->storage_path, $second->storage_path);
+        $preview = '/previews/preview-revision/' . self::PROJECT . '/';
+        foreach ([$preview, '/reviews/review/' . self::PROJECT . '/'] as $url) {
+            $this->get($url . $second->id);
+            $this->assertResponseOk();
+            $page = HTMLDocument::createFromString((string)$this->_response->getBody(), LIBXML_NOERROR);
+            $options = $page->querySelectorAll('dialog.pdf-compare select[data-base] option');
+            $this->assertCount(1, $options);
+            $this->assertStringEndsWith($snapshot . $first->id, $options->item(0)->getAttribute('value'));
+        }
+        $this->get($preview . $first->id);
+        $this->assertResponseNotContains('data-compare');
         $this->post($release . $second->id . '/shared');
         $this->assertSame('coordination', $revisions->get($second->id)->suitability);
         $this->post($release . $second->id . '/published');
@@ -85,6 +96,8 @@ class RevisionsTest extends CdeTestCase
         $review = '/reviews/review/' . self::PROJECT . '/' . $second->id;
         $this->get($review);
         $this->assertResponseContains('/acknowledge/');
+        $this->assertResponseNotContains('data-compare');
+        $this->assertResponseNotContains($snapshot . $first->id);
         $this->post($ack);
         $this->assertRedirect();
         $this->post($ack);

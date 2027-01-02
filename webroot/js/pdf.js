@@ -39,10 +39,11 @@
         // Full reader, or a card on a server without Poppler.
         const pdf = await import(reader.dataset.module);
         pdf.GlobalWorkerOptions.workerSrc = reader.dataset.worker;
-        const file = await pdf.getDocument({
-            data: new Uint8Array(await response.arrayBuffer()),
+        const open = data => pdf.getDocument({
+            data: new Uint8Array(data),
             isEvalSupported: false,
-        }).promise;
+        });
+        const file = await open(await response.arrayBuffer()).promise;
         if (!pane) {
             try {
                 const page = await file.getPage(1);
@@ -70,6 +71,22 @@
         const padding = parseFloat(getComputedStyle(pane).paddingLeft);
         const loading = notice.textContent;
         input.max = file.numPages;
+        const compare = find('compare');
+        if (compare) {
+            compare.disabled = false;
+            compare.onclick = async () => {
+                compare.disabled = true;
+                try {
+                    const module = await import(compare.dataset.src);
+                    module.compare(reader.nextElementSibling, file, number, open);
+                } catch {
+                    notice.textContent = reader.dataset.error;
+                    notice.hidden = false;
+                } finally {
+                    compare.disabled = false;
+                }
+            };
+        }
         find('pages').textContent = file.numPages;
         input.disabled = find('fit').disabled = find('fit-page').disabled = false;
 
@@ -190,7 +207,7 @@
             render();
         };
         document.addEventListener('keydown', event => {
-            if (!event.ctrlKey || event.altKey || event.defaultPrevented) return;
+            if (!event.ctrlKey || event.altKey || event.defaultPrevented || event.target.closest('.pdf-compare')) return;
             const plus = event.key === '+' || event.key === '=';
             if (!plus && event.key !== '-') return;
             event.preventDefault();

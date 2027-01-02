@@ -102,7 +102,9 @@ class NextcloudStorageTest extends TestCase
         ];
         foreach ($cases as [$status, $class]) {
             try {
-                $this->dav([$status], static fn(StorageInterface $fs) => $fs->metadata('/P/A.pdf'));
+                // Reading is repeated twice during maintenance.
+                $answers = array_fill(0, $status === 503 ? 3 : 1, $status);
+                $this->dav($answers, static fn(StorageInterface $fs) => $fs->metadata('/P/A.pdf'));
                 $this->fail('Accepted status ' . $status);
             } catch (StorageException $e) {
                 $this->assertSame($class, $e::class, (string)$status);

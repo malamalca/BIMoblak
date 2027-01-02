@@ -26,6 +26,10 @@ return [
     ],
     'Bimquants' => ['url' => env('BIMQUANTS_URL', '')],
     'Bimcomposites' => ['url' => env('BIMCOMPOSITES_URL', '')],
+    'GoogleDrive' => [
+        'clientId' => env('GOOGLE_DRIVE_CLIENT_ID', ''),
+        'clientSecret' => env('GOOGLE_DRIVE_CLIENT_SECRET', ''),
+    ],
     'debug' => filter_var(env('DEBUG', false), FILTER_VALIDATE_BOOLEAN),
     'App' => [
         'namespace' => 'App',

@@ -17,10 +17,19 @@ declare(strict_types=1);
         <button type="button" disabled data-fit-page><?= h(__('Fit page')) ?></button>
         <button type="button" disabled data-in aria-label="<?= h(__('Zoom in')) ?>">+</button>
         <output data-scale></output>
+        <?php if (!empty($comparisons)) : ?>
+            <button type="button" disabled data-compare aria-haspopup="dialog"
+                data-src="<?= h($this->Url->webroot('js/pdf/compare.mjs')) ?>">
+                <?= h(__('Compare revisions')) ?>
+            </button>
+        <?php endif; ?>
     </div>
     <div class="pdf-window" tabindex="0">
         <p data-notice role="status"><?= h(__('Loading PDF…')) ?></p>
         <canvas data-review-surface hidden></canvas>
     </div>
 </section>
+<?php if (!empty($comparisons)) : ?>
+    <?= $this->element('pdf_compare') ?>
+<?php endif; ?>
 <?= $this->Html->script('pdf', ['defer' => true, 'timestamp' => 'force']) ?>

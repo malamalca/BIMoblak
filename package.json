@@ -7,7 +7,7 @@
     "build:markdown": "node resources/markdown/build.mjs",
     "build:review": "esbuild resources/review/controller.mjs --bundle --minify --target=es2022 --outfile=webroot/js/annotations.js",
     "build:css": "sass --load-path=node_modules --quiet-deps --style=compressed --no-source-map --no-error-css webroot/sass/portal.scss webroot/css/portal.css",
-    "test": "node --test tests/ifc.mjs tests/markdown.mjs tests/review.mjs"
+    "test": "node --test tests/ifc.mjs tests/markdown.mjs tests/review.mjs tests/pdf.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/bricolage-grotesque": "^6.0.3",

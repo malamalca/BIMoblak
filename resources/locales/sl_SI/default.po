@@ -2104,3 +2104,153 @@ msgstr "Premik ni dovoljen. Ponovno preverite datoteke in preglejte zadnje poro�
 
 msgid "Move not confirmed. Verify files again and check quarantine before retrying."
 msgstr "Premik ni potrjen. Pred ponovnim poskusom preverite datoteke in vsebino karantene."
+
+msgid "Compare revisions"
+msgstr "Primerjaj reviziji"
+
+msgid "Earlier revision"
+msgstr "Starejša revizija"
+
+msgid "Earlier page"
+msgstr "Stran starejše revizije"
+
+msgid "Current page"
+msgstr "Stran trenutne različice"
+
+msgid "Comparison unavailable. Check access and try again."
+msgstr "Primerjava ni na voljo. Preverite dostop in poskusite znova."
+
+msgid "Select two reference points on the earlier plan."
+msgstr "Na starejšem načrtu izberite dve referenčni točki."
+
+msgid "Select the same points in order on the current plan."
+msgstr "Na trenutnem načrtu izberite isti točki v enakem vrstnem redu."
+
+msgid "Drag a rectangle around the area to compare."
+msgstr "Z miško povlecite pravokotnik okoli območja za primerjavo."
+
+msgid "Choose points farther apart."
+msgstr "Izberite bolj oddaljeni točki."
+
+msgid "Drag to pan. Scroll to zoom. Space switches revisions."
+msgstr "Povlecite za premik, s kolescem povečajte ali pomanjšajte. Preslednica preklopi med revizijama."
+
+msgid "Display mode"
+msgstr "Način prikaza"
+
+msgid "Differences"
+msgstr "Razlike"
+
+msgid "Overlay"
+msgstr "Prekrivanje"
+
+msgid "Side by side"
+msgstr "Vzporedno"
+
+msgid "Tools"
+msgstr "Orodja"
+
+msgid "Removed"
+msgstr "Odstranjeno"
+
+msgid "Added"
+msgstr "Dodano"
+
+msgid "Mark changes"
+msgstr "Označi spremembe"
+
+msgid "Align by two points"
+msgstr "Poravnaj po dveh točkah"
+
+msgid "Reset alignment"
+msgstr "Ponastavi poravnavo"
+
+msgid "Select area"
+msgstr "Izberi območje"
+
+msgid "Entire sheet"
+msgstr "Celoten list"
+
+msgid "Change areas"
+msgstr "Spremembe"
+
+msgid "Change area"
+msgstr "Območje"
+
+msgid "Previous change"
+msgstr "Prejšnja sprememba"
+
+msgid "Next change"
+msgstr "Naslednja sprememba"
+
+msgid "No change areas detected."
+msgstr "Ni zaznanih območij sprememb."
+
+msgid "Check the shared drive ID."
+msgstr "Preverite ID diska v skupni rabi."
+
+msgid "Configure App.fullBaseUrl for Google Drive."
+msgstr "Za povezavo z Google Drive nastavite App.fullBaseUrl."
+
+msgid "Configure the Google Drive OAuth client on the server."
+msgstr "Na strežniku nastavite odjemalca OAuth za Google Drive."
+
+msgid "Duplicate name in Google Drive. Rename one of the entries."
+msgstr "Več vnosov v mapi Google Drive ima isto ime. Preimenujte enega od njih."
+
+msgid "Google Drive could not find the path."
+msgstr "Google Drive ne najde poti."
+
+msgid "Google Drive did not confirm the upload. Refresh and check the file."
+msgstr "Google Drive ni potrdil nalaganja. Osvežite in preverite datoteko."
+
+msgid "Google Drive failed ({0})."
+msgstr "Napaka storitve Google Drive ({0})."
+
+msgid "Google Drive has no free space for this file."
+msgstr "V storitvi Google Drive ni prostora za to datoteko."
+
+msgid "Google Drive is unavailable. Try again later."
+msgstr "Google Drive ni dosegljiv. Poskusite pozneje."
+
+msgid "Google Drive refused access. Check the drive and permissions."
+msgstr "Google Drive je zavrnil dostop. Preverite disk in dovoljenja."
+
+msgid "Google Drive sign-in failed. Connect the account again."
+msgstr "Prijava v Google Drive ni uspela. Znova povežite račun."
+
+msgid "Incomplete Google Drive listing. Try again."
+msgstr "Seznam iz storitve Google Drive ni popoln. Poskusite znova."
+
+msgid "Unexpected Google Drive entry."
+msgstr "Nepričakovan vnos iz storitve Google Drive."
+
+msgid "Incomplete S3 listing. Try again."
+msgstr "Nepopoln seznam S3. Poskusite znova."
+
+msgid "S3 could not find the file or folder."
+msgstr "S3 ne najde datoteke ali mape."
+
+msgid "Check the S3 HTTPS URL, region, bucket name and keys."
+msgstr "Preverite naslov HTTPS, regijo, ime vedra in ključa S3."
+
+msgid "The S3 path is invalid or too long."
+msgstr "Neveljavna ali predolga pot S3."
+
+msgid "Check the S3 URL, region, bucket and addressing style."
+msgstr "Preverite naslov S3, regijo, vedro in način naslavljanja."
+
+msgid "S3 refused access. Check the keys, region and permissions."
+msgstr "S3 je zavrnil dostop. Preverite ključa, regijo in dovoljenja."
+
+msgid "S3 failed ({0})."
+msgstr "Napaka pri dostopu do S3 ({0})."
+
+msgid "S3 is unavailable. Try again later."
+msgstr "Shramba S3 ni dosegljiva. Poskusite pozneje."
+
+msgid "S3 ignores the If-None-Match condition for uploads."
+msgstr "S3 ne upošteva pogoja If-None-Match pri zapisovanju."
+
+msgid "S3 ignores the If-Match condition for deletion."
+msgstr "S3 ne upošteva pogoja If-Match pri brisanju."

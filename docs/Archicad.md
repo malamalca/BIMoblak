@@ -195,7 +195,7 @@ Za večje datoteke dodamo ločeno pot HTTPS z nadaljevanjem prenosa. Branje stan
 
 Dodatek v C++ izdelamo šele, ko se potek obnese v praksi. Vsebuje naj samo branje podatkov iz Archicada, izvoz, prenos datotek in okno palete. Vsebino palete naj prikazuje spletna stran BIMoblaka. Tako se večina sprememb objavi na strežniku, brez nove različice dodatka. Dodatek je treba izdelati ločeno za Archicad 29 in 30 ter za Windows in macOS, torej v štirih izvedbah iz skupne kode. Za macOS predvidimo tudi podpisovanje in Applovo preverjanje (notarization), za Windows pa podpis namestitve.
 
-Ponovno uporabimo pravice, preverjanje datotek in potek oddaje iz [BIMoblak CDE](CDE.md). Dostop do Synologyja, Nextclouda, SharePointa ali Dropboxa ostane na strežniku BIMoblak.
+Ponovno uporabimo pravice, preverjanje datotek in potek oddaje iz [BIMoblak CDE](CDE.md). Dostop do [shrambe podjetja](CDE.md#storage-settings) ostane na strežniku BIMoblak.
 
 | Funkcija Graphisoft C++ API | Uporaba |
 | --- | --- |

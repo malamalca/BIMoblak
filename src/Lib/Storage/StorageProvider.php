@@ -20,6 +20,8 @@ final class StorageProvider
         'nextcloud' => NextcloudStorage::class,
         'sharepoint' => SharePointStorage::class,
         'dropbox' => DropboxStorage::class,
+        'googledrive' => GoogleDriveStorage::class,
+        's3' => S3Storage::class,
     ];
 
     /**

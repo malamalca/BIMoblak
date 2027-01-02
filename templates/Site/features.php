@@ -40,8 +40,8 @@ $groups = [
             . 'prijave, povezavo lahko kadar koli prekličete.',
     ]],
     ['idz', 'Shramba in dostop', [
-        'Štiri možnosti' => 'Podjetje poveže Synology, Nextcloud, SharePoint ali Dropbox. Datoteke projekta ostanejo '
-            . 'tam.',
+        'Šest možnosti' => 'Podjetje poveže Synology, Nextcloud, SharePoint, Dropbox, Google Drive ali shrambo, '
+            . 'združljivo s S3. Datoteke projekta ostanejo tam.',
         'Vloge po fazah in strokah' => 'Sodelavcu dodelite vlogo in faze, projektantu tudi stroko. Vsak vidi samo '
             . 'tisto, do česar ima dostop.',
         'Omrežne mape' => 'Na strežniku Synology lahko z vlogami uskladite tudi dostop do omrežnih map. Drugje '

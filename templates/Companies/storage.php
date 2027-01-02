@@ -2,6 +2,7 @@
 $this->assign('title', 'Shramba');
 $providers = [
     'synology' => 'Synology', 'nextcloud' => 'Nextcloud', 'sharepoint' => 'SharePoint', 'dropbox' => 'Dropbox',
+    'googledrive' => 'Google Drive', 's3' => 'S3',
 ];
 $labels = [
     'synology' => ['url' => 'Naslov DSM', 'account' => 'Storitveni račun', 'password' => 'Geslo'],
@@ -11,12 +12,19 @@ $labels = [
         'account' => 'ID aplikacije (Client ID)', 'password' => 'Skrivnost aplikacije (Client secret)',
     ],
     'dropbox' => ['account' => 'App key'],
+    'googledrive' => [],
+    's3' => [
+        'url' => 'Naslov storitve S3 (endpoint)', 'account' => 'ID ključa (Access Key ID)',
+        'password' => 'Tajni ključ (Secret Access Key)',
+    ],
 ][$form->provider];
 $examples = [
     'synology' => ['https://nas.example.com:5001', '/Projekti'],
     'nextcloud' => ['https://cloud.example.com', '/Projekti'],
     'sharepoint' => ['https://example.sharepoint.com/sites/Projekti', '/Dokumenti/Projekti'],
     'dropbox' => ['', '/Projekti'],
+    'googledrive' => ['', '/Projekti'],
+    's3' => ['https://s3.eu-central-1.amazonaws.com', '/Projekti'],
 ][$form->provider];
 $active = $saved?->provider === $form->provider;
 ?>
@@ -36,6 +44,17 @@ $active = $saved?->provider === $form->provider;
         ) ?>
     <?php endforeach; ?>
 </nav>
+<?php if (isset($googleSetup)) : ?>
+    <p><?= h(__('Configure the Google Drive OAuth client on the server.')) ?>
+        Skrbnik strežnika naj nastavi <code>GOOGLE_DRIVE_CLIENT_ID</code> in
+        <code>GOOGLE_DRIVE_CLIENT_SECRET</code> ter v Googlu registrira povratni naslov
+        <code><?= h($googleSetup) ?></code>.</p>
+</article>
+    <?php
+
+    return;
+endif;
+?>
 <?= $this->Form->create(null, ['type' => 'post', 'autocomplete' => 'off']) ?>
 <?= $this->Form->hidden('provider', ['value' => $form->provider]) ?>
 <?php foreach (['url', 'tenant', 'account'] as $field) : ?>
@@ -45,7 +64,40 @@ $active = $saved?->provider === $form->provider;
             'maxlength' => $field === 'url' ? 500 : 255, 'placeholder' => $field === 'url' ? $examples[0] : '',
         ]) ?>
     <?php endif; ?>
+    <?php if ($field === 'url' && $form->provider === 's3') : ?>
+        <?php [$region, $bucket, $style] = array_pad(explode('/', $form->tenant), 3, ''); ?>
+        <p>Vnesite naslov HTTPS brez imena vedra in poti. Uporabite podatke za podpisovanje AWS Signature V4.</p>
+        <?= $this->Form->control('region', [
+            'type' => 'text', 'label' => 'Regija', 'value' => $region, 'required' => true,
+            'maxlength' => 63, 'placeholder' => 'eu-central-1',
+        ]) ?>
+        <?= $this->Form->control('bucket', [
+            'type' => 'text', 'label' => 'Ime vedra (bucket)', 'value' => $bucket, 'required' => true,
+            'maxlength' => 63, 'placeholder' => 'bimoblak',
+        ]) ?>
+        <?= $this->Form->control('virtual', [
+            'type' => 'checkbox', 'label' => 'Ime vedra v poddomeni namesto v poti (virtual-hosted style)',
+            'checked' => $style === 'virtual',
+        ]) ?>
+    <?php endif; ?>
 <?php endforeach; ?>
+<?php if ($form->provider === 'googledrive') : ?>
+    <p>Uporabite namenski Googlov račun. Portal potrebuje dostop do vseh datotek tega računa,
+        tudi do obstoječih projektov.</p>
+    <?= $this->Form->control('drive', [
+        'type' => 'text', 'label' => 'ID diska v skupni rabi', 'value' => $drive, 'maxlength' => 240,
+        'placeholder' => 'Prazno za Moj disk',
+    ]) ?>
+    <p>Za disk v skupni rabi odprite njegovo vrhnjo mapo in prepišite ID za <code>/folders/</code>.
+        Pot do mape podjetja se začne na izbranem disku.</p>
+    <?php if ($googlePending) : ?>
+        <?= $this->Form->hidden('pending', ['value' => $googlePending]) ?>
+        <p>Račun Google Drive je povezan. Nastavitve še niso shranjene.</p>
+    <?php endif; ?>
+    <?php if ($googleConnected) : ?>
+        <?= $this->Form->control('reconnect', ['type' => 'checkbox', 'label' => 'Ponovno poveži račun Google Drive']) ?>
+    <?php endif; ?>
+<?php endif; ?>
 <?php if (isset($labels['password'])) : ?>
     <?= $this->Form->control('password', [
         'type' => 'password', 'label' => $labels['password'], 'value' => '', 'required' => !$active,
@@ -58,6 +110,12 @@ $active = $saved?->provider === $form->provider;
     'placeholder' => $examples[1],
 ]) ?>
 <p>Mapa mora že obstajati. Podjetja ne smejo uporabljati skupnih ali gnezdenih map.</p>
+<?php if ($form->provider === 's3') : ?>
+    <p>Vnesite pot znotraj vedra. Za prazno mapo ustvarite prazen objekt s končno poševnico,
+        npr. <code>Projekti/</code>.
+        Portal preveri branje. Pred prvo uporabo naj skrbnik strežnika z ukazom <code>cde check_storage</code>
+        preveri še pogojno zapisovanje in brisanje.</p>
+<?php endif; ?>
 <?php if ($connect) : ?>
     <p><?= $this->Html->link('Odpri Dropbox in odobri dostop', $connect, [
         'target' => '_blank', 'rel' => 'noopener noreferrer',
@@ -75,8 +133,10 @@ $active = $saved?->provider === $form->provider;
             ') bodo zaprti, dokler jih skrbnik strežnika ne preseli z ukazom cde relocate.',
     ]) ?>
 <?php endif; ?>
-<?= $this->Form->button(
-    $form->provider === 'dropbox' && !$active && !$connect && !$connected ? 'Nadaljuj' : 'Preveri povezavo in shrani',
-) ?>
+<?= $this->Form->button(match (true) {
+    $form->provider === 'googledrive' && !$googleConnected => 'Poveži Google Drive',
+    $form->provider === 'dropbox' && !$active && !$connect && !$connected => 'Nadaljuj',
+    default => 'Preveri povezavo in shrani',
+}) ?>
 <?= $this->Form->end() ?>
 </article>

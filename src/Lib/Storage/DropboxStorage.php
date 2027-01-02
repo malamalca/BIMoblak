@@ -90,7 +90,7 @@ final class DropboxStorage implements StorageInterface
                 'client_id' => $this->settings->account,
             ]]);
             $status = $response->getStatusCode();
-            $data = $status >= 500 || $status === 429 || $status === 200 ? $response->toArray() : [];
+            $data = $status >= 500 || $status === 200 ? $response->toArray() : [];
             if (!is_string($data['access_token'] ?? null) || !is_int($data['expires_in'] ?? null)) {
                 throw new StorageException(__('Dropbox sign-in failed. Connect the account again.'));
             }
@@ -120,7 +120,7 @@ final class DropboxStorage implements StorageInterface
         if ($status === 200) {
             return $response;
         }
-        if ($status === 429 || $status >= 500) {
+        if ($status >= 500) {
             // Throws an HTTP client exception, so that an outage is not taken for a refused file.
             $response->getHeaders();
         }

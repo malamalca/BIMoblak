@@ -2043,3 +2043,153 @@ msgstr ""
 
 msgid "Move not confirmed. Verify files again and check quarantine before retrying."
 msgstr ""
+
+msgid "Compare revisions"
+msgstr ""
+
+msgid "Earlier revision"
+msgstr ""
+
+msgid "Earlier page"
+msgstr ""
+
+msgid "Current page"
+msgstr ""
+
+msgid "Comparison unavailable. Check access and try again."
+msgstr ""
+
+msgid "Select two reference points on the earlier plan."
+msgstr ""
+
+msgid "Select the same points in order on the current plan."
+msgstr ""
+
+msgid "Drag a rectangle around the area to compare."
+msgstr ""
+
+msgid "Choose points farther apart."
+msgstr ""
+
+msgid "Drag to pan. Scroll to zoom. Space switches revisions."
+msgstr ""
+
+msgid "Display mode"
+msgstr ""
+
+msgid "Differences"
+msgstr ""
+
+msgid "Overlay"
+msgstr ""
+
+msgid "Side by side"
+msgstr ""
+
+msgid "Tools"
+msgstr ""
+
+msgid "Removed"
+msgstr ""
+
+msgid "Added"
+msgstr ""
+
+msgid "Mark changes"
+msgstr ""
+
+msgid "Align by two points"
+msgstr ""
+
+msgid "Reset alignment"
+msgstr ""
+
+msgid "Select area"
+msgstr ""
+
+msgid "Entire sheet"
+msgstr ""
+
+msgid "Change areas"
+msgstr ""
+
+msgid "Change area"
+msgstr ""
+
+msgid "Previous change"
+msgstr ""
+
+msgid "Next change"
+msgstr ""
+
+msgid "No change areas detected."
+msgstr ""
+
+msgid "Check the shared drive ID."
+msgstr ""
+
+msgid "Configure App.fullBaseUrl for Google Drive."
+msgstr ""
+
+msgid "Configure the Google Drive OAuth client on the server."
+msgstr ""
+
+msgid "Duplicate name in Google Drive. Rename one of the entries."
+msgstr ""
+
+msgid "Google Drive could not find the path."
+msgstr ""
+
+msgid "Google Drive did not confirm the upload. Refresh and check the file."
+msgstr ""
+
+msgid "Google Drive failed ({0})."
+msgstr ""
+
+msgid "Google Drive has no free space for this file."
+msgstr ""
+
+msgid "Google Drive is unavailable. Try again later."
+msgstr ""
+
+msgid "Google Drive refused access. Check the drive and permissions."
+msgstr ""
+
+msgid "Google Drive sign-in failed. Connect the account again."
+msgstr ""
+
+msgid "Incomplete Google Drive listing. Try again."
+msgstr ""
+
+msgid "Unexpected Google Drive entry."
+msgstr ""
+
+msgid "Incomplete S3 listing. Try again."
+msgstr ""
+
+msgid "S3 could not find the file or folder."
+msgstr ""
+
+msgid "Check the S3 HTTPS URL, region, bucket name and keys."
+msgstr ""
+
+msgid "The S3 path is invalid or too long."
+msgstr ""
+
+msgid "Check the S3 URL, region, bucket and addressing style."
+msgstr ""
+
+msgid "S3 refused access. Check the keys, region and permissions."
+msgstr ""
+
+msgid "S3 failed ({0})."
+msgstr ""
+
+msgid "S3 is unavailable. Try again later."
+msgstr ""
+
+msgid "S3 ignores the If-None-Match condition for uploads."
+msgstr ""
+
+msgid "S3 ignores the If-Match condition for deletion."
+msgstr ""

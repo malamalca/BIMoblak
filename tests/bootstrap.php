@@ -29,6 +29,8 @@ foreach (['limits', 'cde_index', 'cde_thumbnails'] as $name) {
 
 $_SERVER['PHP_SELF'] = '/';
 Configure::write('App.fullBaseUrl', 'http://localhost');
+// Repeat throttled requests without waiting.
+Configure::write('Cde.retryDelay', 0);
 session_id('cli');
 ConnectionHelper::addTestAliases();
 define('USER_ADMIN', '048acacf-d87c-4088-a3a7-4bab30f6a040');

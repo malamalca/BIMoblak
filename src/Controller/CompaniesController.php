@@ -6,10 +6,12 @@ namespace App\Controller;
 use App\Lib\Location;
 use App\Lib\RateLimit;
 use App\Lib\Storage\DropboxSignIn;
+use App\Lib\Storage\GoogleDriveSignIn;
 use App\Lib\Storage\StorageProvider;
 use App\Lib\Storage\StorageSettings;
 use App\Lib\StorageException;
 use App\Model\Table\CompanyStoragesTable;
+use Cake\Http\Exception\ForbiddenException;
 use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
 
@@ -63,23 +65,58 @@ class CompaniesController extends AppController
             throw new NotFoundException();
         }
         $form = $saved?->provider === $provider ? $saved : new StorageSettings($provider, '', '', '');
+        $session = $this->request->getSession();
+        $google = $provider === 'googledrive' ? $session->read('GooglePending.' . $id) : null;
+        if ($google && ($google['user'] !== $user->id || $google['expires'] < time())) {
+            $session->delete('GooglePending.' . $id);
+            $google = null;
+        }
+        if ($google) {
+            $form = CompanyStoragesTable::open($id, $google['row']);
+        }
+        $drive = str_starts_with($form->tenant, 'shared/') ? substr($form->tenant, 7) : '';
+        $googlePending = $google['nonce'] ?? '';
+        $googleConnected = $provider === 'googledrive' && $form->password !== '';
         $linked = $this->fetchTable('Spaces')->find()->innerJoinWith('Projects')
             ->where(['Projects.owner_id' => $id])->count();
         if ($this->request->is('post')) {
+            $known = $form;
             $form = new StorageSettings(
                 $provider,
                 $this->field('url'),
                 $this->field('account'),
                 '',
-                $this->field('tenant'),
+                $provider === 's3' ? $this->s3Namespace() : $this->field('tenant'),
                 $this->field('root'),
             );
             try {
                 if (!(new RateLimit('storage', 30, 600))->hit($user->id)) {
                     throw new StorageException('Preveč poskusov. Poskusite znova čez deset minut.');
                 }
-                $settings = $provider === 'dropbox' ? $this->dropbox($id, $form, $saved)
-                    : $this->withPassword($form, $saved);
+                if ($provider === 'googledrive') {
+                    $changed = $drive !== $this->field('drive');
+                    $drive = $this->field('drive');
+                    if ($this->field('pending') !== $googlePending) {
+                        throw new StorageException('Povezava se je spremenila ali potekla. Znova odprite nastavitve.');
+                    }
+                    if (!$googleConnected || $changed || $this->field('reconnect') === '1') {
+                        $state = bin2hex(random_bytes(32));
+                        $verifier = bin2hex(random_bytes(32));
+                        $url = (new GoogleDriveSignIn())->url($state, $verifier, $drive);
+                        $session->write('GoogleAuthorization', compact('id', 'state', 'verifier', 'drive') + [
+                            'root' => $form->root, 'user' => $user->id, 'expires' => time() + 600,
+                        ]);
+
+                        // Keep form-action restricted to this site. Leave for Google via an explicit link.
+                        $this->set(compact('company', 'url', 'drive', 'form'));
+
+                        return $this->render('google_approval');
+                    }
+                    $settings = $known->with($known->password, $form->root);
+                } else {
+                    $settings = $provider === 'dropbox' ? $this->dropbox($id, $form, $saved)
+                        : $this->withPassword($form, $saved);
+                }
                 if (!$settings) {
                     return $this->redirect(['action' => 'storage', $id, '?' => ['provider' => $provider]]);
                 }
@@ -91,7 +128,8 @@ class CompaniesController extends AppController
                     throw new StorageException('Potrdite spremembo lokacije povezanih projektov.');
                 }
                 $table->store($id, $settings);
-                $this->request->getSession()->delete('Storage.' . $id);
+                $session->delete('Storage.' . $id);
+                $session->delete('GooglePending.' . $id);
                 $this->Flash->success('Povezava deluje. Nastavitve shrambe so shranjene.');
 
                 return $this->redirect(['action' => 'storage', $id]);
@@ -109,8 +147,67 @@ class CompaniesController extends AppController
         $connected = isset($pending['row']);
         $form = $form->with('');
         $this->set(compact('company', 'form', 'saved', 'linked', 'connect', 'connected'));
+        if ($provider === 'googledrive') {
+            $googleSetup = GoogleDriveSignIn::configured() ? null : GoogleDriveSignIn::callback();
+            $this->set(compact('drive', 'googleConnected', 'googlePending', 'googleSetup'));
+        }
 
         return null;
+    }
+
+    /**
+     * The browser returns from Google. Only a subsequent protected form submission can change the company storage.
+     */
+    public function googleCallback(): ?Response
+    {
+        $this->request->allowMethod(['get']);
+        $user = $this->administrator();
+        $session = $this->request->getSession();
+        $pending = $session->read('GoogleAuthorization');
+        $state = $this->request->getQuery('state');
+        if (
+            !$pending || $pending['user'] !== $user->id || $pending['expires'] < time() ||
+            !is_string($state) || !hash_equals($pending['state'], $state)
+        ) {
+            throw new ForbiddenException();
+        }
+        $session->delete('GoogleAuthorization');
+        $id = $pending['id'];
+        $this->company($id);
+        $code = $this->request->getQuery('code');
+        try {
+            if (!is_string($code) || $code === '') {
+                throw new StorageException('Dostop do Google Drive ni bil odobren.');
+            }
+            $settings = (new GoogleDriveSignIn())->finish(
+                $code,
+                $pending['verifier'],
+                $pending['drive'],
+                $pending['root'],
+            );
+            $session->write('GooglePending.' . $id, [
+                'row' => CompanyStoragesTable::row($id, $settings), 'user' => $user->id, 'expires' => time() + 900,
+                'nonce' => bin2hex(random_bytes(16)),
+            ]);
+        } catch (StorageException $e) {
+            $this->Flash->error($e->getMessage());
+        }
+
+        return $this->redirect(['action' => 'storage', $id, '?' => ['provider' => 'googledrive']]);
+    }
+
+    /**
+     * Keep all S3 routing parameters in the encrypted credential's connection binding.
+     */
+    private function s3Namespace(): string
+    {
+        $region = $this->field('region');
+        $bucket = $this->field('bucket');
+        if (str_contains($region . $bucket, '/')) {
+            return '';
+        }
+
+        return $region . '/' . $bucket . ($this->field('virtual') === '1' ? '/virtual' : '');
     }
 
     /**

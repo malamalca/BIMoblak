@@ -118,7 +118,9 @@ class SharePointStorageTest extends TestCase
         ];
         foreach ($cases as [$status, $class]) {
             try {
-                $this->graph([$status], static fn(StorageInterface $fs) => $fs->metadata('/Dokumenti/A.pdf'));
+                // A throttled request is repeated twice.
+                $answers = array_fill(0, $status === 429 ? 3 : 1, $status);
+                $this->graph($answers, static fn(StorageInterface $fs) => $fs->metadata('/Dokumenti/A.pdf'));
                 $this->fail('Accepted status ' . $status);
             } catch (StorageException $e) {
                 $this->assertSame($class, $e::class, (string)$status);
@@ -197,7 +199,7 @@ class SharePointStorageTest extends TestCase
         };
         $failures = [
             [$redirect(self::UPLOAD), new MockResponse('', ['error' => 'Timeout for ' . self::UPLOAD])],
-            [$redirect(self::UPLOAD), 503], [$redirect(self::UPLOAD), 403],
+            [$redirect(self::UPLOAD), 503, 503, 503], [$redirect(self::UPLOAD), 403],
             [$redirect(self::UPLOAD), new MockResponse('dat')], [$redirect('http://transfer.example.test/x')],
             [new MockResponse('data')],
         ];

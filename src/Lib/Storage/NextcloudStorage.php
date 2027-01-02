@@ -20,10 +20,10 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
  */
 final class NextcloudStorage implements StorageInterface
 {
+    use ThrottledRequestsTrait;
+
     private const string PROPERTIES = '<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop>' .
         '<d:resourcetype/><d:getcontentlength/><d:getlastmodified/></d:prop></d:propfind>';
-
-    private HttpClientInterface $http;
 
     /**
      * Use verified HTTPS, because every request carries the app password.
@@ -80,18 +80,15 @@ final class NextcloudStorage implements StorageInterface
      */
     private function request(string $method, string $path, array $options = []): ResponseInterface
     {
-        $response = $this->http->request($method, $this->url($path), $options + [
+        $response = $this->send($method, $this->url($path), $options + [
             'auth_basic' => [$this->settings->account, $this->settings->password],
-            'max_redirects' => 0,
-            'timeout' => 45,
-            'buffer' => false,
         ]);
         $status = $response->getStatusCode();
         if ($status < 300) {
             return $response;
         }
         if ($status >= 500 && $status !== 507) {
-            // Throws an HTTP client exception, so that an outage or maintenance is not taken for a refused file.
+            // Throws an HTTP client exception, so that a server error is not taken for a refused file.
             $response->getHeaders();
         }
         if ($status === 404 || $status === 409) {

@@ -55,8 +55,9 @@ $documents = [
 <section class="band idp split">
     <div>
         <h2>Začnete z mapo, ki jo že imate</h2>
-        <p>Projekt povežete z mapo na strežniku Synology, v Nextcloudu, SharePointu ali Dropboxu. BIMoblak v njej
-            najde izvožene načrte in modele ter jih vpiše v register.</p>
+        <p>Projekt povežete z mapo na strežniku Synology, v Nextcloudu, SharePointu, Dropboxu,
+            storitvi Google Drive ali shrambi S3.
+            BIMoblak v njej najde izvožene načrte in modele ter jih vpiše v register.</p>
         <p>Popisi iz BIMquants in konstrukcije iz BIMcomposites pridejo v isti register.</p>
     </div>
     <div class="sheet">

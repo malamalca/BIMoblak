@@ -68,7 +68,7 @@ class PreviewsController extends PortalController
             $this->handoverStatuses($code, [$last]);
         }
         $this->set(compact('draft', 'last'));
-        $this->prepareViewer($code, $path);
+        $this->prepareViewer($code, $path, $last);
         $this->set([
             'id' => $id, 'project' => $this->project, 'stage' => $code, 'path' => $path,
             'download' => ['controller' => 'Files', 'action' => 'download', $id, $code, '?' => $query],

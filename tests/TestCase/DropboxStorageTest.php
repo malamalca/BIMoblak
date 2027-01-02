@@ -109,7 +109,9 @@ class DropboxStorageTest extends TestCase
         }
         foreach ($cases as $i => [$answer, $class]) {
             try {
-                $this->dropbox([$answer], static fn(StorageInterface $fs) => $fs->metadata('/P/A.pdf'));
+                // Only a throttled request needs more than one answer.
+                $answers = [$answer, clone $answer, clone $answer];
+                $this->dropbox($answers, static fn(StorageInterface $fs) => $fs->metadata('/P/A.pdf'));
                 $this->fail('Accepted case ' . $i);
             } catch (StorageException $e) {
                 $this->assertSame($class, $e::class, (string)$i);
