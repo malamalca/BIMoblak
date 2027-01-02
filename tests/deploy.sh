@@ -42,6 +42,11 @@ curl() {
     if [[ "$SCENARIO" == unhealthy ]]; then echo 503; else echo 200; fi
 }
 sudo() {
+    if [[ $1 == find ]]; then
+        [[ "$2 $3" == "vendor -xdev" ]] || return 2
+        echo "$*" >> "$TRACE"
+        return
+    fi
     if [[ $1 == systemctl ]]; then
         shift
         systemctl "$@"
@@ -49,6 +54,12 @@ sudo() {
     fi
     [[ "$1 $2 $3 $4" == "-u www-data -- $PHP_BIN" ]] || return 2
     shift 4
+    if [[ "$1" == -r && "$2" == 'require "vendor/autoload.php";' ]]; then
+        echo 'check autoload as www-data' >> "$TRACE"
+        [[ "$SCENARIO" != unreadable ]] || return 1
+        php "$@"
+        return
+    fi
     if [[ "$1" == -r ]]; then
         echo 'read app URL' >> "$TRACE"
         php "$@"
@@ -105,7 +116,8 @@ ordered() {
 run normal --pull || error normal
 ordered 'stop bimoblak-cde-scan.timer' 'stop bimoblak-cleanup.timer' \
     'stop bimoblak.service' 'ActiveState --value bimoblak-cde-scan.service' \
-    'git pull --ff-only' 'composer install --no-dev' 'bin/cake.php migrations migrate --no-lock' \
+    'git pull --ff-only' 'composer install --no-dev' 'chgrp -h -- 1234' 'chmod 2750' \
+    'check autoload as www-data' 'bin/cake.php migrations migrate --no-lock' \
     'cache clear_all' 'schema_cache clear' 'smoke_check --scope app' 'reload php8.5-fpm' 'https://example.test/login' \
     'start bimoblak-cde-scan.timer bimoblak-cleanup.timer bimoblak.service' \
     'smoke_check --scope systemd --unit-prefix bimoblak'
@@ -119,6 +131,10 @@ for scenario in locked unavailable timeout; do
     absent '^git pull|^composer|migrations|^start '
 done
 grep -q 'Timed out waiting' "$work/log" || error timeout
+if run unreadable; then error unreadable; fi
+ordered 'composer install' 'chmod 0640' 'check autoload as www-data'
+absent 'migrations|cache clear|^reload|^start |^curl'
+grep -q 'Cannot load Composer dependencies as www-data' "$work/log" || error unreadable
 if run failed; then error migrations; fi
 absent 'cache clear|^reload|^start |^curl'
 grep -q 'sudo systemctl start bimoblak-cde-scan.timer' "$work/log" || error recovery
@@ -144,6 +160,6 @@ absent '.'
 rmdir "$work/.git"
 run archive --no-restart --no-check --no-composer || error archive
 mkdir "$work/.git"
-ordered 'migrations migrate' 'cache clear_all' 'schema_cache clear'
+ordered 'chgrp -h -- 1234' 'chmod 0750' 'check autoload as www-data' 'migrations migrate' 'cache clear_all' 'schema_cache clear'
 absent '^git|^composer|^curl|^list-unit-files|^reload'
 echo 'Deploy tests passed.'

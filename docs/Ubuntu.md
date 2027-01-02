@@ -426,6 +426,20 @@ Skripta privzeto uporabi `/usr/bin/php`, pripadajoči PHP-FPM in naslov `App.ful
 
 Če nadgradnja odpove, odpravi napako in ponovi nadgradnjo. Po uspehu skripta samodejno zažene tudi ustavljene časovnike BIMoblaka s stanjem `enabled` ali `enabled-runtime`. To velja tudi za ročno ustavljene časovnike. Če želiš časovnik trajno izključiti, ga ustavi in onemogoči z `sudo systemctl disable --now IME.timer`. Možnost `--no-restart` preskoči tudi obnovitev časovnikov. Stanje preveri z `systemctl list-timers --all 'bimoblak-*'`.
 
+### Če Composer po nadgradnji javi »Permission denied«
+
+Od različice 1.2.0 skripta po namestitvi odvisnosti uskladi skupino in pravice lokalnega imenika `vendor` s pravicami iz 13. koraka. Uporabi primarno skupino uporabnika `APP_USER` (privzeto `www-data`). Pred migracijami preveri, ali lahko ta uporabnik naloži `vendor/autoload.php`. Skripta ne sledi simbolnim povezavam v imeniku odvisnosti.
+
+Če se je Composer že uspešno zaključil, nato pa se je nadgradnja ustavila pri nalaganju datoteke iz `vendor`, uporabi posodobljeno skripto. Če si novo kodo prenesel s starejšo skripto prek `--pull`, jo zaženi še enkrat iz posodobljene mape.
+
+```bash
+cd /var/www/bimoblak.com &&
+bash bin/deploy.sh --no-composer &&
+systemctl list-timers --all 'bimoblak-*'
+```
+
+Če se je zataknilo že med namestitvijo odvisnosti, ponovi nadgradnjo brez `--no-composer`. Če težava ostane, preveri dostop do nadrejenih imenikov z `namei -l` in uporabi 13. korak.
+
 ## 13. Ponastavitev pravic in preverjanje namestitve
 
 Za namensko namestitev z običajnimi lokalnimi imeniki zaženi spodnji blok kot uporabnik SSH, ki izvaja `git pull`. Skripta sama uporabi `sudo`. Ohrani vsebino datotek, ponastavi pa lastnike in pravice. Uporabi jo ob prvi namestitvi ali težavah s pravicami. Ukaz `oauth_keys` je samo za prvo namestitev.

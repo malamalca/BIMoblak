@@ -182,6 +182,18 @@ if (( DO_COMPOSER )); then
         --no-interaction --no-progress --no-scripts
 fi
 
+# Composer can move extracted packages into vendor with a different group or mode.
+# Restore the installation's read-only policy, including on a --no-composer retry.
+step "Check dependency permissions"
+[[ -d vendor && ! -L vendor && -f vendor/autoload.php ]] || fail "Expected a local Composer installation in vendor."
+app_gid=$(id -g "$APP_USER")
+sudo find vendor -xdev \( -type d -o -type f \) ! -gid "$app_gid" -exec chgrp -h -- "$app_gid" {} +
+sudo find vendor -xdev \
+    \( -type d ! -perm 2750 -exec chmod 2750 {} + \) -o \
+    \( -type f -path 'vendor/bin/*' ! -perm 0750 -exec chmod 0750 {} + \) -o \
+    \( -type f ! -path 'vendor/bin/*' ! -perm 0640 -exec chmod 0640 {} + \)
+as_app -r 'require "vendor/autoload.php";' || fail "Cannot load Composer dependencies as $APP_USER."
+
 step "Database and caches"
 # No development schema dump in config/Migrations (read-only for www-data).
 cake migrations migrate --no-lock
