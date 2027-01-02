@@ -1,7 +1,8 @@
 ﻿[Setup]
 AppId=BIMoblakConnector
 AppName=BIMoblak Connector
-AppVersion=0.1.0
+AppVersion=0.2.0
+SetupIconFile=..\webroot\favicon.ico
 DefaultDirName={localappdata}\Programs\BIMoblak Connector
 DisableDirPage=yes
 DisableProgramGroupPage=yes
@@ -23,9 +24,10 @@ Source: "target\release\bimoblak-connector.exe"; DestDir: "{app}"; Flags: ignore
 
 [Icons]
 Name: "{userstartup}\BIMoblak Connector"; Filename: "{app}\bimoblak-connector.exe"; Parameters: """{app}\connector.json"" --background"; WorkingDir: "{app}"
+Name: "{userprograms}\BIMoblak Connector"; Filename: "{app}\bimoblak-connector.exe"; Parameters: """{app}\connector.json"" --settings"; WorkingDir: "{app}"
 
 [Run]
-Filename: "{app}\bimoblak-connector.exe"; Parameters: """{app}\connector.json"" --background"; Flags: nowait runhidden
+Filename: "{app}\bimoblak-connector.exe"; Parameters: """{app}\connector.json"" --settings"; Flags: nowait runhidden
 
 [UninstallDelete]
 Type: files; Name: "{app}\connector.json"
@@ -34,10 +36,17 @@ Type: files; Name: "{app}\connector.json"
 var
   Connection: TInputQueryWizardPage;
   Projects: TInputDirWizardPage;
+  Existing: TInputOptionWizardPage;
 
 procedure InitializeWizard;
 begin
-  Connection := CreateInputQueryPage(wpWelcome, 'Povezava z BIMoblakom',
+  Existing := CreateInputOptionPage(wpWelcome, 'Posodobitev Connectorja',
+    'Najdene so bile nastavitve za ta računalnik.',
+    'Pred posodobitvijo zaprite Connector. Mapo lahko spremenite tudi pozneje z ikono ob uri.', True, False);
+  Existing.Add('Ohrani obstoječi ključ in mapo');
+  Existing.Add('Nastavi novo povezavo');
+  Existing.SelectedValueIndex := 0;
+  Connection := CreateInputQueryPage(Existing.ID, 'Povezava z BIMoblakom',
     'Uporabite podatke iz nastavitev shrambe podjetja.',
     'Preverite naslov portala in prilepite ključ naprave. Dostop bo uporabljal vaš račun Windows.');
   Connection.Add('Naslov portala HTTPS', False);
@@ -48,6 +57,18 @@ begin
     'Izberite obstoječo lokalno mapo ali vpišite omrežno pot UNC, na primer \\SERVER\Projekti. V portalu bo prikazana kot /Projekti. Connector se zažene ob prijavi v Windows.',
     False, '');
   Projects.Add('Lokalna ali omrežna mapa');
+end;
+
+function KeepSettings: Boolean;
+begin
+  Result := FileExists(ExpandConstant('{app}\connector.json')) and
+    (Existing.SelectedValueIndex = 0);
+end;
+
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := ((PageID = Existing.ID) and not FileExists(ExpandConstant('{app}\connector.json'))) or
+    (((PageID = Connection.ID) or (PageID = Projects.ID)) and KeepSettings);
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
@@ -84,6 +105,8 @@ var
   Code: Integer;
   FileName: String;
 begin
+  Result := '';
+  if KeepSettings then exit;
   Result := 'Preverite naslov portala, ključ naprave in dostop do projektne mape.';
   ExtractTemporaryFile('bimoblak-connector.exe');
   FileName := ExpandConstant('{tmp}\connector.json');
@@ -99,7 +122,7 @@ end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
-  if CurStep = ssPostInstall then begin
+  if (CurStep = ssPostInstall) and not KeepSettings then begin
     if not FileCopy(ExpandConstant('{tmp}\connector.json'), ExpandConstant('{app}\connector.json'), False) then
       RaiseException('Konfiguracije ni bilo mogoče shraniti.');
     DeleteFile(ExpandConstant('{tmp}\connector.json'));

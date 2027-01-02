@@ -1,0 +1,24 @@
+#pragma code_page(65001)
+#include <windows.h>
+
+1 RT_MANIFEST "desktop.manifest"
+10 ICON "../webroot/favicon.ico"
+
+100 DIALOGEX 0, 0, 326, 202
+STYLE DS_SETFONT | DS_CENTER | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX
+CAPTION "BIMoblak Connector"
+FONT 10, "Segoe UI"
+BEGIN
+    ICON 10, -1, 15, 15, 22, 22
+    LTEXT "Povezovanje …", 101, 43, 13, 268, 14, SS_NOPREFIX
+    LTEXT "", 102, 43, 29, 268, 13, SS_NOPREFIX | SS_PATHELLIPSIS
+    CONTROL "", -1, "Static", SS_ETCHEDHORZ, 15, 52, 296, 1
+    LTEXT "Lokalna ali omrežna &mapa", -1, 15, 65, 295, 12
+    EDITTEXT 103, 15, 81, 232, 17, ES_AUTOHSCROLL
+    PUSHBUTTON "&Prebrskaj …", 104, 253, 80, 58, 19
+    LTEXT "V portalu je ta mapa dostopna kot /Projekti. Za omrežno mapo lahko vnesete pot UNC, na primer \\\\SERVER\\Projekti.", -1, 15, 106, 296, 26
+    LTEXT "", 105, 15, 134, 296, 26, SS_NOPREFIX
+    CONTROL "", -1, "Static", SS_ETCHEDHORZ, 15, 162, 296, 1
+    DEFPUSHBUTTON "&Shrani spremembo", IDOK, 146, 173, 97, 19
+    PUSHBUTTON "S&krij", IDCANCEL, 250, 173, 61, 19
+END

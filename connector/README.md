@@ -36,7 +36,23 @@ Vrata spremenite s **Connector.httpPort** in **Connector.rpcPort** v konfiguraci
 php bin/cake.php cde check_storage UUID_PODJETJA /Projekti --size 8
 ```
 
-Konfiguracija trenutnega uporabnika je v `%LOCALAPPDATA%\Programs\BIMoblak Connector\connector.json`. Za diagnostiko najprej ustavite proces v ozadju in nato v tej mapi zaženite `.\bimoblak-connector.exe connector.json`. Možnost **--check** preveri obliko konfiguracije in dostop do mape brez povezovanja s strežnikom. Vedno preverite, da naslov pripada vašemu portalu.
+## Ikona ob uri in sprememba mape
+
+Po namestitvi se odpre okno **BIMoblak Connector**. Pozneje ga odprete z levim klikom na ikono ob uri ali v meniju Start. Z desnim klikom prikažete stanje, nastavitve in **Izhod**. Gumb **Skrij** in križec zapreta okno, povezava ostane aktivna.
+
+| Oznaka | Stanje |
+| --- | --- |
+| Zelena | Povezava WebSocket s portalom je vzpostavljena. |
+| Rumena | Connector vzpostavlja povezavo. |
+| Rdeča | Povezava je prekinjena ali pa zagon ni uspel. V oknu je prikazana podrobnost. |
+
+Kazalec nad ikono prikaže stanje povezave s portalom. Dostopnost datotek v omrežni mapi preverite ločeno. Če se povezava prekine, se Connector samodejno poskusi znova povezati.
+
+V oknu izberite **Prebrskaj** ali vpišite pot UNC. Kliknite **Shrani spremembo** in potrdite izbiro. Connector preveri dostop do nove mape, shrani pot in jo uporabi pri naslednjem opravilu. Med prenosom spremembo zavrne. Ob napaki ohrani prejšnjo nastavitev.
+
+**Datoteke ostanejo na starem mestu.** Pred preklopom zagotovite, da nova mapa vsebuje iste projekte. Pot v portalu ostane **/Projekti**. Pri posodobitvi obstoječe namestitve zaprite Connector in izberite **Ohrani obstoječi ključ in mapo**.
+
+Konfiguracija trenutnega uporabnika je v `%LOCALAPPDATA%\Programs\BIMoblak Connector\connector.json`. Za diagnostiko najprej ustavite proces v ozadju in nato v tej mapi zaženite `.\bimoblak-connector.exe connector.json`. Možnost **--check** preveri obliko konfiguracije in dostop do mape brez povezovanja s strežnikom. **--settings** odpre okno, **--background** zažene Connector z ikono ob uri. Storitev Windows deluje brez uporabniškega vmesnika in uporablja svojo konfiguracijo.
 
 Ob zamenjavi naprave ustvarite nov ključ. Ko potrdite novo shrambo, portal preneha pošiljati opravila prejšnji napravi. Pred spremembo lokacije povezanih projektov upoštevajte [postopek selitve](../docs/CDE.md#moving-a-linked-project). Nikoli ne usmerite istega ključa v nepovezano projektno mapo. Portal ne vidi dejanske poti na PC-ju.
 
@@ -68,6 +84,7 @@ V mapi **connector** uporabite Rust stable in Cargo. Za namestitveni program pot
 ```powershell
 cargo fmt --check
 cargo test --locked --release
+cargo test --locked --release -- --include-ignored  # V uporabniški seji Windows z Raziskovalcem
 cargo build --locked --release
 & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' setup.iss
 ```
