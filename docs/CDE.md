@@ -29,7 +29,7 @@ The application owns the project and membership tables. It also owns `cde_spaces
 
 Each company selects its own storage server in the portal. A company administrator opens **Shramba**. A system administrator opens **Podjetja → Shramba** for any company. Projects of a company always use its own server, also for external members.
 
-1. Select [Synology](#synology), [Nextcloud](#nextcloud), [SharePoint](#sharepoint), [Dropbox](#dropbox), [Google Drive](#google-drive) or [S3](#s3) and enter the connection.
+1. Select [Local storage / SMB](../connector/README.md), [Synology](#synology), [Nextcloud](#nextcloud), [SharePoint](#sharepoint), [Dropbox](#dropbox), [Google Drive](#google-drive) or [S3](#s3) and enter the connection.
 2. Enter the company folder. It must already exist. Companies on the same server must use separate folders that do not contain each other.
 3. Select **Preveri povezavo in shrani**. The portal signs in and reads the folder. It saves the settings only if this succeeds.
 
@@ -42,6 +42,10 @@ The portal connects to the address that a company administrator enters, includin
 **Upgrade.** Earlier versions kept one server for all companies in the `Cde` section of `config/app_local.php`. The migration copies `url`, `account`, `password`, `tenant`, `provider` and `roots` to each listed company, so linked projects keep working. If these values come from environment variables, set the variables for the migration command too. Then run `bin/cake smoke_check`, check each company in the portal and remove the old values. `Cde.syncKeys` stays in the file.
 
 The application reaches files through `App\Lib\Storage\StorageInterface`. To add a server, implement this interface, register the class in `StorageProvider` and add its fields to `templates/Companies/storage.php`. The value of `server()` is part of every stored project location, so keep it unchanged for linked projects. SMB permission sync and account links work only with Synology.
+
+### Local storage / SMB
+
+The [Rust connector](../connector/README.md) opens an outbound WSS connection to Apache. A separate CakePHP CLI process routes commands from the portal and scheduled scans. The virtual folder `/Projekti` maps to the folder selected on the device. Changing the device changes the project location. Keep direct SMB permissions separate from portal roles.
 
 ### Synology
 

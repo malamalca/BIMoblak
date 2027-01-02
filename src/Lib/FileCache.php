@@ -162,8 +162,11 @@ final class FileCache
      */
     private function remove(string $path): bool
     {
-        // phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged
-
-        return @unlink($path);
+        set_error_handler(static fn() => true, E_WARNING);
+        try {
+            return unlink($path);
+        } finally {
+            restore_error_handler();
+        }
     }
 }

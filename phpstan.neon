@@ -5,6 +5,7 @@ parameters:
 	bootstrapFiles:
 		- config/paths.php
 	scanFiles:
+		- vendor/cakephp/cakephp/src/Core/functions_global.php
 		- vendor/cakephp/cakephp/src/I18n/functions_global.php
 	# ORM entities expose selected columns and associations through magic accessors.
 	universalObjectCratesClasses:

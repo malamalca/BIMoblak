@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Lib\Connector\DeviceKey;
 use App\Lib\Location;
 use App\Lib\RateLimit;
 use App\Lib\Storage\DropboxSignIn;
@@ -11,6 +12,7 @@ use App\Lib\Storage\StorageProvider;
 use App\Lib\Storage\StorageSettings;
 use App\Lib\StorageException;
 use App\Model\Table\CompanyStoragesTable;
+use Cake\Core\Configure;
 use Cake\Http\Exception\ForbiddenException;
 use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
@@ -66,6 +68,23 @@ class CompaniesController extends AppController
         }
         $form = $saved?->provider === $provider ? $saved : new StorageSettings($provider, '', '', '');
         $session = $this->request->getSession();
+        $device = $this->request->is('post') ? $this->field('device') : $form->account;
+        $newDevice = $saved?->provider !== 'connector' || $saved->account !== $device;
+        if ($provider === 'connector') {
+            $installer = ROOT . '/connector/target/installer/BIMoblak-Connector-Setup-x64.exe';
+            $this->set('installerAvailable', is_file($installer));
+            if ($this->request->is('get') && $this->request->getQuery('download') === 'windows') {
+                if (!is_file($installer)) {
+                    throw new NotFoundException();
+                }
+
+                return $this->response->withFile($installer, ['download' => true]);
+            }
+            if ($device !== '' && !preg_match('/^[0-9a-f]{32}$/D', $device)) {
+                throw new NotFoundException();
+            }
+            $this->set(compact('device', 'newDevice'));
+        }
         $google = $provider === 'googledrive' ? $session->read('GooglePending.' . $id) : null;
         if ($google && ($google['user'] !== $user->id || $google['expires'] < time())) {
             $session->delete('GooglePending.' . $id);
@@ -93,7 +112,37 @@ class CompaniesController extends AppController
                 if (!(new RateLimit('storage', 30, 600))->hit($user->id)) {
                     throw new StorageException('Preveč poskusov. Poskusite znova čez deset minut.');
                 }
-                if ($provider === 'googledrive') {
+                if ($provider === 'connector') {
+                    $pairing = 'Connector.' . $id;
+                    if ($this->field('generate') === '1') {
+                        // Never issue a second copy of an existing device key.
+                        $device = bin2hex(random_bytes(16));
+                        $session->write($pairing, [
+                            'device' => $device, 'user' => $user->id, 'expires' => time() + 1800,
+                        ]);
+                        $this->set(['device' => $device, 'newDevice' => true]);
+                        $this->set('connectorConfig', [
+                            'server' => rtrim((string)Configure::read('App.fullBaseUrl'), '/'),
+                            'key' => DeviceKey::issue($id, $device),
+                            'root' => 'D:\\Projekti',
+                        ]);
+                        $this->setResponse($this->response->withHeader('Cache-Control', 'no-store'));
+                        $this->set(compact('company', 'form', 'saved', 'linked') + [
+                            'connect' => null, 'connected' => false,
+                        ]);
+
+                        return null;
+                    }
+                    $pending = $session->read($pairing);
+                    if (
+                        $newDevice && (!$pending || $pending['user'] !== $user->id ||
+                            $pending['device'] !== $device || $pending['expires'] < time())
+                    ) {
+                        throw new StorageException('Najprej ustvarite novo konfiguracijo Connectorja.');
+                    }
+                    $key = $newDevice ? DeviceKey::issue($id, $device) : $saved->password;
+                    $settings = new StorageSettings('connector', '', $device, $key, $id, $form->root);
+                } elseif ($provider === 'googledrive') {
                     $changed = $drive !== $this->field('drive');
                     $drive = $this->field('drive');
                     if ($this->field('pending') !== $googlePending) {
@@ -128,6 +177,7 @@ class CompaniesController extends AppController
                     throw new StorageException('Potrdite spremembo lokacije povezanih projektov.');
                 }
                 $table->store($id, $settings);
+                $session->delete('Connector.' . $id);
                 $session->delete('Storage.' . $id);
                 $session->delete('GooglePending.' . $id);
                 $this->Flash->success('Povezava deluje. Nastavitve shrambe so shranjene.');

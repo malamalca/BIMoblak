@@ -16,6 +16,7 @@ final class StorageProvider
      * @var array<string, class-string<\App\Lib\Storage\StorageInterface>>
      */
     private const array PROVIDERS = [
+        'connector' => ConnectorStorage::class,
         'synology' => SynologyStorage::class,
         'nextcloud' => NextcloudStorage::class,
         'sharepoint' => SharePointStorage::class,

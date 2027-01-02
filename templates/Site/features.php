@@ -40,8 +40,8 @@ $groups = [
             . 'prijave, povezavo lahko kadar koli prekličete.',
     ]],
     ['idz', 'Shramba in dostop', [
-        'Šest možnosti' => 'Podjetje poveže Synology, Nextcloud, SharePoint, Dropbox, Google Drive ali shrambo, '
-            . 'združljivo s S3. Datoteke projekta ostanejo tam.',
+        'Sedem možnosti' => 'Podjetje poveže Synology, Nextcloud, SharePoint, Dropbox, Google Drive ali shrambo S3. '
+            . 'Z BIMoblak Connectorjem lahko uporabi tudi lokalno ali omrežno mapo SMB.',
         'Vloge po fazah in strokah' => 'Sodelavcu dodelite vlogo in faze, projektantu tudi stroko. Vsak vidi samo '
             . 'tisto, do česar ima dostop.',
         'Omrežne mape' => 'Na strežniku Synology lahko z vlogami uskladite tudi dostop do omrežnih map. Drugje '

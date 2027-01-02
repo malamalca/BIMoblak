@@ -57,6 +57,7 @@ $documents = [
         <h2>Začnete z mapo, ki jo že imate</h2>
         <p>Projekt povežete z mapo na strežniku Synology, v Nextcloudu, SharePointu, Dropboxu,
             storitvi Google Drive ali shrambi S3.
+            S Connectorjem lahko povežete tudi mapo na računalniku ali v omrežju SMB.
             BIMoblak v njej najde izvožene načrte in modele ter jih vpiše v register.</p>
         <p>Popisi iz BIMquants in konstrukcije iz BIMcomposites pridejo v isti register.</p>
     </div>

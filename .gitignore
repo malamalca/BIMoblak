@@ -1,4 +1,6 @@
 /vendor/
+/connector/target/
+/connector/connector.json
 /node_modules/
 /config/app_local.php
 /tmp/*

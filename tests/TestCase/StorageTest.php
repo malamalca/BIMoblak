@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 namespace App\Test\TestCase;
 
+use App\Lib\Connector\DeviceKey;
 use App\Lib\Location;
+use App\Lib\Storage\ConnectorStorage;
 use App\Lib\Storage\FileExistsException;
 use App\Lib\Storage\PathNotFoundException;
 use App\Lib\Storage\StorageInterface;
@@ -48,6 +50,27 @@ class StorageTest extends TestCase
     {
         $settings = new StorageSettings('synology', 'nas.example.test', 'test', 'never-print-this');
         $this->assertStringNotContainsString('never-print-this', print_r($settings, true));
+    }
+
+    public function testConnectorRefusesEscapesAndDiscardOutsideStaging(): void
+    {
+        $id = bin2hex(random_bytes(16));
+        $key = DeviceKey::issue(self::COMPANY, $id);
+        $settings = new StorageSettings('connector', '', $id, $key, self::COMPANY, '/Projekti');
+        $fs = StorageProvider::create($settings);
+        $this->assertInstanceOf(ConnectorStorage::class, $fs);
+        $this->assertSame('connector://' . $id, $settings->server());
+        foreach (['/Projekti/../Secret', '/ProjektiX', '/Projekti/C:stream', '/Projekti/\\host'] as $path) {
+            try {
+                $fs->listing($path);
+                $this->fail('Invalid local path.');
+            } catch (StorageException $e) {
+                $this->assertSame('Neveljavna pot v lokalni shrambi.', $e->getMessage());
+            }
+        }
+        $this->expectException(StorageException::class);
+        $this->expectExceptionMessage(__('Invalid revision path.'));
+        $fs->discardStaged('/Projekti/01_WIP/a.pdf');
     }
 
     /**

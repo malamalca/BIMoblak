@@ -3,8 +3,10 @@ $this->assign('title', 'Shramba');
 $providers = [
     'synology' => 'Synology', 'nextcloud' => 'Nextcloud', 'sharepoint' => 'SharePoint', 'dropbox' => 'Dropbox',
     'googledrive' => 'Google Drive', 's3' => 'S3',
+    'connector' => 'Lokalna shramba (SMB)',
 ];
 $labels = [
+    'connector' => [],
     'synology' => ['url' => 'Naslov DSM', 'account' => 'Storitveni račun', 'password' => 'Geslo'],
     'nextcloud' => ['url' => 'Naslov Nextcloud', 'account' => 'ID uporabnika', 'password' => 'Geslo aplikacije'],
     'sharepoint' => [
@@ -19,6 +21,7 @@ $labels = [
     ],
 ][$form->provider];
 $examples = [
+    'connector' => ['', '/Projekti'],
     'synology' => ['https://nas.example.com:5001', '/Projekti'],
     'nextcloud' => ['https://cloud.example.com', '/Projekti'],
     'sharepoint' => ['https://example.sharepoint.com/sites/Projekti', '/Dokumenti/Projekti'],
@@ -57,6 +60,39 @@ endif;
 ?>
 <?= $this->Form->create(null, ['type' => 'post', 'autocomplete' => 'off']) ?>
 <?= $this->Form->hidden('provider', ['value' => $form->provider]) ?>
+<?php if ($form->provider === 'connector') : ?>
+    <?= $this->Form->hidden('device', ['value' => $device]) ?>
+    <p>Namestite BIMoblak Connector na računalnik z dostopom do projektov.
+        V namestitvi izberite mapo na disku ali vnesite omrežno pot, na primer <code>\\SERVER\Projekti</code>.</p>
+    <?php if ($installerAvailable) : ?>
+        <p><?= $this->Html->link('Prenesi Connector za Windows (x64)', [
+            'action' => 'storage', $company->id, '?' => ['provider' => 'connector', 'download' => 'windows'],
+        ]) ?></p>
+    <?php endif; ?>
+    <?php if (isset($connectorConfig)) : ?>
+        <p>V namestitveni program kopirajte naslov HTTPS in ključ. Ključ je prikazan samo enkrat.
+            Po zagonu Connectorja v 30 minutah potrdite povezavo na tej strani.</p>
+        <label>Naslov portala HTTPS
+            <input readonly value="<?= h($connectorConfig['server']) ?>">
+        </label>
+        <label>Ključ naprave
+            <input readonly value="<?= h($connectorConfig['key']) ?>">
+        </label>
+        <details>
+            <summary>Ročna nastavitev s connector.json</summary>
+            <p>Shranite zunaj skupne mape in prilagodite pot <code>root</code>.</p>
+            <pre><?= h(json_encode($connectorConfig, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)) ?></pre>
+        </details>
+    <?php elseif (!$newDevice) : ?>
+        <p>Povezana naprava <code><?= h(substr($device, 0, 12)) ?></code>.
+            Nova konfiguracija pomeni spremembo lokacije projektov.</p>
+    <?php endif; ?>
+    <?= $this->Form->button('Ustvari novo konfiguracijo', [
+        'name' => 'generate', 'value' => '1', 'formnovalidate' => true,
+    ]) ?>
+    <p>Mapa <code>/Projekti</code> predstavlja izbrano lokalno mapo.
+        Za podmapo vnesite na primer <code>/Projekti/Biro</code>.</p>
+<?php endif; ?>
 <?php foreach (['url', 'tenant', 'account'] as $field) : ?>
     <?php if (isset($labels[$field])) : ?>
         <?= $this->Form->control($field, [
@@ -106,7 +142,8 @@ endif;
     ]) ?>
 <?php endif; ?>
 <?= $this->Form->control('root', [
-    'type' => 'text', 'label' => 'Mapa podjetja', 'value' => $form->root, 'required' => true, 'maxlength' => 500,
+    'type' => 'text', 'label' => 'Mapa podjetja', 'required' => true, 'maxlength' => 500,
+    'value' => $form->root ?: ($form->provider === 'connector' ? '/Projekti' : ''),
     'placeholder' => $examples[1],
 ]) ?>
 <p>Mapa mora že obstajati. Podjetja ne smejo uporabljati skupnih ali gnezdenih map.</p>

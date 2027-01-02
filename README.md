@@ -1,6 +1,6 @@
 # BIMoblak
 
-Samostojna aplikacija CakePHP 5.4 za vodenje projektov in skupno podatkovno okolje. Podatki o projektih, uporabnikih in revizijah so v MySQL ali MariaDB. Projektne datoteke ostanejo na Synology File Station, v Nextcloudu, SharePointu, Dropboxu, storitvi [Google Drive](docs/CDE.md#google-drive) ali [shrambi, združljivi s S3](docs/S3.md).
+Samostojna aplikacija CakePHP 5.4 za vodenje projektov in skupno podatkovno okolje. Podatki o projektih, uporabnikih in revizijah so v MySQL ali MariaDB. Projektne datoteke ostanejo v [lokalni ali omrežni mapi SMB](connector/README.md), na Synology File Station, v Nextcloudu, SharePointu, Dropboxu, storitvi [Google Drive](docs/CDE.md#google-drive) ali [shrambi, združljivi s S3](docs/S3.md).
 
 ## Namestitev
 
@@ -81,7 +81,7 @@ Nastavitve so v razdelku `Site` v `config/app_local.php`:
 1. Sistemski skrbnik doda podjetje v razdelku **Podjetja**. Odpre njegove uporabnike in doda skrbnika podjetja. Sistemski skrbnik lahko upravlja vsa podjetja in njihove projekte.
 2. Skrbnik podjetja v razdelku **Uporabniki** doda člane in v razdelku **Projekti** ustvari projekt. Dostop skrbnika podjetja je samodejen samo za njegovo podjetje.
 3. V meniju z zobnikom odprite **Projekt in člani** in izberite **Dodaj sodelavca** in člana podjetja ali kodo zunanjega uporabnika. Kodo dobi sodelavec v **Moj račun**. Dodelite mu vlogo, faze in pri projektantu še disciplino. Tudi skrbnika drugega podjetja omejuje ta dodelitev. Odstranitev članstva odvzame dostop prek portala in MCP. Povezovanje osebnih računov DSM je omejeno na domače podjetje.
-4. Skrbnik podjetja v razdelku **Shramba** izbere [Synology, Nextcloud, SharePoint, Dropbox, Google Drive ali S3](docs/CDE.md#storage-settings) in mapo podjetja. Vsako podjetje ima svojo povezavo. Nato pri projektu izberite **Ustvari mapo CDE** ali **Poveži obstoječo mapo**. Strežnik preverite z ukazom [`cde check_storage`](docs/CDE.md#check-the-storage-server). Preverite [navodila za CDE](docs/CDE.md) in [pravice NAS](nas/README.md).
+4. Skrbnik podjetja v razdelku **Shramba** izbere [ponudnika shrambe](docs/CDE.md#storage-settings) in mapo podjetja. Za [lokalno shrambo ali SMB](connector/README.md) najprej nastavite Apache in zaženite `bin/cake connector_server`. Vsako podjetje ima svojo povezavo. Nato pri projektu izberite **Ustvari mapo CDE** ali **Poveži obstoječo mapo**. Strežnik preverite z ukazom [`cde check_storage`](docs/CDE.md#check-the-storage-server). Preverite [navodila za CDE](docs/CDE.md) in [pravice NAS](nas/README.md).
 5. Seznam **Projekti** privzeto prikazuje samo aktivne projekte. Skrbnik lahko ob projektu izbere **Upravljaj** in nato **Arhiviraj projekt**. Člani v zavihku **Arhiv** ohranijo dostop do dokumentacije za branje. Skrbnik lahko tam prek **Upravljaj** projekt ponovno aktivira.
 6. Za trajni izbris izberite **Upravljaj** in **Izbriši projekt** ter vpišite oznako projekta. Brisanje odstrani članstva, register dokumentov, zgodovino revizij, komentarje in dnevnik dejavnosti iz BIMoblaka. Datoteke v zunanji shrambi se ohranijo.
 7. Deaktiviranje podjetja onemogoči prijavo njegovih uporabnikov in skrije njegove projekte. Članstva se ohranijo za ponovno aktiviranje.

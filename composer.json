@@ -9,6 +9,7 @@
         "ext-intl": "*",
         "ext-mbstring": "*",
         "ext-zip": "*",
+        "amphp/websocket-server": "^4.0",
         "aws/aws-sdk-php": "^3.416",
         "bacon/bacon-qr-code": "^3.0",
         "cakephp/authentication": "^4.2",

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Test\TestCase\Controller;
 
+use App\Lib\Connector\DeviceKey;
 use App\Lib\Location;
 use App\Lib\Storage\StorageProvider;
 use App\Lib\StorageException;
@@ -20,6 +21,32 @@ class CompanyStorageTest extends CdeTestCase
     private const SYNOLOGY = [
         'provider' => 'synology', 'url' => 'https://nas.example.test:5001', 'account' => 'test', 'root' => '/Projects',
     ];
+
+    public function testConnectorPairingIsBoundToCompanyAndSession(): void
+    {
+        $this->login(USER_ADMIN);
+        $data = ['provider' => 'connector', 'root' => '/Projekti'];
+        $this->get(self::PAGE . '?provider=connector');
+        $this->assertResponseContains('Ustvari novo konfiguracijo');
+        $this->assertResponseNotContains('connector.json');
+        $this->post(self::PAGE, ['generate' => '1'] + $data);
+        $this->assertResponseOk();
+        $pending = $_SESSION['Connector'][COMPANY_FIRST];
+        $key = DeviceKey::issue(COMPANY_FIRST, $pending['device']);
+        $this->assertResponseContains($key);
+        $this->assertTrue(DeviceKey::valid($key, COMPANY_FIRST));
+        $this->assertFalse(DeviceKey::valid($key, self::OTHER));
+        $this->assertFalse(DeviceKey::valid(strrev($key)));
+        $this->session(['Connector' => [COMPANY_FIRST => $pending]]);
+        $this->post(self::PAGE, ['device' => str_repeat('0', 32)] + $data);
+        $this->assertResponseContains('Najprej ustvarite novo konfiguracijo');
+        $this->assertResponseNotContains($key);
+        $pending['expires'] = time() - 1;
+        $this->session(['Connector' => [COMPANY_FIRST => $pending]]);
+        $this->post(self::PAGE, ['device' => $pending['device']] + $data);
+        $this->assertResponseContains('Najprej ustvarite novo konfiguracijo');
+        $this->assertSame('synology', StorageProvider::settings(COMPANY_FIRST)->provider);
+    }
 
     public function testAdministratorSavesWorkingConnection(): void
     {

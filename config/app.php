@@ -26,6 +26,10 @@ return [
     ],
     'Bimquants' => ['url' => env('BIMQUANTS_URL', '')],
     'Bimcomposites' => ['url' => env('BIMCOMPOSITES_URL', '')],
+    'Connector' => [
+        'httpPort' => (int)env('CONNECTOR_HTTP_PORT', 18081),
+        'rpcPort' => (int)env('CONNECTOR_RPC_PORT', 18082),
+    ],
     'GoogleDrive' => [
         'clientId' => env('GOOGLE_DRIVE_CLIENT_ID', ''),
         'clientSecret' => env('GOOGLE_DRIVE_CLIENT_SECRET', ''),
