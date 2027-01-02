@@ -454,12 +454,14 @@ sudo -u www-data php bin/cake.php smoke_check
 |---|---|---|
 | Imeniki kode | uporabnik SSH in www-data | 2750 |
 | Koda in lokalna konfiguracija | uporabnik SSH in www-data | 0640 |
-| Programi v vendor/bin | uporabnik SSH in www-data | 0750 |
+| `bin/cake`, `bin/deploy.sh` in programi v `vendor/bin` | uporabnik SSH in www-data | 0750 |
 | .git | uporabnik SSH in njegova skupina | dostop samo za lastnika |
 | tmp in logs | www-data in primarna skupina uporabnika SSH | 0750 |
 | Obstoječe podmape in datoteke v tmp in logs | www-data in www-data | 0700 in 0600 |
 
-Bit [setgid na imeniku](https://man7.org/linux/man-pages/man2/mkdir.2.html) prenese skupino na nove datoteke in podimenike. Deploy že nastavi [umask](https://man7.org/linux/man-pages/man2/umask.2.html) na `0027`. Za ročno posodobitev uporabi `(umask 0027 && git pull --ff-only)`. Privzeti ACL lahko spremeni rezultat. Git beleži izvedljivost datotek, zato za skripte uporabi `bash bin/deploy.sh` in `php bin/cake.php`.
+Bit [setgid na imeniku](https://man7.org/linux/man-pages/man2/mkdir.2.html) prenese skupino na nove datoteke in podimenike. Deploy že nastavi [umask](https://man7.org/linux/man-pages/man2/umask.2.html) na `0027`. Za ročno posodobitev uporabi `(umask 0027 && git pull --ff-only)`. Privzeti ACL lahko spremeni rezultat.
+
+Če po starejši ponastavitvi pravic `git diff` za `bin/cake` in `bin/deploy.sh` pokaže samo spremembo načina iz `100755` v `100644`, kot lastnik kode zaženi `chmod 0750 bin/cake bin/deploy.sh`. Nato ponovi nadgradnjo. Git pri teh datotekah spremlja pravico izvajanja.
 
 Za samostojen pregled zaženi samo `sudo -u www-data php bin/cake.php smoke_check`. Preveri PHP CLI, lokalne nastavitve, pravice, migracije, dejanske tabele in ključne stolpce, preslikavo podjetij na mape NAS ter opravila systemd iz 10. koraka. Ne pošilja e-pošte in ne preverja prijave v zunanje storitve. Za PHP-FPM in delovanje spletne strani uporabi še preverjanja iz 8. koraka.
 

@@ -19,8 +19,11 @@ code_files() {
 }
 code_files -exec chown -h "$deploy:www-data" {} +
 code_files -type d -exec chmod 2750 {} +
-code_files -type f -exec chmod 0640 {} +
-# Tracked scripts are mode 100644 in Git. Invoke them via bash or php.
+# Keep the two Git entry points executable so a reset does not block the next pull.
+code_files -type f \( \
+    \( -path ./bin/cake -o -path ./bin/deploy.sh \) -exec chmod 0750 {} + -o \
+    -exec chmod 0640 {} + \
+\)
 if [[ -d vendor/bin ]]; then
     sudo find vendor/bin -type f -exec chmod 0750 {} +
 fi
